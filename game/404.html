@@ -6,10 +6,11 @@
 <meta name="robots" content="noindex">
 <title>Page not found - Chess Mate</title>
 <style>
-html,body{margin:0;height:100%;background:#302e2b;color:#f2f2f2;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
-h1{margin:0 0 8px;font-size:3rem} p{margin:.3em 0 1.2em;color:#bdbdbd}
-a{display:inline-block;background:#81b64c;color:#1b2b10;font-weight:700;border-radius:10px;padding:12px 22px;text-decoration:none}
+:root{--bg:#302e2b;--fg:#f2f2f2;--muted:#c4c2bd;--accent:#81b64c;--on-accent:#14230b}
+html,body{margin:0;height:100%;overscroll-behavior-y:contain;background:var(--bg);color:var(--fg);color-scheme:dark;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+h1{margin:0 0 8px;font-size:3rem} p{margin:.3em 0 1.2em;color:var(--muted)}
+a{display:inline-block;background:var(--accent);color:var(--on-accent);font-weight:700;border-radius:10px;padding:12px 22px;min-height:44px;box-sizing:border-box;text-decoration:none}
 </style></head><body><main>
 <h1>&#9822; 404</h1>
 <p>That page doesn't exist. Maybe the move was illegal.</p>

@@ -39,6 +39,7 @@
     analyze: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M8 10.5h5M10.5 8v5"/>',
     flip: '<path d="M7 4L4 7l3 3"/><path d="M4 7h13a3 3 0 0 1 3 3"/><path d="M17 20l3-3-3-3"/><path d="M20 17H7a3 3 0 0 1-3-3"/>',
     more: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    puzzles: '<path d="M10 3h4v3a2 2 0 1 0 0 4v0h3v4h-3a2 2 0 1 1 0 4v3H4v-4h3a2 2 0 1 0 0-4H4V3h6z" transform="translate(1 0)"/>',
   };
   const ico = (k) => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${SVG[k] || ''}</svg>`;
 
@@ -46,6 +47,7 @@
   const LINKS = [
     ['home', 'Home', '🏠', 'index.html', 'navHome'],
     ['play', 'Play Bots', '🤖', 'play.html', 'navBot'],
+    ['puzzles', 'Puzzles', '🧩', 'puzzles.html', 'navPuzzles'],
     ['learn', 'Learn', '📘', 'learn.html', 'navLearn'],
     ['two', 'Two Players', '👥', 'two-player.html', 'navTwo'],
     ['analyze', 'Analyze', '🧠', 'analyze.html', 'navAnalyze'],
@@ -55,8 +57,9 @@
     ['settings', 'Settings', '⚙️', 'settings.html', 'navSettings'],
     ['about', 'About', 'ℹ️', 'about.html', 'navAbout'],
   ];
-  const TABS = [['home', 'Home', '🏠'], ['play', 'Play', '🤖'], ['learn', 'Learn', '📘'], ['coach', 'Coach', '🎓']];
-  const MORE = ['two', 'analyze', 'game', 'history', 'settings', 'about'];
+  // phone tab bar: Play, Learn, Analyze, More (More = Home, Puzzles, Two players, Coach, Board, History, Settings, About, Sound)
+  const TABS = [['play', 'Play'], ['learn', 'Learn'], ['analyze', 'Analyze']];
+  const MORE = ['home', 'puzzles', 'two', 'coach', 'game', 'history', 'settings', 'about'];
   const BOARD = PAGE === 'game' || PAGE === 'learn' || PAGE === 'analyze';
   let current = PAGE;
 
@@ -70,22 +73,49 @@
   const tabs = document.createElement('nav');
   tabs.id = 'tabbar'; tabs.setAttribute('aria-label', 'Main');
   tabs.innerHTML = TABS.map(([k, t]) => `<a class="tab" data-k="${k}" href="${LINKS.find((l) => l[0] === k)[3]}"><i>${ico(k)}</i><span>${t}</span></a>`).join('') +
-    `<button class="tab" id="moreBtn" type="button" aria-haspopup="true" aria-expanded="false"><i>${ico('more')}</i><span>More</span></button>`;
+    `<button class="tab" id="moreBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="moreSheet"><i>${ico('more')}</i><span>More</span></button>`;
 
   const more = document.createElement('div');
   more.id = 'moreSheet'; more.hidden = true;
-  more.innerHTML = '<div class="msheet" role="menu">' + MORE.map((k) => { const l = LINKS.find((x) => x[0] === k); return `<a class="mlink" data-k="${k}" role="menuitem" href="${l[3]}"><i>${ico(k)}</i><span>${l[1]}</span></a>`; }).join('') +
-    `<button class="mlink" id="muteBtn2" type="button"><i>${ico('soundOn')}</i><span>Sound: On</span></button></div>`;
+  more.innerHTML = '<nav class="msheet" aria-label="More">' + MORE.map((k) => { const l = LINKS.find((x) => x[0] === k); return `<a class="mlink" data-k="${k}" href="${l[3]}"><i>${ico(k)}</i><span>${l[1]}</span></a>`; }).join('') +
+    `<button class="mlink" id="muteBtn2" type="button"><i>${ico('soundOn')}</i><span>Sound: On</span></button></nav>`;
 
   const view = document.createElement('div'); view.className = 'viewhost'; view.id = 'viewhost';
   if (BOARD) {
+    const IS_GAME = PAGE === 'game';
+    const controls = IS_GAME ? `
+    <div id="ctl">
+      <div id="navrow">
+        <button id="bFirst" title="Start (↑)" aria-label="First move">⏮</button><button id="bPrev" data-ic="◀" data-l="Back" title="Back (←)" aria-label="Previous move"><span aria-hidden="true">◀</span></button>
+        <button id="bNext" data-ic="▶" data-l="Next" title="Forward (→)" aria-label="Next move"><span aria-hidden="true">▶</span></button><button id="bLast" title="Latest (↓)" aria-label="Latest move">⏭</button>
+      </div>
+      <div id="ctlq">
+        <button id="undoBtn" data-ic="↶">Takeback</button><button id="hintBtn" data-ic="💡" hidden>Hint</button>
+        <button id="ctlMore" data-ic="⋯" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="acts">More</button>
+      </div>
+    </div>
+    <div id="acts" role="group" aria-label="Game actions">
+      <button class="primary" id="newBtn">New game</button><button id="flipBtn">Flip board</button>
+      <button id="resignBtn">🏳 Resign</button><button id="drawBtn">½ Draw</button><button id="reviewBtn">📊 Review</button>
+      <button id="pgnBtn">📋 PGN / FEN</button>
+    </div>` : `
+    <div id="navrow">
+      <button id="bFirst" title="Start (↑)" aria-label="First move">⏮</button><button id="bPrev" title="Back (←)" aria-label="Previous move">◀</button>
+      <button id="bNext" title="Forward (→)" aria-label="Next move">▶</button><button id="bLast" title="Latest (↓)" aria-label="Latest move">⏭</button>
+    </div>
+    <div id="acts">
+      <button class="primary" id="newBtn">New game</button><button id="undoBtn">Takeback</button><button id="flipBtn">Flip</button>
+      <button id="resignBtn">🏳 Resign</button><button id="drawBtn">½ Draw</button><button id="reviewBtn">📊 Review</button>
+      <button id="pgnBtn">📋 PGN / FEN</button>
+    </div>`;
     view.innerHTML = `
 <div id="main" class="page">
+  ${IS_GAME ? `<header id="appbar"><a id="abBack" class="ab-btn" href="play.html" aria-label="Back to Play">←</a><div id="abTitle"></div><button id="abMenu" class="ab-btn" type="button" aria-label="Game menu" aria-haspopup="true" aria-expanded="false" aria-controls="acts">⋯</button></header>` : ''}
   <div id="boardCol">
     <div class="bar pad" id="topBar"></div>
     <div class="row">
       <div id="eval"><div id="evalFill"></div><div id="evalTxt"></div></div>
-      <div id="boardWrap"><div id="board"></div><svg id="marks" viewBox="0 0 800 800"></svg><div id="overlay"></div></div>
+      <div id="boardWrap"><div id="board" role="grid" aria-label="Chess board"></div><svg id="marks" viewBox="0 0 800 800" aria-hidden="true"></svg><div id="overlay"></div></div>
     </div>
     <div class="bar pad" id="botBar"></div>
   </div>
@@ -96,19 +126,11 @@
     <div id="anaBox" class="hide"></div>
     <div id="status" role="status" aria-live="polite"></div>
     <div id="revLine"></div>
-    <select id="level" class="hide"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select>
+    <select id="level" class="hide" aria-label="Bot level"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select>
     <div id="lessonPane"></div>
-    <div id="moves"></div>
-    <div id="navrow">
-      <button id="bFirst" title="Start (↑)" aria-label="First move">⏮</button><button id="bPrev" title="Back (←)" aria-label="Previous move">◀</button>
-      <button id="bNext" title="Forward (→)" aria-label="Next move">▶</button><button id="bLast" title="Latest (↓)" aria-label="Latest move">⏭</button>
-    </div>
-    <div id="acts">
-      <button class="primary" id="newBtn">New game</button><button id="undoBtn">Takeback</button><button id="flipBtn">Flip</button>
-      <button id="resignBtn">🏳 Resign</button><button id="drawBtn">½ Draw</button><button id="reviewBtn">📊 Review</button>
-      <button id="pgnBtn">📋 PGN / FEN</button>
-    </div>
+    <div id="moves"></div>${controls}
   </div>
+  ${IS_GAME ? '<button id="mvBtn" type="button" aria-label="All moves" title="All moves">☰</button>' : ''}
 </div>`;
     if (PAGE === 'learn') body.classList.add('learn-mode');
   } else {
@@ -117,7 +139,7 @@
   }
 
   const extras = document.createElement('div');
-  extras.innerHTML = '<div id="promo"><div id="promoChoices"></div></div><div id="modal"></div><div id="toast" role="status" aria-live="polite"></div>';
+  extras.innerHTML = '<div id="promo" role="dialog" aria-modal="true" aria-label="Choose promotion piece"><div id="promoChoices"></div></div><div id="modal"></div><div id="toast" role="status" aria-live="polite"></div><div id="sheetBack"></div>';
 
   body.prepend(nav, view, tabs, more, ...extras.children);
 
@@ -127,18 +149,55 @@
     document.querySelectorAll('#sidenav .snl[data-k], #tabbar .tab[data-k], #moreSheet .mlink[data-k]').forEach((a) => {
       const on = a.dataset.k === k; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    const mb = document.getElementById('moreBtn'); if (mb) mb.classList.toggle('cur', MORE.includes(k));
+    const mb = document.getElementById('moreBtn'); if (mb) { const on = MORE.includes(k); mb.classList.toggle('cur', on); if (on) mb.setAttribute('aria-current', 'true'); else mb.removeAttribute('aria-current'); }
   }
   setCurrent(PAGE);
 
   // ---------- More sheet ----------
-  function openMore(v) {
-    more.hidden = !v; document.getElementById('moreBtn').setAttribute('aria-expanded', v ? 'true' : 'false');
-    if (v) { const f = more.querySelector('a'); if (f) f.focus(); }
+  const moreBtn = document.getElementById('moreBtn');
+  function openMore(v, noFocus) {
+    more.hidden = !v; moreBtn.setAttribute('aria-expanded', v ? 'true' : 'false');
+    if (v) { const f = more.querySelector('a'); if (f) f.focus(); } else if (!noFocus) moreBtn.focus();
   }
-  document.getElementById('moreBtn').addEventListener('click', () => openMore(more.hidden));
+  moreBtn.addEventListener('click', () => openMore(more.hidden));
   more.addEventListener('click', (e) => { if (e.target === more) openMore(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !more.hidden) { openMore(false); document.getElementById('moreBtn').focus(); } });
+  more.addEventListener('keydown', (e) => { // arrow keys walk the list, Tab stays inside while open
+    const items = [...more.querySelectorAll('a, button')], i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    else if (e.key === 'Tab') { e.preventDefault(); items[(i + (e.shiftKey ? -1 : 1) + items.length) % items.length].focus(); }
+  });
+
+  // ---------- game screen: overflow menu + coach sheet + full move list ----------
+  const mq = root.matchMedia ? root.matchMedia('(max-width:820px), (orientation:landscape) and (max-height:700px) and (max-width:1000px)') : { matches: false };
+  function setMenu(v) {
+    body.classList.toggle('menu-open', v);
+    ['ctlMore', 'abMenu'].forEach((id) => { const b = document.getElementById(id); if (b) b.setAttribute('aria-expanded', v ? 'true' : 'false'); });
+    if (v) { const f = document.querySelector('#acts button:not(:disabled)'); if (f) f.focus(); }
+  }
+  function setCoachSheet(v) { body.classList.toggle('coach-sheet', v); }
+  if (PAGE === 'game') {
+    const gm = document.getElementById('ctlMore'), am = document.getElementById('abMenu');
+    const tg = () => setMenu(!body.classList.contains('menu-open'));
+    gm.addEventListener('click', tg); am.addEventListener('click', tg);
+    document.getElementById('acts').addEventListener('click', (e) => { if (e.target.closest('button')) setMenu(false); });
+    document.getElementById('hintBtn').addEventListener('click', () => { const h = document.getElementById('cbHint'); if (h) h.click(); });
+    document.getElementById('mvBtn').addEventListener('click', () => { if (root.openMoveList) root.openMoveList(); });
+  }
+  document.getElementById('sheetBack').addEventListener('click', () => { setMenu(false); setCoachSheet(false); });
+  // tap the coach strip (or learn-page bubble) to expand it; buttons inside keep their own action
+  document.addEventListener('click', (e) => {
+    const cb = e.target.closest && e.target.closest('#coachBox'); if (!cb) return;
+    if (e.target.closest('button, a, .cb-offers')) { if (e.target.closest('.cb-x')) setCoachSheet(false); return; }
+    if (body.classList.contains('learn-mode')) { if (e.target.closest('.cb-cap')) body.classList.toggle('cap-open'); return; }
+    if (PAGE === 'game' && mq.matches) setCoachSheet(!body.classList.contains('coach-sheet'));
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!more.hidden) openMore(false);
+    else if (body.classList.contains('menu-open')) { setMenu(false); const g = document.getElementById('ctlMore'); if (g) g.focus(); }
+    else if (body.classList.contains('coach-sheet')) setCoachSheet(false);
+  });
 
   // ---------- sound toggle (sound.js, when loaded, owns the real flag; otherwise just the stored value) ----------
   const isMuted = () => (root.getMuted ? root.getMuted() : root.Store && Store.get('chessMuted') === '1');
@@ -158,9 +217,10 @@
   let toastT = 0;
   function toast(t) { const e = document.getElementById('toast'); if (!e) return; e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
 
-  // keep the board page from scrolling under the tab bar: expose the bar height to CSS
+  // expose the MEASURED tab bar height to CSS (--tabh); a ResizeObserver also catches rotation / bar hidden on the game screen
   function sizeVars() { const b = document.getElementById('tabbar'); document.documentElement.style.setProperty('--tabh', (b && b.offsetHeight ? b.offsetHeight : 0) + 'px'); }
-  sizeVars(); addEventListener('resize', sizeVars);
+  sizeVars(); addEventListener('resize', sizeVars); addEventListener('orientationchange', sizeVars);
+  if (root.ResizeObserver) { try { new ResizeObserver(sizeVars).observe(document.getElementById('tabbar')); } catch (e) {} }
 
-  root.Shell = { page: PAGE, setCurrent, toast, paintMute, esc: ESC, TCS, THEMES, tcOf, isBoard: BOARD, current: () => current };
+  root.Shell = { page: PAGE, setCurrent, toast, setMenu, setCoachSheet, paintMute, esc: ESC, TCS, THEMES, tcOf, isBoard: BOARD, current: () => current };
 })(window);

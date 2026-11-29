@@ -224,6 +224,8 @@
     renderBubble();
     if (!o.silent && !S.off) audio.speak(ev.speak || [], S.coach, S.voice);
   }
+  // icon button with an accessible name and (English only; Urdu text would break the 12px floor) a visible label
+  function tb(id, ic, label) { label = String(label).replace(/^[^\p{L}]+/u, '').trim() || String(label); return `<button class="cbb" id="${id}" type="button" aria-label="${esc(label)}" title="${esc(label)}"><span class="cbi" aria-hidden="true">${ic}</span>${CL() === 'ur' ? '' : `<small>${H(label)}</small>`}</button>`; }
   function renderBubble() {
     const box = $('coachBox'); if (!box) return;
     if (S.off || !cfg) { box.style.display = 'none'; return; }
@@ -242,15 +244,14 @@
     const offers = ev && !ST.offersUsed && ev.offers ? ev.offers : [];
     box.className = audio.speaking ? 'speaking' : '';
     if (document.body.classList.contains('learn-mode')) {
-      const sp = audio.speaking ? ' speaking' : '', hist = ST.hist.slice().reverse().map((h) => { const u = CL() === 'ur' && h.ur; return `<div class="${u ? 'ur' : ''}" ${u ? 'dir="rtl"' : ''}>${H(u ? h.ur : h.en)}</div>`; }).join('');
+      const sp = audio.speaking ? ' speaking' : '', hist = ST.hist.slice().reverse().map((h) => { const u = CL() === 'ur' && h.ur; return `<div class="${u ? 'ur' : ''}" ${u ? 'dir="rtl" lang="ur"' : ''}>${H(u ? h.ur : h.en)}</div>`; }).join('');
       box.className = 'lm' + (audio.speaking ? ' speaking' : '');
       box.innerHTML =
         `<div class="lm-coach"><div class="cb-av big${sp}" style="background:${c.color}" title="${esc(c.name[CL()] || c.name.en)}">${c.emoji}</div>` +
-        `<div class="lm-bub"><div class="cb-cap${rtl ? ' ur' : ''}${ev && ev.severity ? ' sev-' + ev.severity : ''}" id="cbCap" ${rtl ? 'dir="rtl"' : ''}>${capHtml}</div></div></div>` +
+        `<div class="lm-bub"><div class="cb-cap${rtl ? ' ur' : ''}${ev && ev.severity ? ' sev-' + ev.severity : ''}" id="cbCap" aria-live="polite" ${rtl ? 'dir="rtl" lang="ur"' : ''}>${capHtml}</div></div></div>` +
         (offers.length ? `<div class="cb-offers${lc()}">${offers.map((k) => `<button class="cbb off-${k}" data-offer="${k}">${H(t('o_' + k) === 'o_' + k ? k : t('o_' + k))}</button>`).join('')}</div>` : '') +
-        `<div class="cb-tools icons"><button class="cbb" id="cbHint" title="${esc(t('hint'))}">💡</button><button class="cbb" id="cbReplay" title="${esc(t('replay'))}">🔁</button>` +
-        `<button class="cbb" id="cbMute" title="${esc(S.muted ? t('unmute_b') : t('mute_b'))}">${S.muted ? '🔇' : '🔊'}</button><button class="cbb" id="cbHist" title="${esc(t('hist'))}">📜</button>` +
-        `<button class="cbb" id="cbLessons" title="${esc(t('lessons'))}">🗺</button><button class="cbb" id="cbSet" title="Coach settings">⚙</button><div class="cb-bars"><i></i><i></i><i></i><i></i></div></div>` +
+        `<div class="cb-tools icons">${tb('cbHint', '💡', t('hint'))}${tb('cbReplay', '🔁', t('replay'))}${tb('cbMute', S.muted ? '🔇' : '🔊', S.muted ? t('unmute_b') : t('mute_b'))}${tb('cbHist', '📜', t('hist'))}` +
+        `${tb('cbLessons', '🗺', t('lessons'))}${tb('cbSet', '⚙', 'Settings')}<div class="cb-bars"><i></i><i></i><i></i><i></i></div></div>` +
         `<div class="cb-hist${ST.histOpen ? ' open' : ''}" id="cbHistList">${hist}</div>`;
       bindBubble(box); return;
     }
@@ -258,13 +259,13 @@
       `<div class="cb-head"><div class="cb-av${audio.speaking ? ' speaking' : ''}" style="background:${c.color}">${c.emoji}</div>` +
       `<div class="cb-ttl"><span class="cb-name${lc()}">${H(c.name[CL()] || c.name.en)}</span><span class="cb-sub${lc()}">${H(lvl ? lvl.name[CL()] || lvl.name.en : '')}</span></div>` +
       `<div class="cb-bars"><i></i><i></i><i></i><i></i></div>` +
-      `<button class="cbb" id="cbSet" title="Coach settings" style="flex:none">⚙</button></div>` +
-      `<div class="cb-cap${rtl ? ' ur' : ''}${ev && ev.severity ? ' sev-' + ev.severity : ''}" id="cbCap" ${rtl ? 'dir="rtl"' : ''}>${capHtml}</div>` +
+      `<button class="cbb" id="cbSet" type="button" title="Coach settings" aria-label="Coach settings" style="flex:none">⚙</button></div><button class="cb-x" type="button" aria-label="Close coach panel">✕</button>` +
+      `<div class="cb-cap${rtl ? ' ur' : ''}${ev && ev.severity ? ' sev-' + ev.severity : ''}" id="cbCap" aria-live="polite" ${rtl ? 'dir="rtl" lang="ur"' : ''}>${capHtml}</div>` +
       (offers.length ? `<div class="cb-offers${lc()}">${offers.map((k) => `<button class="cbb off-${k}" data-offer="${k}">${H(t('o_' + k) === 'o_' + k ? k : t('o_' + k))}</button>`).join('')}</div>` : '') +
       `<div class="cb-tools${lc()}"><button class="cbb" id="cbHint">${H(t('hint'))}</button><button class="cbb" id="cbReplay">${H(t('replay'))}</button>` +
       `<button class="cbb" id="cbMute">${H(S.muted ? t('unmute_b') : t('mute_b'))}</button><button class="cbb" id="cbHist">${H(t('hist'))}</button>` +
       (hasLessonsBtn ? `<button class="cbb" id="cbLessons">${H(t('lessons'))}</button>` : '') + '</div>' +
-      `<div class="cb-hist${ST.histOpen ? ' open' : ''}" id="cbHistList">${ST.hist.slice().reverse().map((h) => { const u = CL() === 'ur' && h.ur; return `<div class="${u ? 'ur' : ''}" ${u ? 'dir="rtl"' : ''}>${H(u ? h.ur : h.en)}</div>`; }).join('')}</div>`;
+      `<div class="cb-hist${ST.histOpen ? ' open' : ''}" id="cbHistList">${ST.hist.slice().reverse().map((h) => { const u = CL() === 'ur' && h.ur; return `<div class="${u ? 'ur' : ''}" ${u ? 'dir="rtl" lang="ur"' : ''}>${H(u ? h.ur : h.en)}</div>`; }).join('')}</div>`;
     bindBubble(box);
   }
   function bindBubble(box) {
@@ -422,27 +423,28 @@
   }, 5000);
 
   // ---------- setup modal ----------
-  let snap = null;
+  let snap = null, setupReturn = null;
   function openSetup(first) {
     if (!cfg) return;
     snap = Object.assign({}, S, { first: !!first });
     if (S.off && !first) { /* allow turning the coach back on */ }
-    $('cmodal').classList.add('open'); renderSetup();
+    setupReturn = document.activeElement; $('cmodal').classList.add('open'); renderSetup();
+    if (!COACH_PAGE) { const f = $('cmDone'); if (f) f.focus(); }
   }
   function renderSetup() {
     const m = $('cmodal'), ur = CL() === 'ur';
     m.innerHTML =
-      `<div class="cm-card${ur ? ' ur' : ''}" dir="${ur ? 'rtl' : 'ltr'}" role="dialog" aria-modal="true">` +
-      `<div class="cm-top"><h2 class="${ur ? 'ur' : ''}" style="${ur ? 'line-height:2' : ''}">🎓 ${H(t('title'))}</h2>` +
+      `<div class="cm-card${ur ? ' ur' : ''}" dir="${ur ? 'rtl' : 'ltr'}" ${COACH_PAGE ? 'role="region"' : 'role="dialog" aria-modal="true"'} aria-labelledby="cmTitle" lang="${ur ? 'ur' : 'en'}">` +
+      `<div class="cm-top"><h2 id="cmTitle" class="${ur ? 'ur' : ''}" style="${ur ? 'line-height:2' : ''}">🎓 ${H(t('title'))}</h2>` +
       `</div>` +
       `<div class="cm-coaches${S.off ? ' dim' : ''}">${cfg.coaches.map((c) =>
-        `<div class="cc${S.coach === c.id ? ' sel' : ''}" data-id="${c.id}" style="--cc:${c.color}"><div class="cc-av">${c.emoji}</div>` +
+        `<div class="cc${S.coach === c.id ? ' sel' : ''}" data-id="${c.id}" role="button" tabindex="0" aria-pressed="${S.coach === c.id}" style="--cc:${c.color}"><div class="cc-av">${c.emoji}</div>` +
         `<div class="cc-name${lc()}">${H(c.name[CL()] || c.name.en)}</div><div class="cc-bio${lc()}">${H(c.bio[CL()] || c.bio.en)}</div>` +
         `<button class="cc-hear${lc()}" data-id="${c.id}">${H(t('hear'))}<span class="tip">${H(t('noVoice'))}</span></button></div>`).join('')}</div>` +
-      `<div class="cm-sec">${H(t('secLang'))}</div><div class="cm-opts"><label>${H(t('voiceLang'))} <span class="cm-lang" dir="ltr"><button data-v="en" class="${S.voice === 'en' ? 'on' : ''}">English</button><button data-v="ur" class="ur ${S.voice === 'ur' ? 'on' : ''}">اردو</button></span></label>` +
-      `<label>${H(t('capLang'))} <span class="cm-lang" dir="ltr"><button data-c="en" class="${S.cap === 'en' ? 'on' : ''}">English</button><button data-c="ur" class="ur ${S.cap === 'ur' ? 'on' : ''}">اردو</button><button data-c="same" class="${S.cap === 'same' ? 'on' : ''}">${H(t('sameVoice'))}</button></span></label></div>` +
+      `<div class="cm-sec">${H(t('secLang'))}</div><div class="cm-opts"><label>${H(t('voiceLang'))} <span class="cm-lang" dir="ltr"><button data-v="en" aria-pressed="${S.voice === 'en'}" class="${S.voice === 'en' ? 'on' : ''}">English</button><button data-v="ur" lang="ur" aria-pressed="${S.voice === 'ur'}" class="ur ${S.voice === 'ur' ? 'on' : ''}">اردو</button></span></label>` +
+      `<label>${H(t('capLang'))} <span class="cm-lang" dir="ltr"><button data-c="en" aria-pressed="${S.cap === 'en'}" class="${S.cap === 'en' ? 'on' : ''}">English</button><button data-c="ur" lang="ur" aria-pressed="${S.cap === 'ur'}" class="ur ${S.cap === 'ur' ? 'on' : ''}">اردو</button><button data-c="same" aria-pressed="${S.cap === 'same'}" class="${S.cap === 'same' ? 'on' : ''}">${H(t('sameVoice'))}</button></span></label></div>` +
       `<div class="cm-sec">${H(t('secLevel'))}</div><div class="cm-levels">${cfg.levels.map((l) =>
-        `<div class="lv${S.level === l.id ? ' sel' : ''}" data-lv="${l.id}"><b>${H(l.name[CL()] || l.name.en)}</b><span>${H(l.desc[CL()] || l.desc.en)}</span></div>`).join('')}</div>` +
+        `<div class="lv${S.level === l.id ? ' sel' : ''}" data-lv="${l.id}" role="button" tabindex="0" aria-pressed="${S.level === l.id}"><b>${H(l.name[CL()] || l.name.en)}</b><span>${H(l.desc[CL()] || l.desc.en)}</span></div>`).join('')}</div>` +
       `<div class="cm-sec">${H(t('secAudio'))}</div><div class="cm-opts">` +
       `<label>🔊 ${H(t('volume'))} <input type="range" id="cmVol" min="0" max="1" step="0.05" value="${S.volume}" dir="ltr"></label>` +
       `<label><input type="checkbox" id="cmMute" ${S.muted ? 'checked' : ''}> ${H(t('mute'))}</label>` +
@@ -457,6 +459,7 @@
       if (S.muted) { S.muted = false; audio.setVolume(S.volume, false); $('cmMute').checked = false; }
       audio.speak(['session.welcome#0'], b.dataset.id, S.voice).then((n) => { if (n === 0) { b.classList.add('tipon'); setTimeout(() => b.classList.remove('tipon'), 2600); } });
     }));
+    m.querySelectorAll('.cc, .lv').forEach((x) => (x.onkeydown = (e) => { if (e.target === x && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); x.click(); } }));
     m.querySelectorAll('.lv').forEach((l) => (l.onclick = () => { S.level = l.dataset.lv; saveSettings(); renderSetup(); renderBubble(); }));
     $('cmVol').oninput = (e) => { S.volume = +e.target.value; audio.setVolume(S.volume, S.muted); saveSettings(); };
     $('cmMute').onchange = (e) => { S.muted = e.target.checked; audio.setVolume(S.volume, S.muted); saveSettings(); };
@@ -468,6 +471,7 @@
     if (COACH_PAGE) { audio.stop(); snap = null; S.setup = true; saveSettings(); audio.setVolume(S.volume, S.muted); renderSetup(); if (window.Shell) Shell.toast(CL() === 'ur' ? 'محفوظ ہو گیا' : 'Saved'); return; }
     const m = $('cmodal'); if (!m.classList.contains('open')) return;
     m.classList.remove('open'); audio.stop();
+    if (setupReturn && setupReturn.focus && document.contains(setupReturn)) { try { setupReturn.focus(); } catch (e) {} } setupReturn = null;
     const old = snap || S; snap = null; S.setup = true; saveSettings();
     audio.setVolume(S.volume, S.muted); sync(); renderBubble();
     if (old.coach !== S.coach || old.voice !== S.voice) {
@@ -629,9 +633,9 @@
   function openList() {
     closeList(); if (!L.data) return;
     const p = prog(), ls = lessonList(), panel = $('panel'), o = document.createElement('div'); o.className = 'lp-list';
-    o.innerHTML = `<div class="lh"><span class="${lc()}">${H(t('listT'))}</span><button class="cbb" id="lpListX" style="padding:6px 12px">✕</button></div><div class="lb">` + ls.map((l, i) => {
+    o.innerHTML = `<div class="lh"><span class="${lc()}">${H(t('listT'))}</span><button class="cbb p6-12" id="lpListX">✕</button></div><div class="lb">` + ls.map((l, i) => {
       const done = !!p.done[l.id], st = p.step[l.id] || 0, u = hasUr(l.title), go = done ? t('redo') : st > 0 ? t('resume') : t('start');
-      return `<div class="lcard lrow${done ? ' done' : ''}" data-lid="${l.id}"><div class="lnum">${done ? '✓' : i + 1}</div><div class="lbody ${u ? 'ur-text' : ''}" ${u ? 'dir="rtl"' : ''}><b>${H(pick(l.title))}</b><span>${H(pick(l.summary))}</span></div><div class="lgo${lc()}" style="display:block;position:static;transform:none;background:none;color:#9fc4be;animation:none;padding:0">${H(go)} ›</div></div>`;
+      return `<div class="lcard lrow${done ? ' done' : ''}" data-lid="${l.id}"><div class="lnum">${done ? '✓' : i + 1}</div><div class="lbody ${u ? 'ur-text' : ''}" ${u ? 'dir="rtl" lang="ur"' : ''}><b>${H(pick(l.title))}</b><span>${H(pick(l.summary))}</span></div><div class="lgo${lc()}" style="display:block;position:static;transform:none;background:none;color:#9fc4be;animation:none;padding:0">${H(go)} ›</div></div>`;
     }).join('') + '</div>';
     panel.appendChild(o);
     $('lpListX').onclick = closeList;
@@ -683,8 +687,8 @@
     const pane = $('lessonPane'), l = L.lesson, st = L.step, n = l.steps.length, last = L.idx === n - 1;
     const u = hasUr(l.title), tapInfo = st.type === 'tap' ? ` · ${L.tapped.size} / ${tapN(st)}` : '';
     pane.innerHTML = `<div class="lp run"><div class="lp-row"><button id="lpBack" class="${lc()}">${H(t('back'))}</button>` +
-      `<span class="lp-title ${u ? 'ur-text' : ''}" style="flex:2;text-align:center" ${u ? 'dir="rtl"' : ''}>${H(pick(l.title))}</span></div>` +
-      `<div class="lp-row" style="justify-content:space-between"><span class="lp-sum${lc()}">${H(t('step'))} ${L.idx + 1} / ${n}${tapInfo}</span><span class="lp-chip${lc()}">${H(t('t_' + st.type))}</span></div>` +
+      `<span class="lp-title ${u ? 'ur-text' : ''}" style="flex:2;text-align:center" ${u ? 'dir="rtl" lang="ur"' : ''}>${H(pick(l.title))}</span></div>` +
+      `<div class="lp-row jc-sb"><span class="lp-sum${lc()}">${H(t('step'))} ${L.idx + 1} / ${n}${tapInfo}</span><span class="lp-chip${lc()}">${H(t('t_' + st.type))}</span></div>` +
       `<div class="dots">${l.steps.map((_, k) => `<i class="${k < L.idx || (k === L.idx && L.done) ? 'on' : k === L.idx ? 'cur' : ''}"></i>`).join('')}</div>` +
       `<div class="lp-row"><button id="lpHint" class="${lc()}">${H(t('hint'))}</button><button id="lpReset" class="${lc()}">${H(t('reset'))}</button><button id="lpSkip" class="${lc()}">${H(t('skip'))}</button>` +
       `<button id="lpNext" class="primary ${lc()}" ${L.done ? '' : 'disabled'}>${H(last ? t('finish') : t('next'))}<span class="adbar"><i></i></span></button></div>` +
@@ -841,7 +845,7 @@
     if (b && !$('boardWrap')) { const w = document.createElement('div'); w.id = 'boardWrap'; b.parentNode.insertBefore(w, b); w.appendChild(b); }
     if ($('boardWrap') && !$('overlay')) { const o = document.createElement('div'); o.id = 'overlay'; $('boardWrap').appendChild(o); }
     if (!$('cmodal')) { const m = document.createElement('div'); m.id = 'cmodal'; document.body.appendChild(m); m.onclick = (e) => { if (e.target === m) closeSetup(); }; }
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('cmodal').classList.contains('open')) closeSetup(); });
+    document.addEventListener('keydown', (e) => { const m = $('cmodal'); if (!m.classList.contains('open')) return; if (COACH_PAGE) return; if (e.key === 'Escape') closeSetup(); else if (!COACH_PAGE && window.trapTab) trapTab(m, e); });
     document.addEventListener('pointerdown', () => audio.resumeBlocked(), true);
     if (!PG) { const nav = $('navCoach'); if (nav) nav.onclick = () => openSetup(false); const nl = $('navLearn'); if (nl) nl.onclick = goLearn; } // real pages: these are links
     if ($('panel') && !$('learnBar')) { const lb = document.createElement('div'); lb.id = 'learnBar'; $('panel').appendChild(lb); }

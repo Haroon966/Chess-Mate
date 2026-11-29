@@ -64,10 +64,10 @@
   <div class="htxt"><h2>Two Players, One Device</h2><p>Pass and play with an optional clock. Legal-move hints, drag and drop, premoves and sound.</p><a class="hbtn" href="two-player.html">👥 Pass &amp; Play</a></div></section>
 <section class="hs"><div class="htxt left"><h2>Review Every Game</h2><p>Brilliant to Blunder labels on every move, an eval bar, best-move arrows, your accuracy and a retry button for mistakes. Export PGN with analysis.</p><a class="hbtn" href="${hist.length ? 'history.html' : 'game.html'}">📊 ${hist.length ? 'Open My Games' : 'Open the Board'}</a></div>
   <div class="hvis"><div class="graph">${graph}</div></div></section>
-<section class="hrecent" aria-labelledby="recH"><h2 id="recH">Your Recent Games</h2>${hist.length ? '<div class="rlist" id="recent"></div>' + (hist.length > 5 ? '<div class="btnrow" style="justify-content:center"><a class="btn sm" href="history.html">All games</a></div>' : '') : emptyGames()}${trendCard()}</section>
+<section class="hrecent" aria-labelledby="recH"><h2 id="recH">Your Recent Games</h2>${hist.length ? '<div class="rlist" id="recent"></div>' + (hist.length > 5 ? '<div class="btnrow jc-c"><a class="btn sm" href="history.html">All games</a></div>' : '') : emptyGames()}${trendCard()}</section>
 <section class="hs happ" id="installCard"><div class="htxt left"><h2>Install It Like an App</h2><p>Add it to your home screen for a full-screen app that works without internet. Everything stays on this device.</p>
   <button type="button" class="hbtn" id="installBtn" data-pwa-install style="display:none">📲 Install App</button>
-  <p class="note" data-pwa-ios-hint style="display:none;margin:8px 0 0">On iPhone or iPad: tap Share, then “Add to Home Screen”.</p><p class="sub" id="installState" style="margin:8px 0 0"></p></div>
+  <p class="note" data-pwa-ios-hint style="display:none;margin:8px 0 0">On iPhone or iPad: tap Share, then “Add to Home Screen”.</p><p class="sub mt8" id="installState"></p></div>
   <div class="hvis"><div class="phone" role="img" aria-label="A phone home screen showing the Chess Mate app icon"><div class="pnotch"></div><div class="pstat"><span>9:41</span><span class="pst"><svg viewBox="0 0 18 12" width="16" height="11" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".4"/></svg><svg viewBox="0 0 26 12" width="24" height="11" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor"/><rect x="2" y="2" width="16" height="8" rx="2"/><rect x="23.5" y="4" width="2" height="4" rx="1"/></svg></span></div>
   <div class="pscr"><div class="pgrid4">${'<i></i>'.repeat(3)}<div class="pme"><img class="appicon" src="icons/icon-192.png" alt="" width="52" height="52"><span>Chess Mate</span></div>${'<i></i>'.repeat(6)}</div></div><div class="pbar"></div></div></div></section>
 <section class="hs cta"><h2>Learn, Play, and Have Fun!</h2><a class="hgo" href="play.html">Get Started</a></section>
@@ -90,7 +90,7 @@
   // small "Your accuracy" card (home) or full trend section (history, full=true)
   function trendCard(full) {
     const H = RH(); if (!H) return '';
-    const s = H.stats(); if (!s.n) return full ? `<section class="card" id="trend"><h2>Accuracy trend</h2><p class="sub" style="margin:0">No reviews yet. Finish a game and press Review: every analysed game is listed here with its accuracy.</p></section>` : '';
+    const s = H.stats(); if (!s.n) return full ? `<section class="card" id="trend"><h2>Accuracy trend</h2><p class="sub m0">No reviews yet. Finish a game and press Review: every analysed game is listed here with its accuracy.</p></section>` : '';
     if (full) return `<section class="card" id="trend" aria-labelledby="trH"><h2 id="trH">Accuracy trend</h2>${H.html()}<div class="btnrow"><button type="button" class="btn sm danger" id="trClear">Clear review summaries</button></div></section>`;
     return `<div class="acard" id="accCard"><div class="aleft"><h3>Your accuracy</h3><div class="anum"><b>${s.avg == null ? '–' : Math.round(s.avg) + '%'}</b><span>average over ${s.n} review${s.n === 1 ? '' : 's'}</span>${s.delta == null ? '' : `<em class="${s.delta >= 0 ? 'up' : 'down'}">${s.delta >= 0 ? '▲ +' : '▼ '}${s.delta.toFixed(1)}</em>`}</div><a class="btn sm" id="seeTrend" href="history.html#trend">See trend</a></div><div class="aspark">${H.sparkline(s.accs, 280, 72)}</div></div>`;
   }
@@ -108,7 +108,7 @@ ${rv && typeof rv.acc === 'number' ? `<div class="racc" title="Your accuracy in 
   function play() {
     let selBot = Store.get('chessBot'), selColor = Store.get('chessColor') || 'w', selTc = Store.get('chessTc') || '5+0';
     if (!botOf(selBot)) selBot = (BOTS[2] || BOTS[0]).id;
-    root.innerHTML = `<div class="playwrap"><div id="botLeft"><h1>Play with Bots</h1><p class="lead">Pick an opponent. Ratings are approximate. Start low and work your way up.</p><div id="resume"></div><div class="bgrid" id="bgrid"></div></div><div id="bsetup"></div></div>`;
+    root.innerHTML = `<div class="playwrap"><div id="botLeft"><h1>Play with Bots</h1><p class="lead">Pick an opponent. Ratings are approximate. Start low and work your way up.</p><div class="btnrow modes"><a class="btn sm" href="puzzles.html">🧩 Puzzles</a><a class="btn sm" href="two-player.html">👥 Two players</a></div><div id="resume"></div><div class="bgrid" id="bgrid"></div></div><div id="bsetup"></div></div>`;
     const render = () => {
       const b = botOf(selBot);
       q('#bgrid').innerHTML = BOTS.map((x) => `<button type="button" class="bcard ${x.id === selBot ? 'on' : ''}" data-id="${x.id}" aria-pressed="${x.id === selBot}"><div class="bav" style="background:${x.color}">${x.avatar}</div><div class="bname">${esc(x.name)}</div><span class="belo">${x.elo}</span></button>`).join('');
@@ -142,15 +142,15 @@ ${rv && typeof rv.acc === 'number' ? `<div class="racc" title="Your accuracy in 
   // =========================================================== COACH (setup UI itself is coach-ui.js, rendered inline)
   function coach() {
     const f = document.createElement('div'); f.className = 'pgpage'; f.style.cssText = 'padding-top:0';
-    f.innerHTML = '<div class="btnrow"><a class="btn primary" href="play.html" id="playCoach">♟ Play with your coach</a><a class="btn" href="learn.html">📘 Open lessons</a><a class="btn" href="settings.html">⚙️ Settings</a></div><p class="sub" style="margin-top:12px">Changes are saved automatically on this device. The level “Learn” is the guided lesson path; the other levels change how much the coach says during a game.</p>';
+    f.innerHTML = '<div class="btnrow"><a class="btn primary" href="play.html" id="playCoach">♟ Play with your coach</a><a class="btn" href="learn.html">📘 Open lessons</a><a class="btn" href="settings.html">⚙️ Settings</a></div><p class="sub mtop12">Changes are saved automatically on this device. The level “Learn” is the guided lesson path; the other levels change how much the coach says during a game.</p>';
     root.appendChild(f);
     if (window.CoachUI) CoachUI.init();
-    if (!window.CoachUI) root.insertAdjacentHTML('afterbegin', '<p class="note" style="margin:16px">The coach is not available in this build.</p>');
+    if (!window.CoachUI) root.insertAdjacentHTML('afterbegin', '<p class="note m16">The coach is not available in this build.</p>');
   }
 
   // =========================================================== SETTINGS
   function settings() {
-    const SET = Object.assign({ theme: 'green', anim: true, hints: true, coords: true, autoq: false, evalbar: true }, Store.getJSON('chessSettings', {}) || {});
+    const SET = Object.assign({ theme: 'green', anim: true, hints: true, coords: true, autoq: false, evalbar: true, haptics: true }, Store.getJSON('chessSettings', {}) || {});
     const save = () => Store.setJSON('chessSettings', SET);
     const tog = (k, t, sub) => `<label class="setrow"><span>${t}${sub ? `<span class="sub">${sub}</span>` : ''}</span><input type="checkbox" data-k="${k}" ${SET[k] ? 'checked' : ''}></label>`;
     const muted = () => (window.getMuted ? window.getMuted() : Store.get('chessMuted') === '1');
@@ -159,21 +159,21 @@ ${rv && typeof rv.acc === 'number' ? `<div class="racc" title="Your accuracy in 
   <label class="setrow"><span>Sound effects<span class="sub">Moves, captures, check and game end</span></span><input type="checkbox" id="sfxOn" ${muted() ? '' : 'checked'}></label>
   <div class="setrow"><span>Coach voice and captions<span class="sub">Volume, language and mute for the coach</span></span><a class="btn sm" href="coach.html">Open</a></div></section>
 <section class="card"><h2>Board and pieces</h2>
-  <div class="setrow" style="display:block"><span>Board colours</span><div class="chips" id="themes" style="margin-top:8px">${Object.entries(THEMES).map(([k, [l, d]]) => `<button type="button" class="sw ${SET.theme === k ? 'on' : ''}" data-t="${k}" title="${k}" aria-label="${k} board"><i style="background:${l}"></i><i style="background:${d}"></i></button>`).join('')}</div></div>
-  ${tog('anim', 'Move animation')}${tog('hints', 'Show legal moves', 'Dots on the squares a piece can go to')}${tog('autoq', 'Always promote to queen')}${tog('coords', 'Board coordinates')}${tog('evalbar', 'Evaluation bar', 'Desktop and tablet')}</section>
+  <div class="setrow" style="display:block"><span>Board colours</span><div class="chips mtop8" id="themes">${Object.entries(THEMES).map(([k, [l, d]]) => `<button type="button" class="sw ${SET.theme === k ? 'on' : ''}" data-t="${k}" title="${k}" aria-label="${k} board"><i style="background:${l}"></i><i style="background:${d}"></i></button>`).join('')}</div></div>
+  ${tog('anim', 'Move animation')}${tog('hints', 'Show legal moves', 'Dots on the squares a piece can go to')}${tog('autoq', 'Always promote to queen')}${tog('coords', 'Board coordinates')}${tog('evalbar', 'Evaluation bar', 'Desktop and tablet')}${tog('haptics', 'Haptic feedback', 'Short vibration when a move is made (phones that support it)')}</section>
 <section class="card"><h2>Data and storage</h2>
   <div class="kv" id="usage"><span>Saved on this device</span><span>…</span></div>
   <div class="meter" id="meter" style="display:none"><i></i></div>
   <div class="btnrow"><button type="button" class="btn" id="persist">🔒 Keep my data</button><button type="button" class="btn" id="export">⬇ Export backup</button><button type="button" class="btn" id="importBtn">⬆ Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
   <div class="btnrow"><button type="button" class="btn sm" id="clrHist">Clear game history</button><button type="button" class="btn sm danger" id="reset">Erase all data</button></div>
-  <p class="sub" style="margin:10px 0 0">No account and no server: games, history, lesson progress and settings live in this browser. Export a backup to move them to another device or keep them safe. “Keep my data” asks the browser not to clear them when space runs low.</p></section>
+  <p class="sub mt10">No account and no server: games, history, lesson progress and settings live in this browser. Export a backup to move them to another device or keep them safe. “Keep my data” asks the browser not to clear them when space runs low.</p></section>
 <section class="card" id="installSec"><h2>Install app</h2>
   <button type="button" class="btn primary" id="installBtn" data-pwa-install style="display:none">📲 Install app</button>
   <p class="note" data-pwa-ios-hint style="display:none;margin:8px 0 0">On iPhone or iPad: tap the Share button, then “Add to Home Screen”.</p>
-  <p class="sub" id="installState" style="margin:8px 0 0">Open this site in Chrome, Edge or Safari to install it.</p></section>
-<section class="card" id="voiceSec" style="display:none"><h2>Offline coach voices</h2><p class="sub" style="margin:0 0 8px">Download a coach voice so lessons are spoken without internet.</p>
+  <p class="sub mt8" id="installState">Open this site in Chrome, Edge or Safari to install it.</p></section>
+<section class="card" id="voiceSec" style="display:none"><h2>Offline coach voices</h2><p class="sub mb8">Download a coach voice so lessons are spoken without internet.</p>
   <div class="setrow"><span>Coach</span><select id="vCoach"></select></div><div class="setrow"><span>Language</span><select id="vLang"><option value="en">English</option><option value="ur">اردو</option></select></div>
-  <div class="btnrow"><button type="button" class="btn" id="vGo">⬇ Download voice</button></div><p class="sub" id="vState" style="margin:8px 0 0"></p></section>
+  <div class="btnrow"><button type="button" class="btn" id="vGo">⬇ Download voice</button></div><p class="sub mt8" id="vState"></p></section>
 <section class="card"><h2>About</h2><div class="btnrow"><a class="btn" href="about.html">Credits and licences</a><a class="btn" href="history.html">Game history</a></div></section>`;
 
     q('#sfxOn').onchange = (e) => { if (window.setMuted) window.setMuted(!e.target.checked); else Store.set('chessMuted', e.target.checked ? '0' : '1'); Shell.paintMute(); if (e.target.checked) sfxp('move'); };
@@ -231,8 +231,8 @@ ${rv && typeof rv.acc === 'number' ? `<div class="racc" title="Your accuracy in 
     const render = () => {
       const l = Store.history.list(), rj = reviewJoin(l);
       root.innerHTML = `<h1>Game history</h1><p class="lead">${l.length ? l.length + ' finished game' + (l.length === 1 ? '' : 's') + ' saved on this device (the latest 100 are kept).' : 'Finished games are saved here automatically.'}</p>` +
-        trendCard(true) + '<h2 style="margin:18px 0 10px">All games</h2>' + (l.length ? `<div class="rlist" id="hl">${l.map((r) => histItem(r, true, rj[r.id])).join('')}</div><div class="btnrow"><button type="button" class="btn" id="dlAll">⬇ Download all as PGN</button><a class="btn" href="settings.html">Backup and storage</a></div>` :
-          '<section class="card"><p style="margin:0 0 12px">Nothing here yet. Play a game against a bot and it will show up when it ends.</p><a class="btn primary" href="play.html">🤖 Play a bot</a></section>');
+        trendCard(true) + '<h2 class="mh18">All games</h2>' + (l.length ? `<div class="rlist" id="hl">${l.map((r) => histItem(r, true, rj[r.id])).join('')}</div><div class="btnrow"><button type="button" class="btn" id="dlAll">⬇ Download all as PGN</button><a class="btn" href="settings.html">Backup and storage</a></div>` :
+          '<section class="card"><p class="mb12">Nothing here yet. Play a game against a bot and it will show up when it ends.</p><a class="btn primary" href="play.html">🤖 Play a bot</a></section>');
       const tc = q('#trClear'); if (tc) tc.onclick = () => { if (confirm('Delete all saved review summaries?')) { RH().clear(); render(); toast('Review summaries cleared'); } };
       qa('.ritem').forEach((it) => {
         const rec = Store.history.get(it.dataset.id); if (!rec) return;
@@ -249,12 +249,12 @@ ${rv && typeof rv.acc === 'number' ? `<div class="racc" title="Your accuracy in 
   // =========================================================== ABOUT
   function about() {
     root.innerHTML = `<h1>About</h1><p class="lead">A free chess game with bots, a spoken coach and guided lessons. It runs entirely in your browser: no account, no ads, no tracking, no server.</p>
-<section class="card"><h2>Where your data lives</h2><p style="margin:0">Games, finished-game history, lesson progress and settings are stored in this browser (local storage). Export a backup from <a href="settings.html" style="color:var(--green)">Settings</a> to keep a copy or move to another device.</p></section>
+<section class="card"><h2>Where your data lives</h2><p class="m0">Games, finished-game history, lesson progress and settings are stored in this browser (local storage). Export a backup from <a href="settings.html" class="c-green">Settings</a> to keep a copy or move to another device.</p></section>
 <section class="card"><h2>Code</h2><ul class="plain"><li>The chess rules, bots, coach and interface are original to this project. No third-party chess engine is bundled.</li><li>Puzzles and lessons are hand-written; no Lichess puzzle database is included.</li></ul></section>
 <section class="card"><h2>Artwork</h2><ul class="plain"><li>Piece images and app icons were AI-generated by the project owner. Check the generator terms before commercial redistribution.</li></ul></section>
 <section class="card"><h2>Coach voices</h2><ul class="plain"><li>Clips were generated with Microsoft Edge neural text-to-speech voices via the unofficial <code>edge-tts</code> library. Confirm the licence terms before commercial redistribution; regenerate the audio with a clearly licensed voice if in doubt.</li></ul></section>
-<section class="card"><h2>Fonts</h2><ul class="plain"><li>Noto Nastaliq Urdu and Noto Naskh Arabic (SIL Open Font License 1.1), loaded from Google Fonts and cached by the app. This sends your IP address to Google the first time.</li></ul></section>
-<section class="card"><h2>Trademarks</h2><p style="margin:0">“Chess Mate” is a working name. This game is not affiliated with Chess.com, Lichess, Microsoft or Google.</p></section>
+<section class="card"><h2>Fonts</h2><ul class="plain"><li>Noto Nastaliq Urdu and Noto Naskh Arabic (SIL Open Font License 1.1), self-hosted with the app (the fonts/ folder) and cached for offline use. No request goes to Google or any other third party for fonts.</li></ul></section>
+<section class="card"><h2>Trademarks</h2><p class="m0">“Chess Mate” is a working name. This game is not affiliated with Chess.com, Lichess, Microsoft or Google.</p></section>
 <section class="card"><h2>Version</h2><div class="kv"><span>Interface</span><span>v0.5 (multi-page)</span><span>Storage schema</span><span>${Store.SCHEMA}</span><span>App version</span><span id="swv">–</span></div></section>`;
     if (window.PWA && PWA.swVersion) PWA.swVersion().then((v) => { if (v) q('#swv').textContent = v; }).catch(() => {});
   }

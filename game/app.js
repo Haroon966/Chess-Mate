@@ -25,7 +25,8 @@ let gameId = null, noSave = false, reviewRec = null, hiddenAt = 0;
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 let page = MULTI ? 'game' : 'bots', clk = null, clkSnap = [], review = null, reviewJob = 0;
 const marks = { arrows:[], squares:[], draft:null };
-let SET = { theme:'green', anim:true, hints:true, coords:true, autoq:false, evalbar:true };
+let SET = { theme:'green', anim:true, hints:true, coords:true, autoq:false, evalbar:true, haptics:true };
+const buzz = (ms) => { try { if (SET.haptics !== false && navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} };
 
 const mode = () => cfg.mode;
 const humanColor = () => (cfg.mode === 'two' ? null : cfg.human);
@@ -47,7 +48,7 @@ function openSettings() {
   const tog = (k, t) => `<div class="tog"><span>${t}</span><input type="checkbox" data-k="${k}" ${SET[k] ? 'checked' : ''}></div>`;
   modal({ title:'Settings', html:
     `<label>Board theme</label><div class="chips">${Object.entries(THEMES).map(([k, [l, d]]) => `<button class="sw ${SET.theme === k ? 'on' : ''}" data-t="${k}" title="${k}"><i style="background:${l}"></i><i style="background:${d}"></i></button>`).join('')}</div>` +
-    `<label>Gameplay</label>${tog('anim', 'Move animation')}${tog('hints', 'Show legal moves')}${tog('autoq', 'Always promote to queen')}${tog('coords', 'Board coordinates')}${tog('evalbar', 'Evaluation bar')}`,
+    `<label>Gameplay</label>${tog('anim', 'Move animation')}${tog('hints', 'Show legal moves')}${tog('autoq', 'Always promote to queen')}${tog('coords', 'Board coordinates')}${tog('evalbar', 'Evaluation bar')}${tog('haptics', 'Haptic feedback')}`,
     buttons:[{ text:'Done', cls:'primary' }],
     init(b) {
       b.querySelectorAll('.sw').forEach((e) => (e.onclick = () => { SET.theme = e.dataset.t; b.querySelectorAll('.sw').forEach((x) => x.classList.toggle('on', x === e)); applySettings(); saveSettings(); }));
@@ -56,9 +57,19 @@ function openSettings() {
 }
 
 // ---------------------------------------------------------------- modal / toast
+let modalReturn = null;
+function trapTab(root, e) {
+  if (e.key !== 'Tab') return;
+  const f = [...root.querySelectorAll('button:not(:disabled), a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent !== null || x === document.activeElement);
+  if (!f.length) return;
+  const i = f.indexOf(document.activeElement);
+  if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
+}
 function modal(o) {
   const m = $('modal');
-  m.innerHTML = `<div class="mcard ${o.cls || ''}"><div class="mtitle">${o.title || ''}</div><div class="mbody">${o.html || ''}</div><div class="mbtns"></div></div>`;
+  if (!m.dataset.kind && m.style.display !== 'flex') modalReturn = document.activeElement;
+  m.innerHTML = `<div class="mcard ${o.cls || ''}" role="dialog" aria-modal="true" aria-labelledby="mtitleId"><div class="mtitle" id="mtitleId">${o.title || ''}</div><div class="mbody">${o.html || ''}</div><div class="mbtns"></div></div>`;
   const bt = m.querySelector('.mbtns');
   (o.buttons || []).forEach((b) => {
     const e = document.createElement('button'); e.textContent = b.text; e.className = b.cls || '';
@@ -66,9 +77,14 @@ function modal(o) {
     bt.appendChild(e);
   });
   m.dataset.kind = o.kind || ''; m.style.display = 'flex'; m.onclick = (e) => { if (e.target === m && !o.sticky) closeModal(); };
+  m.onkeydown = (e) => { if (e.key === 'Escape' && !o.sticky) { e.stopPropagation(); closeModal(); } else trapTab(m, e); };
   if (o.init) o.init(m.querySelector('.mbody'));
+  const first = bt.querySelector('.primary') || bt.querySelector('button') || m.querySelector('.mcard'); if (first) { if (!first.hasAttribute('tabindex') && first.tagName !== 'BUTTON') first.tabIndex = -1; first.focus(); }
 }
-function closeModal() { $('modal').style.display = 'none'; $('modal').innerHTML = ''; $('modal').dataset.kind = ''; }
+function closeModal() {
+  $('modal').style.display = 'none'; $('modal').innerHTML = ''; $('modal').dataset.kind = '';
+  const r = modalReturn; modalReturn = null; if (r && r.focus && document.contains(r)) { try { r.focus(); } catch (e) {} }
+}
 let toastT = 0;
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
 
@@ -212,7 +228,7 @@ function showGameOver() {
   if (cfg.mode === 'bot') b.push({ text:'Other bots', fn:() => showPage('bots') });
   if (MULTI) b.push({ text:'History', fn:() => { location.href = 'history.html'; } });
   b.push({ text:'PGN', fn:openShare }, { text:'Close' });
-  modal({ title, html:`<div style="font-size:17px">${esc(r.text)}</div>${cfg.bot ? `<div class="sub" style="margin-top:6px">${cfg.bot.avatar} ${esc(cfg.bot.name)} · ${cfg.bot.elo}</div>` : ''}`, buttons:b });
+  modal({ title, html:`<div style="font-size:17px">${esc(r.text)}</div>${cfg.bot ? `<div class="sub mtop6">${cfg.bot.avatar} ${esc(cfg.bot.name)} · ${cfg.bot.elo}</div>` : ''}`, buttons:b });
 }
 function rematch() { if (cfg.mode === 'bot') { cfg.human = opp(cfg.human); cfg.color = cfg.human; } newGame(); sfx('start'); }
 
@@ -301,6 +317,8 @@ function premoveTargets(from) { // pseudo-legal moves for the human as if it wer
 }
 const sigOf = () => startFen + '|' + moves.map((m) => m.from + '-' + m.to + (m.promo || '')).join(',');
 
+function syncHint() { const hb = $('hintBtn'); if (!hb || !positions) return; const cbx = $('coachBox'); hb.hidden = !cbx || cbx.style.display === 'none' || cfg.mode === 'two' || !$('cbHint'); hb.disabled = over || thinking || !atLatest(); }
+let kbSq = 60, kbFocus = false; // keyboard cursor on the board (roving tabindex)
 function render() {
   const s = cur(), board = $('board'); board.innerHTML = '';
   const st = Chess.status(s), inLesson = lesson();
@@ -316,6 +334,7 @@ function render() {
     const i = flipped ? 63 - v : v, r = i >> 3, c = i & 7;
     const d = document.createElement('div');
     d.className = 'sq ' + ((r + c) % 2 ? 'd' : 'l'); d.dataset.i = i;
+    d.setAttribute('role', 'gridcell'); d.tabIndex = i === kbSq ? 0 : -1;
     if (lastMv && (i === lastMv.from || i === lastMv.to)) d.classList.add('last', ...(i === lastMv.to ? ['lto'] : []));
     if (i === selected && atLatest()) d.classList.add('sel');
     if (i === kingInCheck) { d.classList.add('chk'); if (st === 'checkmate') d.classList.add('mate'); }
@@ -331,14 +350,16 @@ function render() {
     if (p) {
       const img = document.createElement('img');
       img.src = `pieces/${COLOR[p[0]]}_${NAME[p[1]]}.png`;
-      img.style.height = (HEIGHT[p[1]] / 400 * 88) + '%'; img.draggable = false;
+      img.style.height = (HEIGHT[p[1]] / 400 * 88) + '%'; img.draggable = false; img.alt = '';
       d.appendChild(img);
     }
     if (i === kingInCheck) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = st === 'checkmate' ? '#' : '+'; d.appendChild(b); }
     if (v % 8 === 0) { const e = document.createElement('span'); e.className = 'co r'; e.textContent = 8 - r; d.appendChild(e); }
     if (v >= 56) { const e = document.createElement('span'); e.className = 'co f'; e.textContent = FILES[c]; d.appendChild(e); }
+    d.setAttribute('aria-label', sqName(i) + (p ? ', ' + COLOR[p[0]] + ' ' + NAME[p[1]] : ', empty') + (i === selected && atLatest() ? ', selected' : '') + (targets.has(i) ? ', legal move' : ''));
     board.appendChild(d);
   }
+  if (kbFocus) { const t = board.children[flipped ? 63 - kbSq : kbSq]; if (t) t.focus({ preventScroll:true }); }
   const top = flipped ? 'w' : 'b';
   renderBar($('topBar'), top, s.board); renderBar($('botBar'), top === 'w' ? 'b' : 'w', s.board);
   renderEval(); paintClocks(); drawMarks(); analyze();
@@ -360,6 +381,7 @@ function render() {
   $('status').textContent = msg;
   $('status').className = (end ? 'end' : '') + (real === 'checkmate' || (result && result.kind === 'mate') ? ' mate' : '') + (real === 'check' && atLatest() && !end ? ' chk' : '');
   noMoveSq = -1;
+  { const ab = $('abTitle'); if (ab) { ab.textContent = msg; ab.className = $('status').className; const bk = $('abBack'); if (bk) { bk.href = cfg.mode === 'two' ? 'two-player.html' : 'play.html'; bk.setAttribute('aria-label', cfg.mode === 'two' ? 'Back to Two Players' : 'Back to Play'); } } }
 
   // ---- game info / review line
   $('gameInfo').innerHTML = reviewRec ? `<span>📊 <b>Review</b> · ${esc(reviewRec.result)}${reviewRec.bot ? ' · vs ' + esc((BOTS.find((b) => b.id === reviewRec.bot) || { name:'bot' }).name) : ''}</span><span>${new Date(reviewRec.date).toLocaleDateString()}</span>`
@@ -374,21 +396,23 @@ function render() {
     if (j >= cells.length) return '<span class="mc blank"></span>';
     if (cells[j] === null) return '<span class="mc blank">…</span>';
     const k = j - off, mk = rvMoveMark(k);
-    return `<span class="mc${view === k + 1 ? ' cur' : ''}" data-v="${k + 1}">${cells[j]}${mk}</span>`;
+    return `<span class="mc${view === k + 1 ? ' cur' : ''}" data-v="${k + 1}" role="button" tabindex="0">${cells[j]}${mk}</span>`;
   };
   let html = '';
   for (let j = 0; j < cells.length; j += 2) html += `<div class="mrow"><span class="mnum">${j / 2 + 1}.</span>${cell(j)}${cell(j + 1)}</div>`;
   $('moves').innerHTML = html;
-  $('moves').querySelectorAll('.mc[data-v]').forEach((e) => (e.onclick = () => goto(+e.dataset.v)));
-  const cc = $('moves').querySelector('.cur'); if (cc) cc.scrollIntoView({ block:'nearest' }); else $('moves').scrollTop = view === 0 ? 0 : 1e9;
+  $('moves').querySelectorAll('.mc[data-v]').forEach((e) => { e.onclick = () => goto(+e.dataset.v); e.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); goto(+e.dataset.v); } }; });
+  const cc = $('moves').querySelector('.cur'); if (cc) cc.scrollIntoView({ block:'nearest', inline:'nearest' }); else { $('moves').scrollTop = view === 0 ? 0 : 1e9; $('moves').scrollLeft = view === 0 ? 0 : 1e9; }
   $('bFirst').disabled = $('bPrev').disabled = view === 0;
   $('bNext').disabled = $('bLast').disabled = atLatest();
   $('resignBtn').disabled = over;
   $('drawBtn').disabled = over; $('reviewBtn').disabled = !moves.length;
   $('undoBtn').disabled = !moves.length || thinking;
+  syncHint();
   syncNav();
   if (pendingAnim) { const a = pendingAnim; pendingAnim = null; if (SET.anim) animate(a.m, a.rev); }
   if (window.CoachUI) CoachUI.afterRender();
+  syncHint();
 }
 
 function syncNav() {
@@ -441,12 +465,19 @@ function clearMarks() { if (marks.arrows.length || marks.squares.length) { marks
 function toggleIn(list, item, same) { const k = list.findIndex((x) => same(x, item)); if (k >= 0) { const was = list[k]; list.splice(k, 1); if (was.col !== item.col) list.push(item); } else list.push(item); }
 
 // ---------------------------------------------------------------- input: click, drag and drop, premove, right-click
+try { if (window.MutationObserver) new MutationObserver(() => syncHint()).observe($('coachBox'), { childList:true, attributes:true, attributeFilter:['style'] }); } catch (e) {}
+window.openMoveList = () => {
+  const off = positions[0].turn === 'b' ? 1 : 0, cells = off ? [null, ...sans] : sans; let h = '';
+  for (let j = 0; j < cells.length; j += 2) { const a = j - off, b2 = j + 1 - off; h += `<div class="mrow"><span class="mnum">${j / 2 + 1}.</span>` + [j, j + 1].map((q) => (q >= cells.length ? '<span class="mc blank"></span>' : cells[q] === null ? '<span class="mc blank">…</span>' : `<button type="button" class="mc${view === q - off + 1 ? ' cur' : ''}" data-v="${q - off + 1}">${esc(cells[q])}</button>`)).join('') + '</div>'; }
+  modal({ title:'Moves', html:`<div id="mlAll">${h || '<span class="sub">No moves yet.</span>'}</div><div id="mlInfo" class="sub">${$('gameInfo').innerHTML}</div>`, buttons:[{ text:'Close', cls:'primary' }],
+    init(b) { b.querySelectorAll('.mc[data-v]').forEach((e) => (e.onclick = () => { closeModal(); goto(+e.dataset.v); })); const c = b.querySelector('.mc.cur'); if (c) c.scrollIntoView({ block:'center' }); } });
+};
 function sqAt(x, y) {
   const r = $('board').getBoundingClientRect(), c = Math.floor((x - r.left) / r.width * 8), rr = Math.floor((y - r.top) / r.height * 8);
   if (c < 0 || c > 7 || rr < 0 || rr > 7) return -1;
   return flipped ? 63 - (rr * 8 + c) : rr * 8 + c;
 }
-let drag = null, rc = null;
+let drag = null, rc = null; const TOUCH_LIFT = 48;
 function canDragFrom(i) {
   if (lesson() || !atLatest() || over || (retry && retry.done) || thinking && !premoveMode()) return false;
   const p = cur().board[i]; if (!p) return false;
@@ -468,7 +499,7 @@ function setupInput() {
     if (canDragFrom(i)) {
       const was = selected === i;
       if (!was) click(i);
-      drag = { from:i, x:e.clientX, y:e.clientY, started:false, was, id:e.pointerId };
+      drag = { from:i, x:e.clientX, y:e.clientY, started:false, was, id:e.pointerId, touch:e.pointerType === 'touch' };
       board.setPointerCapture(e.pointerId);
     } else click(i);
   });
@@ -480,11 +511,12 @@ function setupInput() {
       drag.started = true;
       const el = board.children[flipped ? 63 - drag.from : drag.from], img = el && el.querySelector('img');
       if (!img) { drag = null; return; }
-      const g = img.cloneNode(); g.id = 'ghost'; g.style.height = img.getBoundingClientRect().height * 1.12 + 'px'; g.style.width = 'auto'; g.style.maxWidth = 'none';
+      const g = img.cloneNode(); g.id = 'ghost'; g.style.height = img.getBoundingClientRect().height * (drag.touch ? 1.5 : 1.12) + 'px'; g.style.width = 'auto'; g.style.maxWidth = 'none';
       document.body.appendChild(g); img.classList.add('lifted'); drag.ghost = g;
     }
-    drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
-    const i = sqAt(e.clientX, e.clientY);
+    const dy = drag.touch ? TOUCH_LIFT : 0; // touch: the piece floats above the finger so it stays visible
+    drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = (e.clientY - dy) + 'px';
+    const i = sqAt(e.clientX, e.clientY - dy);
     if (drag.over !== i) { if (drag.overEl) drag.overEl.classList.remove('dragover'); drag.overEl = i >= 0 ? board.children[flipped ? 63 - i : i] : null; if (drag.overEl && drag.overEl.classList.contains('hint')) drag.overEl.classList.add('dragover'); drag.over = i; }
   });
   const end = (e) => {
@@ -497,12 +529,25 @@ function setupInput() {
     const d = drag; drag = null;
     if (d.ghost) d.ghost.remove();
     if (!d.started) { if (d.was && e.type === 'pointerup') { selected = -1; render(); } return; }
-    const to = e.type === 'pointerup' ? sqAt(e.clientX, e.clientY) : -1;
+    const to = e.type === 'pointerup' ? sqAt(e.clientX, e.clientY - (d.touch ? TOUCH_LIFT : 0)) : -1;
     if (to < 0 || to === d.from) { render(); return; }
     const n0 = positions.length; noAnimNext = true; selected = d.from; click(to); noAnimNext = false;
     if (positions.length === n0 && selected === -1 && !over && atLatest() && !premove && !$('promo').style.display.includes('flex')) { selected = d.from; render(); }
   };
   board.addEventListener('pointerup', end); board.addEventListener('pointercancel', end);
+  board.addEventListener('lostpointercapture', (e) => { if (drag && drag.id === e.pointerId && !drag.started) drag = null; });
+  // keyboard: arrows move the cursor, Enter/Space selects / moves (same path as a click)
+  board.addEventListener('pointerdown', () => { kbFocus = false; }, true);
+  document.addEventListener('focusin', (e) => { if (!board.contains(e.target)) kbFocus = false; });
+  board.addEventListener('keydown', (e) => {
+    const k = e.key, d = { ArrowLeft:[0, -1], ArrowRight:[0, 1], ArrowUp:[-1, 0], ArrowDown:[1, 0] }[k];
+    if (!d && k !== 'Enter' && k !== ' ') return;
+    e.stopPropagation(); e.preventDefault(); kbFocus = true;
+    if (d) { // arrows follow the screen (flipped board: up is still up)
+      const v = flipped ? 63 - kbSq : kbSq, r = Math.max(0, Math.min(7, (v >> 3) + d[0])), c = Math.max(0, Math.min(7, (v & 7) + d[1])), nv = r * 8 + c;
+      kbSq = flipped ? 63 - nv : nv; const t = board.children[nv]; board.querySelectorAll('.sq[tabindex="0"]').forEach((x) => (x.tabIndex = -1)); if (t) { t.tabIndex = 0; t.focus(); }
+    } else click(kbSq);
+  });
 }
 
 function attempt(m) { if (retry) return retryMove(m); if (window.CoachUI) CoachUI.attempt(m); else play(m); }
@@ -543,16 +588,22 @@ function runPremove() {
   if (m) play(m); else { toast('Premove no longer legal'); render(); }
 }
 
+let promoReturn = null;
+const PROMO_NAME = { Q:'Queen', R:'Rook', B:'Bishop', N:'Knight' };
 function askPromo(mv) {
   if (SET.autoq) { const q = mv.find((m) => m.promo === 'Q') || mv[0]; return attempt(q); }
   const box = $('promoChoices'); box.innerHTML = '';
   for (const m of mv) {
     const img = document.createElement('img');
     img.src = `pieces/${COLOR[cur().turn]}_${NAME[m.promo]}.png`;
+    img.alt = 'Promote to ' + (PROMO_NAME[m.promo] || m.promo); img.tabIndex = 0; img.setAttribute('role', 'button');
     img.onclick = () => { $('promo').style.display = 'none'; attempt(m); };
+    img.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); img.onclick(); } };
     box.appendChild(img);
   }
   $('promo').style.display = 'flex';
+  promoReturn = document.activeElement; const pf = box.querySelector('img'); if (pf) pf.focus();
+  $('promo').onkeydown = (e) => { if (e.key === 'Escape') { $('promo').style.display = 'none'; render(); } else trapTab($('promo'), e); };
   $('promo').onclick = (e) => { if (e.target === $('promo')) { $('promo').style.display = 'none'; render(); } };
   if (window.CoachUI) CoachUI.onPromoOpen();
 }
@@ -576,6 +627,7 @@ function play(m) {
   const mover = before.turn, next = Chess.apply(before, m), st = Chess.status(next);
   txt += st === 'checkmate' ? '#' : st === 'check' ? '+' : '';
   if (review) invalidateReview();
+  buzz(cap ? 14 : 8);
   positions.push(next); moves.push(m); sans.push(txt); clockAfterMove(mover);
   const end = detectEnd(before, next, st);
   evals.push(st === 'checkmate' ? (next.turn === 'w' ? -99000 : 99000) : st === 'stalemate' || st === 'insufficient' || (end && end.winner == null) ? 0 : Chess.score(next, 2));
@@ -785,8 +837,8 @@ function openShare() {
   const fen = Chess.toFEN(cur(), Math.floor((view + (positions[0].turn === 'b' ? 1 : 0)) / 2) + 1);
   modal({ title:'PGN / FEN', cls:'wide', html:
     `<label>PGN</label><textarea id="pgnOut" readonly>${esc(pgn)}</textarea>${rvPgnToggle()}` +
-    `<div class="chips" style="margin-top:8px"><button class="chip" id="cpPgn">Copy PGN</button><button class="chip" id="dlPgn">Download .pgn</button></div>` +
-    `<label>Position (FEN, current view)</label><input type="text" id="fenOut" readonly value="${esc(fen)}"><div class="chips" style="margin-top:8px"><button class="chip" id="cpFen">Copy FEN</button></div>` +
+    `<div class="chips mtop8"><button class="chip" id="cpPgn">Copy PGN</button><button class="chip" id="dlPgn">Download .pgn</button></div>` +
+    `<label>Position (FEN, current view)</label><input type="text" id="fenOut" readonly value="${esc(fen)}"><div class="chips mtop8"><button class="chip" id="cpFen">Copy FEN</button></div>` +
     `<label>Import PGN or FEN</label><textarea id="pgnIn" placeholder="Paste a PGN game or a FEN position here"></textarea><div class="err" id="impErr"></div>`,
     buttons:[{ text:'Load into board', cls:'primary', close:false, fn:() => importText($('pgnIn').value) }, { text:'Close' }],
     init(b) {
