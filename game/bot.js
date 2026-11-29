@@ -50,10 +50,15 @@
     for (let i = 0; i < 64; i++) { const p = b[i]; if (p) { const k = (i * 12 + PCI[p]) * 2; h1 ^= Z[k]; h2 ^= Z[k + 1]; } }
     if (s.turn === 'b') { h1 ^= ZT[0]; h2 ^= ZT[1]; }
     const c = s.castle; [c.wK, c.wQ, c.bK, c.bQ].forEach((f, i) => { if (f) { h1 ^= ZC[i][0]; h2 ^= ZC[i][1]; } });
-    if (s.ep >= 0) { h1 ^= ZE[s.ep & 7][0]; h2 ^= ZE[s.ep & 7][1]; }
+    if (s.ep >= 0) { // en-passant square only counts when a pawn of the side to move can actually capture (FIDE repetition rule)
+      const er = s.ep >> 3, ec = s.ep & 7, pr = s.turn === 'w' ? er + 1 : er - 1, mp = s.turn + 'P';
+      if ((ec > 0 && b[pr * 8 + ec - 1] === mp) || (ec < 7 && b[pr * 8 + ec + 1] === mp)) { h1 ^= ZE[ec][0]; h2 ^= ZE[ec][1]; }
+    }
     return [h1 >>> 0, h2 >>> 0];
   }
 
+  const toTT = (v, ply) => (v > MATE - 1000 ? v + ply : v < -MATE + 1000 ? v - ply : v);
+  const fromTT = (v, ply) => (v > MATE - 1000 ? v - ply : v < -MATE + 1000 ? v + ply : v);
   class Timeout extends Error {}
 
   class Searcher {
@@ -116,7 +121,8 @@
       if (e && e.h2 === h2) {
         ttMove = e.move;
         if (e.depth >= depth && ply > 0) {
-          if (e.flag === 0) return e.score; if (e.flag === 1 && e.score >= beta) return e.score; if (e.flag === 2 && e.score <= alpha) return e.score;
+          const es = fromTT(e.score, ply); // mate scores are stored relative to the node, not the root
+          if (e.flag === 0) return es; if (e.flag === 1 && es >= beta) return es; if (e.flag === 2 && es <= alpha) return es;
         }
       }
       // null move
@@ -152,7 +158,7 @@
         }
       } finally { this.seen.set(h1, this.seen.get(h1) - 1); }
       if (!n) return chk ? -MATE + ply : 0;
-      this.tt.set(key, { h2, depth, score: best, flag: best <= a0 ? 2 : best >= beta ? 1 : 0, move: bm });
+      this.tt.set(key, { h2, depth, score: toTT(best, ply), flag: best <= a0 ? 2 : best >= beta ? 1 : 0, move: bm });
       return best;
     }
     // root: score every legal move (exact unless pruned) at a fixed depth. Returns [{move, score}] best first.

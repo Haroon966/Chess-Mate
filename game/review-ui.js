@@ -38,14 +38,14 @@ function rvUnpackRes(a) {
 function reviewPack() { // stored inside the saved game (chessGameV1.rv); undefined when there is nothing valid to keep
   try {
     if (!rvOK() || review.res.length !== positions.length) return undefined;
-    return { id: review.id, t: review.t, l: review.lvl, d: review.deep ? 1 : 0, n: moves.length, r: review.res.map(rvPackRes) };
+    return { id: review.id, t: review.t, l: review.lvl, d: review.deep ? 1 : 0, e: review.engine === 'stockfish' ? 'sf' : review.engine === 'builtin' ? 'bi' : undefined, n: moves.length, r: review.res.map(rvPackRes) };
   } catch (e) { return undefined; }
 }
 function restoreReview(d) { // after restoreGame rebuilt positions/moves: rebuild the review from the stored engine lines
   try {
     const rv = d && d.rv;
     if (!rv || rv.n !== moves.length || !Array.isArray(rv.r) || rv.r.length !== positions.length) return;
-    review = { sig: sigOf(), states: positions.slice(), mv: moves.slice(), you: rvYou(), res: rv.r.map(rvUnpackRes), lvl: rv.l || 'standard', deep: !!rv.d, id: rv.id || Date.now(), t: rv.t || Date.now(), coachDone: true };
+    review = { sig: sigOf(), states: positions.slice(), mv: moves.slice(), you: rvYou(), res: rv.r.map(rvUnpackRes), lvl: rv.l || 'standard', engine: rv.e === 'sf' ? 'stockfish' : rv.e === 'bi' ? 'builtin' : undefined, deep: !!rv.d, id: rv.id || Date.now(), t: rv.t || Date.now(), coachDone: true };
     rvBuild(review); revShow = true; revSel = 0;
   } catch (e) { review = null; }
 }
@@ -58,6 +58,32 @@ function rvWorkerUrl() { // file:// cannot load bot-worker.js: use the bundled w
   if (location.protocol === 'file:' && window.WORKER_SRC) { try { return rvBlob || (rvBlob = URL.createObjectURL(new Blob([window.WORKER_SRC], { type: 'text/javascript' }))); } catch (e) {} }
   return 'bot-worker.js';
 }
+
+// ---------------------------------------------------------------- engine choice (Stockfish WASM for review, built-in engine as fallback) - sf-engine.js is loaded lazily, only when a review is started
+function rvLoadSf() {
+  if (window.SfEngine) return Promise.resolve(window.SfEngine);
+  return new Promise((res) => {
+    try { const sc = document.createElement('script'); sc.src = 'sf-engine.js'; sc.onload = () => res(window.SfEngine || null); sc.onerror = () => res(null); document.head.appendChild(sc); } catch (e) { res(null); }
+  });
+}
+const rvSfOn = () => !!(window.SfEngine && SfEngine.enabled());
+// search strength per level: Stockfish needs far deeper numbers than the built-in engine
+function rvParams(lvl) { return rvSfOn() ? (lvl === 'quick' ? { depth: 10, time: 500 } : { depth: 12, time: 900 }) : (lvl === 'quick' ? { depth: 4, time: 700 } : { depth: 5, time: 1200 }); }
+const rvPoolRun = (o) => (rvSfOn() ? SfEngine : ReviewPool).run(o);
+const rvEngName = (R) => (R && R.engine === 'stockfish' ? 'Stockfish' : R && R.engine === 'builtin' ? 'Built-in engine' : '');
+const rvEngOf = (arr) => ((Array.isArray(arr) ? arr : []).some((x) => x && x.engine === 'stockfish') ? 'stockfish' : 'builtin');
+
+// ---------------------------------------------------------------- learning loop: your missed tactics -> localStorage 'chessMissedTactics' (read by puzzles.html?set=mistakes)
+function rvStoreTactics(R) {
+  try {
+    if (!R || !R.you || !R.rc || !window.ReviewCore || !ReviewCore.missedTactics) return;
+    const add = ReviewCore.missedTactics(R.states, R.mv, R.res, R.rc, { gameId: R.id, ts: Date.now() });
+    let cur = []; try { cur = JSON.parse(localStorage.getItem(ReviewCore.TACTICS_KEY) || '[]'); } catch (e) { cur = []; }
+    const next = ReviewCore.mergeTactics(cur, add, { replaceGameId: R.id });
+    localStorage.setItem(ReviewCore.TACTICS_KEY, JSON.stringify(next));
+  } catch (e) {}
+}
+const rvIsTactic = (R, k) => !!(R && R.rc && R.rc.tactic && R.rc.tactic[k] && R.you && R.states[k].turn === R.you);
 
 // ---------------------------------------------------------------- formatting
 function rvEvalText(ev) { // ev = {cp (white view), mate (white view signed|null|0)}
@@ -148,6 +174,7 @@ function renderReviewPanel() {
     else if (c === 'brilliant' || c === 'great') sub.push(c === 'brilliant' ? 'A hard-to-find sacrifice that works.' : 'The only move that keeps your edge.');
     else if (c === 'book') sub.push('Opening theory.');
     if (sub.length) h += `<div class="rvsub">${sub.join(' · ')}</div>`;
+    if (rvIsTactic(R, k)) h += `<div class="rvsub rvtac">🎯 <b>Missed tactic</b>${rc.tactic[k].mate ? ` (mate in ${rc.tactic[k].mate})` : ` (the best move was worth +${(rc.tactic[k].cp / 100).toFixed(1)} more)`} · <a href="./puzzles.html?set=mistakes" style="color:inherit;font-weight:700">Practice this</a></div>`;
     h += '</div></div>';
     if (lines.length) {
       h += `<div class="rvlines"><div class="rvlh">Engine lines <label class="rvarr"><input type="checkbox" data-rv="arrow" ${revArrow ? 'checked' : ''}> arrow</label></div>`;
@@ -163,7 +190,8 @@ function renderReviewPanel() {
   h += `<div class="rvnav"><button data-rv="prevm" ${prev == null ? 'disabled' : ''} title="Previous mistake (P)">◀ Mistake</button><button data-rv="nextm" ${next == null ? 'disabled' : ''} title="Next mistake (N)">Mistake ▶</button>` +
     (canRetry ? '<button class="primary" data-rv="retry" title="Retry this position (R)">↻ Retry this position</button>' : '') + '</div>';
   if (R.deepRun) h += `<div class="rvdeep"><span>Deeper check of key moments… <b id="rvDeepPct">${Math.round((R.deepP || 0) * 100)}%</b></span><div class="bar2"><i id="rvDeepBar" style="width:${Math.round((R.deepP || 0) * 100)}%"></i></div><button data-rv="stopdeep">Skip</button></div>`;
-  else if (!R.deep && R.lvl === 'quick') h += '<div class="rvdeep"><span class="sub">Quick analysis (depth 4). Re-run as Standard for a deeper check.</span></div>';
+  else if (!R.deep && R.lvl === 'quick') h += '<div class="rvdeep"><span class="sub">Quick analysis. Re-run as Standard for a deeper check.</span></div>';
+  if (rvEngName(R)) h += `<div class="rvsub" style="padding:4px 0;opacity:.7"><small>Engine: ${rvEngName(R)}</small></div>`;
   el.className = 'rvp'; el.innerHTML = h; rvBind(el);
 }
 function rvBind(el) {
@@ -205,23 +233,32 @@ function startReview() {
   if (lesson() || !positions || !moves.length) return toast('Play a move first');
   if (rvOK()) { revShow = true; render(); return showSummary(); }
   if (thinking) return toast('Wait for the bot to move');
+  rvLoadSf().then(() => startReviewDialog());
+}
+function startReviewDialog() {
   let lvl = rvStore.get('chessReviewLvl') === 'quick' ? 'quick' : 'standard';
+  const sf = rvSfOn(), canSf = !!(window.SfEngine && SfEngine.supported() && !SfEngine.failReason());
   const opt = (k, t, s) => `<button class="chip ${lvl === k ? 'on' : ''}" data-lvl="${k}">${t}<small>${s}</small></button>`;
-  modal({ title: 'Analyse game', html: `<div class="sub">The engine checks every move and labels it (Brilliant … Blunder, Miss).</div><label>Depth</label><div class="chips" id="rvLvl">${opt('quick', 'Quick', 'depth 4 · fastest')}${opt('standard', 'Standard', 'depth 5 + deeper pass on key moments')}</div>`,
+  const eopt = (v, t) => `<button class="chip ${(v === 'sf') === sf ? 'on' : ''}" data-eng="${v}">${t}</button>`;
+  modal({ title: 'Analyse game', html: `<div class="sub">The engine checks every move and labels it (Brilliant … Blunder, Miss).</div><label>Depth</label><div class="chips" id="rvLvl">${opt('quick', 'Quick', sf ? 'depth 10 · fastest' : 'depth 4 · fastest')}${opt('standard', 'Standard', sf ? 'depth 12 + deeper pass on key moments' : 'depth 5 + deeper pass on key moments')}</div>` +
+    (canSf ? `<label>Engine</label><div class="chips" id="rvEng">${eopt('sf', 'Stockfish')}${eopt('bi', 'Built-in')}</div><div class="sub"><small>Stockfish (WASM) is stronger and downloads once (about 2 MB); it falls back to the built-in engine if it cannot load.</small></div>` : ''),
     buttons: [{ text: 'Analyse', cls: 'primary', fn: () => { rvStore.set('chessReviewLvl', lvl); runReview(lvl); } }, { text: 'Cancel' }],
-    init(b) { b.querySelectorAll('[data-lvl]').forEach((x) => (x.onclick = () => { lvl = x.dataset.lvl; b.querySelectorAll('[data-lvl]').forEach((y) => y.classList.toggle('on', y === x)); })); } });
+    init(b) {
+      b.querySelectorAll('[data-lvl]').forEach((x) => (x.onclick = () => { lvl = x.dataset.lvl; b.querySelectorAll('[data-lvl]').forEach((y) => y.classList.toggle('on', y === x)); }));
+      b.querySelectorAll('[data-eng]').forEach((x) => (x.onclick = () => { SfEngine.setEnabled(x.dataset.eng === 'sf'); b.querySelectorAll('[data-eng]').forEach((y) => y.classList.toggle('on', y === x)); const on = rvSfOn(), q = b.querySelector('[data-lvl="quick"] small'), t = b.querySelector('[data-lvl="standard"] small'); if (q) q.textContent = on ? 'depth 10 · fastest' : 'depth 4 · fastest'; if (t) t.textContent = on ? 'depth 12 + deeper pass on key moments' : 'depth 5 + deeper pass on key moments'; }));
+    } });
 }
 function runReview(lvl) {
   rvCancelPool();
   const job = ++reviewJob, states = positions.slice(), mv = moves.slice(), sig = sigOf(), you = rvYou();
-  const P = lvl === 'quick' ? { depth: 4, time: 700 } : { depth: 5, time: 1200 };
+  const P = rvParams(lvl);
   modal({ title: 'Analysing game…', html: '<div class="sub">The engine is checking every move.</div><div class="bar2"><i id="rvBar"></i></div>', sticky: true, buttons: [{ text: 'Cancel', fn: () => { reviewJob++; rvCancelPool(); } }] });
-  const pool = revPool = ReviewPool.run({ states, time: P.time, depth: P.depth, multipv: 3, workerUrl: rvWorkerUrl(), onProgress: (p) => { const b = $('rvBar'); if (b && job === reviewJob) b.style.width = Math.round(p * 100) + '%'; } });
+  const pool = revPool = rvPoolRun({ states, time: P.time, depth: P.depth, multipv: 3, workerUrl: rvWorkerUrl(), onProgress: (p) => { const b = $('rvBar'); if (b && job === reviewJob) b.style.width = Math.round(p * 100) + '%'; } });
   pool.promise.then((r) => {
     if (revPool === pool) revPool = null;
     if (job !== reviewJob) return;
     if (!Array.isArray(r)) { closeModal(); return toast('Analysis was cancelled or failed'); }
-    const R = { sig, states, mv, you, res: r, lvl, deep: false, id: Date.now().toString(36), t: Date.now() };
+    const R = { sig, states, mv, you, res: r, engine: rvEngOf(r), lvl, deep: false, id: Date.now().toString(36), t: Date.now() };
     rvBuild(R); review = R; revShow = true; revSel = 0; rvLastView = -1;
     saveGame(); rvRecord(R);
     if (page === 'game') render();
@@ -237,7 +274,7 @@ function rvDeepPass(R, job) {
   const idx = [...set].filter((i) => i <= n).sort((a, b) => a - b);
   if (!idx.length) return rvFinish(R);
   R.deepRun = true; R.deepP = 0;
-  const pool = revPool = ReviewPool.run({ states: R.states, indices: idx, time: 2500, depth: 8, multipv: 3, workerUrl: rvWorkerUrl(), onProgress: (p) => { R.deepP = p; rvDeepTick(); } });
+  const pool = revPool = rvPoolRun({ states: R.states, indices: idx, time: rvSfOn() ? 2200 : 2500, depth: rvSfOn() ? 18 : 8, multipv: 3, workerUrl: rvWorkerUrl(), onProgress: (p) => { R.deepP = p; rvDeepTick(); } });
   pool.promise.then((r) => {
     if (revPool === pool) revPool = null;
     R.deepRun = false;
@@ -255,7 +292,7 @@ function rvDeepTick() {
   const p = review && review.deepP != null ? Math.round(review.deepP * 100) : 0;
   const a = $('rvDeepPct'), b = $('rvDeepBar'), s = $('rvSumDeep'); if (a) a.textContent = p + '%'; if (b) b.style.width = p + '%'; if (s) s.textContent = `Deeper check of key moments… ${p}%`;
 }
-function rvFinish(R) { rvCoach(R); }
+function rvFinish(R) { rvStoreTactics(R); rvCoach(R); }
 
 // ---------------------------------------------------------------- coach comment (after the review is final) + history
 function rvCoach(R) {
@@ -296,14 +333,14 @@ function showSummary() {
     const best = rc.mateMissed[m.i] || (rc.bestSan[m.i] ? 'best was ' + rc.bestSan[m.i] : '');
     return `<button data-i="${m.i}"><span class="rvb s ${m.kind}">${RV_ICON[m.kind]}</span> <b>${esc(rvMoveLabel(m.i))}</b> <span class="rvl ${m.kind}">${RV_NAME[m.kind]}</span> <span class="sub">${who}${best ? ' — ' + esc(best) : ''}${RV_BAD.includes(m.kind) ? ` (−${(m.loss / 100).toFixed(1)})` : ''}</span></button>`;
   }).join('');
-  const note = R.deepRun ? `<span id="rvSumDeep">Deeper check of key moments… ${Math.round((R.deepP || 0) * 100)}%</span>` : R.deep ? 'Key moments re-checked at greater depth.' : R.lvl === 'quick' ? 'Quick analysis (depth 4).' : '';
+  const note = R.deepRun ? `<span id="rvSumDeep">Deeper check of key moments… ${Math.round((R.deepP || 0) * 100)}%</span>` : R.deep ? 'Key moments re-checked at greater depth.' : R.lvl === 'quick' ? 'Quick analysis.' : '';
   const mi = rc.mistakeIdx;
   modal({ title: 'Game review', cls: 'wide', kind: 'summary', html:
-    `<div class="accrow">${cards}</div>${rvGraph(R, 560, 110, view, 'evgraph')}<div class="sub" style="margin:4px 0 8px">${note}</div>` +
+    `<div class="accrow">${cards}</div>${rvGraph(R, 560, 110, view, 'evgraph')}<div class="sub" style="margin:4px 0 8px">${note}${rvEngName(R) ? ` <small>Engine: ${rvEngName(R)}.</small>` : ''}</div>` +
     `<div class="rvcols"><table class="rtab"><tr><td></td>${sides.map((c) => `<td>${nm(c)}</td>`).join('')}</tr>${rows}</table>` +
     `<table class="rtab"><tr><td>Accuracy by phase</td>${sides.map((c) => `<td>${nm(c)}</td>`).join('')}</tr>${ph}</table></div>` +
     `<label>Key moments</label><div class="kmoves">${km || '<span class="sub">No mistakes or blunders. Clean game!</span>'}</div>`,
-    buttons: [{ text: mi.length ? 'Go to first mistake' : 'Review moves', cls: 'primary', fn: () => { revShow = true; goto(mi.length ? mi[0] + 1 : 0); } }, { text: 'Trend', fn: openReviewHistory }, { text: 'Close' }],
+    buttons: [{ text: mi.length ? 'Go to first mistake' : 'Review moves', cls: 'primary', fn: () => { revShow = true; goto(mi.length ? mi[0] + 1 : 0); } }].concat(R.rc.tactic && R.rc.tactic.some((t, i) => t && rvIsTactic(R, i)) ? [{ text: 'Practice missed tactics', fn: () => { location.href = './puzzles.html?set=mistakes'; } }] : [], [{ text: 'Trend', fn: openReviewHistory }, { text: 'Close' }]),
     init(b) {
       b.querySelector('#evgraph').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); closeModal(); revShow = true; goto(Math.round((e.clientX - r.left) / r.width * (n - 1))); };
       b.querySelectorAll('.kmoves button').forEach((x) => (x.onclick = () => { closeModal(); revShow = true; goto(+x.dataset.i + 1); }));

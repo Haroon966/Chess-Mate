@@ -24,6 +24,7 @@ API
       phaseN      same shape, move counts
       count {w:{label:n}, b:{label:n}}
       keyMoments  [{i,kind,loss}] (<=10, biggest swings first; kinds blunder|mistake|miss|brilliant)
+      tactic[k]   null | {cp swing, mate} : missed tactic (blunder/miss where the best move is worth >= 200 cp more, or mates); see tacticOf
       mistakeIdx  ply-ordered move indexes of mistake/blunder/miss (youColor only if given, else both)
       you, mark, labels
     }
@@ -155,6 +156,50 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
     return gain - capVal >= 200;
   }
 
+  // ---- learning loop: the user's own missed tactics (feed the puzzles page 'Your mistakes' set via localStorage 'chessMissedTactics') ----
+  const TACTICS_KEY = 'chessMissedTactics', TACTICS_CAP = 200, TACTIC_SWING = 200;
+  // r = engine result before the move, label = cls of the played move, m = played move, ma = mover's cp after the move (clamped scale).
+  // -> { cp:swing, mate:null|n } when the label is blunder/miss and the best move is worth >= 200 cp more than what was played (or mates and the played move did not),
+  //    the best move is not itself a lost cause (>= -100 cp) and is clearly the only good move (2nd best >= 50 cp worse unless both mate); else null.
+  function tacticOf(r, label, m, ma) {
+    if (label !== 'blunder' && label !== 'miss') return null;
+    if (!r || !r.move || !m || same(r.move, m)) return null;
+    const best = cpOf(r.score, r.mate), bestMates = r.mate != null && r.mate > 0, playedMates = ma >= MATE_CP - 300;
+    const swing = best - ma;
+    if (!(swing >= TACTIC_SWING || (bestMates && !playedMates))) return null;
+    if (best < -100) return null;
+    const alts = (r.alts || []).filter((a) => a && a.move && !same(a.move, r.move));
+    if (alts.length) { const sec = alts[0], bothMate = bestMates && sec.mate != null && sec.mate > 0; if (!bothMate && best - cpOf(sec.score, sec.mate) < 50) return null; }
+    return { cp: Math.round(swing), mate: bestMates ? r.mate : null };
+  }
+  const sqText = (i) => 'abcdefgh'[i & 7] + (8 - (i >> 3));
+  const uciOf = (m) => (m ? sqText(m.from) + sqText(m.to) + (m.promo ? m.promo.toLowerCase() : '') : '');
+  const fenKey = (f) => String(f || '').trim().split(/\s+/).slice(0, 4).join(' ');
+  // tactics found by build() (rc.tactic[k]) -> storable entries for the player's own moves. opts: { gameId, ts, fullmoveStart }
+  function missedTactics(states, mv, res, rc, opts) {
+    opts = opts || {}; const out = [], Ch = getChess(opts), you = rc && rc.you; if (!you || !Ch || !rc.tactic) return out;
+    const f0 = opts.fullmoveStart || 1, t0 = states[0] && states[0].turn === 'b' ? 1 : 0;
+    for (let k = 0; k < rc.tactic.length; k++) {
+      const t = rc.tactic[k], st = states[k], r = res && res[k]; if (!t || !st || st.turn !== you || !r || !r.move || !mv[k]) continue;
+      const e = { fen: Ch.toFEN(st, f0 + ((k + t0) >> 1)), best: uciOf(r.move), played: uciOf(mv[k]), cp: t.cp, ts: opts.ts || Date.now() };
+      if (opts.gameId) e.gameId = opts.gameId;
+      out.push(e);
+    }
+    return out;
+  }
+  const validTactic = (e) => !!e && typeof e.fen === 'string' && /^[1-8pnbrqkPNBRQK\/]+ [wb] /.test(e.fen) && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(e.best || '') && typeof e.cp === 'number';
+  // stored list + new entries -> new list: invalid dropped, same-game entries replaced (a deeper pass supersedes an earlier one), de-duplicated by position (newest kept),
+  // oldest dropped beyond the cap (default 200). Pure; never mutates the inputs.
+  function mergeTactics(list, add, o) {
+    o = o || {}; const cap = o.cap || TACTICS_CAP, gid = o.replaceGameId;
+    const gameIds = new Set((add || []).map((e) => e && e.gameId).filter(Boolean)); if (gid) gameIds.add(gid);
+    const base = (Array.isArray(list) ? list : []).filter((e) => validTactic(e) && !(e.gameId && gameIds.has(e.gameId)));
+    const seen = new Map();
+    for (const e of base.concat((add || []).filter(validTactic))) { seen.delete(fenKey(e.fen)); seen.set(fenKey(e.fen), e); }
+    const all = [...seen.values()];
+    return all.length > cap ? all.slice(all.length - cap) : all;
+  }
+
   function build(states, mv, res, opts) {
     opts = opts || {};
     const you = opts.youColor === 'w' || opts.youColor === 'b' ? opts.youColor : null;
@@ -174,7 +219,7 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
       wp.push(winPct(E[i]));
     }
     const book = detectBook(states, mv.slice(0, n), san, Ch, opts);
-    const cls = [], loss = [], wpLoss = [], bestSan = [], altSan = [], pvSan = [], mateMissed = [];
+    const cls = [], loss = [], wpLoss = [], bestSan = [], altSan = [], pvSan = [], mateMissed = [], tactic = [];
     const accArr = { w: [], b: [] }, ph = { w: { opening: [], middlegame: [], endgame: [] }, b: { opening: [], middlegame: [], endgame: [] } };
     const count = { w: {}, b: {} };
     for (const c of ['w', 'b']) for (const k of LABEL_KEYS) count[c][k] = 0;
@@ -216,6 +261,7 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
       else label = 'blunder';
       void playedAlt;
       cls.push(label); count[c][label]++;
+      tactic.push(tacticOf(r, label, m, ma));
 
       // SANs
       const bm = r.move && !isBest ? r.move : null;
@@ -246,7 +292,7 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
     const mistakeIdx = [];
     for (let k = 0; k < n; k++) if (['mistake', 'blunder', 'miss'].includes(cls[k]) && (!you || states[k].turn === you)) mistakeIdx.push(k);
 
-    const out = { E, mateE, wp, cls, loss, wpLoss, bestSan, altSan, pvSan, mateMissed, acc, perf, phase, phaseN, count, keyMoments, mistakeIdx, you, mark: MARK, labels: LABELS };
+    const out = { E, mateE, wp, cls, tactic, loss, wpLoss, bestSan, altSan, pvSan, mateMissed, acc, perf, phase, phaseN, count, keyMoments, mistakeIdx, you, mark: MARK, labels: LABELS };
     if (you) { out.accYou = acc[you]; out.accOpp = acc[you === 'w' ? 'b' : 'w']; out.perfYou = perf[you]; out.perfOpp = perf[you === 'w' ? 'b' : 'w']; }
     return out;
   }
@@ -262,6 +308,6 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
     });
   }
 
-  const api = { build, winPct, MARK, LABELS, BOOK_LINES, perfFromAcc, toPgnEvalComments };
+  const api = { build, tacticOf, missedTactics, mergeTactics, uciOf, TACTICS_KEY, TACTICS_CAP, winPct, MARK, LABELS, BOOK_LINES, perfFromAcc, toPgnEvalComments };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ReviewCore = api;
 })(typeof self !== 'undefined' ? self : this);

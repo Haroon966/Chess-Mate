@@ -29,18 +29,24 @@
 
   function attacked(b, sq, by) {
     const r = sq >> 3, c = sq & 7;
-    const pr = by === 'w' ? r + 1 : r - 1;
-    for (const dc of [-1, 1]) if (inB(pr, c + dc) && b[pr * 8 + c + dc] === by + 'P') return true;
-    for (const [dr, dc] of KN) if (inB(r + dr, c + dc) && b[(r + dr) * 8 + c + dc] === by + 'N') return true;
-    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++)
-      if ((dr || dc) && inB(r + dr, c + dc) && b[(r + dr) * 8 + c + dc] === by + 'K') return true;
-    for (const [dr, dc] of DIAG) {
-      let rr = r + dr, cc = c + dc;
-      while (inB(rr, cc)) { const p = b[rr * 8 + cc]; if (p) { if (p === by + 'B' || p === by + 'Q') return true; break; } rr += dr; cc += dc; }
+    const w = by === 'w', P = w ? 'wP' : 'bP', N = w ? 'wN' : 'bN', K = w ? 'wK' : 'bK', B = w ? 'wB' : 'bB', R = w ? 'wR' : 'bR', Q = w ? 'wQ' : 'bQ';
+    const pr = w ? r + 1 : r - 1;
+    if (pr >= 0 && pr < 8) {
+      if (c > 0 && b[pr * 8 + c - 1] === P) return true;
+      if (c < 7 && b[pr * 8 + c + 1] === P) return true;
     }
-    for (const [dr, dc] of ORTH) {
+    for (let i = 0; i < 8; i++) { const rr = r + KN[i][0], cc = c + KN[i][1]; if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === N) return true; }
+    for (let rr = Math.max(0, r - 1); rr <= Math.min(7, r + 1); rr++) for (let cc = Math.max(0, c - 1); cc <= Math.min(7, c + 1); cc++)
+      if ((rr !== r || cc !== c) && b[rr * 8 + cc] === K) return true;
+    for (let i = 0; i < 4; i++) {
+      const dr = DIAG[i][0], dc = DIAG[i][1];
       let rr = r + dr, cc = c + dc;
-      while (inB(rr, cc)) { const p = b[rr * 8 + cc]; if (p) { if (p === by + 'R' || p === by + 'Q') return true; break; } rr += dr; cc += dc; }
+      while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) { const p = b[rr * 8 + cc]; if (p) { if (p === B || p === Q) return true; break; } rr += dr; cc += dc; }
+    }
+    for (let i = 0; i < 4; i++) {
+      const dr = ORTH[i][0], dc = ORTH[i][1];
+      let rr = r + dr, cc = c + dc;
+      while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) { const p = b[rr * 8 + cc]; if (p) { if (p === R || p === Q) return true; break; } rr += dr; cc += dc; }
     }
     return false;
   }
@@ -352,7 +358,12 @@
     return out.sort((a, b) => b.score - a.score);
   }
 
-  const posKey = (s) => s.board.map((p) => p || '-').join('') + s.turn + (s.castle.wK ? 'K' : '') + (s.castle.wQ ? 'Q' : '') + (s.castle.bK ? 'k' : '') + (s.castle.bQ ? 'q' : '') + s.ep;
+  // Repetition key: placement, side to move, castling rights, and the ep square only if an ep capture is actually legal (FIDE 9.2).
+  const posKey = (s) => {
+    let ep = -1;
+    if (s.ep >= 0 && legal(s).some((m) => m.flag === 'ep')) ep = s.ep;
+    return s.board.map((p) => p || '-').join('') + s.turn + (s.castle.wK ? 'K' : '') + (s.castle.wQ ? 'Q' : '') + (s.castle.bK ? 'k' : '') + (s.castle.bQ ? 'q' : '') + ep;
+  };
 
   const api = { fromFEN, newGame, legal, apply, status, inCheck, bestMove, perft, kingSq, score,
     pseudo, attacked, opp, evaluate, order, VAL, attackersOf, squaresAttackedBy, see, pinnerSq, isPinned,
