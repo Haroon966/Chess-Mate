@@ -5,11 +5,19 @@ const CACHE_VERSION = '__BUILD__';
 const STATIC_CACHE = 'chess-static-' + CACHE_VERSION;
 const AUDIO_CACHE = 'chess-audio-v1';       // keep in sync with pwa.js
 const FONT_CACHE = 'chess-fonts-v1';
-const AUDIO_MAX_ENTRIES = 6000;             // 4 coaches x 2 langs x ~658 clips = 5264 (~191 MB)
+const RUNTIME_CACHE = 'chess-runtime-v1';   // big, rarely-changing files fetched on first use (never precached)
+// Paths (relative to this folder) that are cached on first use, cache-first, NOT precached. Keep in sync with PRECACHE_SKIP in scripts/build.js.
+// Add new large assets here (Stockfish WASM + its worker/glue live in sf/). Bounded by RUNTIME_MAX_ENTRIES, oldest evicted first.
+const RUNTIME_PATHS = [/(^|\/)sf\//, /\.wasm$/i];
+const RUNTIME_MAX_ENTRIES = 24;
+const AUDIO_MAX_ENTRIES = 6000;             // 4 coaches x 2 langs x ~658 clips = 5264 mp3 (~180 MB) or opus (~64 MB); oldest-inserted evicted
 const NAV_TIMEOUT_MS = 4000;
 const BASE = new URL('./', self.location.href);   // directory containing sw.js
 const OFFLINE_URL = new URL('offline.html', BASE).href;
-const isAudio = (u) => /\/coach\/audio\/.+\.mp3$/i.test(u.pathname);
+const isAudio = (u) => /\/coach\/audio\/.+\.(mp3|opus)$/i.test(u.pathname);
+const audioType = (u) => /\.opus$/i.test(u) ? 'audio/ogg; codecs=opus' : 'audio/mpeg';
+const BASE_PATH = BASE.pathname;
+const isRuntime = (u) => u.pathname.startsWith(BASE_PATH) && RUNTIME_PATHS.some((re) => re.test(u.pathname.slice(BASE_PATH.length)));
 // Fonts are self-hosted (same-origin fonts/*.woff2, precached). The Google hosts are kept only so a stale cached page that still links them keeps working.
 const isFont = (u) => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 
@@ -31,7 +39,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const keep = new Set([STATIC_CACHE, AUDIO_CACHE, FONT_CACHE]);
+    const keep = new Set([STATIC_CACHE, AUDIO_CACHE, FONT_CACHE, RUNTIME_CACHE]);
     for (const k of await caches.keys()) if (k.startsWith('chess-') && !keep.has(k)) await caches.delete(k);
     if (self.registration.navigationPreload) { try { await self.registration.navigationPreload.disable(); } catch (e) {} }
     await self.clients.claim();
@@ -52,7 +60,7 @@ self.addEventListener('message', (event) => {
           if (u.origin !== self.location.origin && !isFont(u)) { failed++; continue; }
           const r = await fetch(u.href);
           if (!r.ok) { failed++; continue; }
-          await (await caches.open(isAudio(u) ? AUDIO_CACHE : isFont(u) ? FONT_CACHE : STATIC_CACHE)).put(u.href, r);
+          await (await caches.open(isAudio(u) ? AUDIO_CACHE : isFont(u) ? FONT_CACHE : isRuntime(u) ? RUNTIME_CACHE : STATIC_CACHE)).put(u.href, r);
           done++;
         } catch (e) { failed++; }
       }
@@ -69,6 +77,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname === new URL('sw.js', BASE).pathname) return;   // let the browser handle SW updates
   if (isAudio(url)) return event.respondWith(audioResponse(req, url));
+  if (isRuntime(url)) return event.respondWith(runtimeResponse(req, url));
   if (req.mode === 'navigate') return event.respondWith(navigate(req, url));
   event.respondWith(staleWhileRevalidate(req, STATIC_CACHE));
 });
@@ -105,6 +114,22 @@ async function navigate(req, url) {
   }
 }
 
+// cache-first for big files; Range requests (WASM streaming, media) go to the network untouched unless the full file is cached
+async function runtimeResponse(req, url) {
+  const cache = await caches.open(RUNTIME_CACHE);
+  const key = url.origin + url.pathname;
+  const hit = (await cache.match(key)) || (await (await caches.open(STATIC_CACHE)).match(key));   // small builds are precached into STATIC_CACHE
+  if (hit) return req.headers.get('range') ? sliceRange(hit, req.headers.get('range')) : hit;
+  try {
+    const net = await fetch(key);   // whole file, so it can be cached
+    if (net.status !== 200) return net;
+    const keep = net.clone();
+    await cache.put(key, keep);
+    cache.keys().then((ks) => Promise.all(ks.slice(0, Math.max(0, ks.length - RUNTIME_MAX_ENTRIES)).map((k) => cache.delete(k)))).catch(() => {});
+    return req.headers.get('range') ? sliceRange(net, req.headers.get('range')) : net;
+  } catch (e) { return (await caches.match(req, { ignoreSearch: true })) || Response.error(); }
+}
+
 async function audioResponse(req, url) {
   const cache = await caches.open(AUDIO_CACHE);
   const key = url.origin + url.pathname;
@@ -132,7 +157,7 @@ async function sliceRange(res, header) {
   else { start = parseInt(m[1], 10); end = m[2] === '' ? size - 1 : Math.min(parseInt(m[2], 10), size - 1); }
   if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
   return new Response(buf.slice(start, end + 1), { status: 206, statusText: 'Partial Content', headers: {
-    'Content-Type': res.headers.get('Content-Type') || 'audio/mpeg', 'Content-Length': String(end - start + 1),
+    'Content-Type': res.headers.get('Content-Type') || audioType(res.url || ''), 'Content-Length': String(end - start + 1),
     'Content-Range': 'bytes ' + start + '-' + end + '/' + size, 'Accept-Ranges': 'bytes' } });
 }
 

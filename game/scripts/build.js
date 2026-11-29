@@ -23,9 +23,17 @@ const NO_AUDIO = flag('--no-audio');
 const EXCLUDE_DIRS = ['tools', 'scripts', 'node_modules', 'dist', '_site', '.git', '.github', 'tests', 'lessonhunt'];
 const EXCLUDE_FILES = [/\.md$/i, /^SPEC\.md$/, /^test_.*\.js$/, /^validate_.*\.js$/, /^build-worker\.js$/, /^lessonhunt/i,
   /^\.gitignore$/, /^\.DS_Store$/, /\.log$/, /\.map$/, /~$/, /^precache-manifest\.json$/];
-// ---- what is precached (app shell). mp3 audio, 404.html, sw.js are deliberately not ----
-const PRECACHE_EXT = new Set(['.html', '.js', '.css', '.png', '.jpg', '.svg', '.ico', '.webmanifest', '.json', '.woff2', '.woff', '.ttf', '.webp']);
+// ---- what is precached (app shell). audio, 404.html, sw.js, sf/ and anything > PRECACHE_MAX_BYTES are deliberately not ----
+const PRECACHE_EXT = new Set(['.html', '.js', '.css', '.png', '.jpg', '.svg', '.ico', '.webmanifest', '.json', '.woff2', '.woff', '.ttf', '.webp', '.wasm']);
 const PRECACHE_SKIP = [/^sw\.js$/, /^404\.html$/, /^\.nojekyll$/, /^coach\/audio\/(?!manifest\.json$)/];
+// Anything bigger than this is never precached automatically (it is runtime-cached on first use instead by sw.js, see RUNTIME_PATHS there).
+// sf/* (Stockfish WASM, currently the 1.8 MB lite build) is therefore precached while small, and becomes runtime-cached automatically if a bigger build is dropped in.
+const PRECACHE_MAX_BYTES = 5 * 1048576;
+// Starter voice: a small set of the default voice's most-used clips (session, moves, status, end of game...), fetched in the background by pwa.js
+// after the first visit (never blocks install, skipped on Save-Data/slow links) so coaching is audible offline. Set clips: [] to disable.
+// Other voices/lessons are streamed + cached on demand, or fully via Settings > offline voices (PWA.downloadVoice).
+const STARTER_VOICE = { coach: 'ayesha', lang: 'en', prefixes: ['session.', 'move.', 'status.', 'end.', 'newgame.', 'encourage.', 'idle.', 'thinking.', 'undo.', 'sound.', 'frag.'] };
+const AUDIO_EXT = /\.(mp3|opus)$/;
 
 const errors = [], warns = [];
 const err = (m) => errors.push(m), warn = (m) => warns.push(m);
@@ -49,7 +57,7 @@ function walk(dir, out = []) {
   }
 }
 let files = walk(ROOT).map(rel).sort();
-if (NO_AUDIO) files = files.filter((f) => !/^coach\/audio\/.+\.mp3$/.test(f));
+if (NO_AUDIO) files = files.filter((f) => !/^coach\/audio\/.+\.(mp3|opus)$/.test(f));
 const size = (f) => fs.statSync(path.join(ROOT, f)).size;
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
@@ -118,20 +126,45 @@ for (const f of files.filter((x) => /^[^/]+\.html$/.test(x) && !['offline.html',
 for (const need of ['index.html', 'offline.html', '404.html', 'sw.js', 'pwa.js', '.nojekyll']) if (!shipped.has(need)) err(`required file missing: ${need}`);
 
 // ---- precache list + version ----
-const precache = files.filter((f) => PRECACHE_EXT.has(path.extname(f)) && !PRECACHE_SKIP.some((re) => re.test(f)));
+const precache = files.filter((f) => PRECACHE_EXT.has(path.extname(f)) && !PRECACHE_SKIP.some((re) => re.test(f)) && size(f) <= PRECACHE_MAX_BYTES);
+const runtimeOnly = files.filter((f) => !AUDIO_EXT.test(f) && !precache.includes(f) && size(f) > PRECACHE_MAX_BYTES);
+// starter clips (default voice) from the shipped audio, preferring the formats that exist
+const starter = { coach: STARTER_VOICE.coach, lang: STARTER_VOICE.lang, clips: [] };
+try {
+  const man = JSON.parse(read('coach/audio/manifest.json'));
+  const have = new Set(files.filter((f) => f.startsWith(`coach/audio/${starter.coach}/${starter.lang}/`)).map((f) => path.posix.basename(f).replace(AUDIO_EXT, '')));
+  starter.clips = ((man[starter.coach] || {})[starter.lang] || []).filter((c) => STARTER_VOICE.prefixes.some((p) => c.startsWith(p)) && have.has(c.replace(/#/g, '_')));
+} catch (e) { err('cannot read coach/audio/manifest.json: ' + e.message); }
+// opus is advertised to pwa.js ("opus": true in precache-manifest.json) only when EVERY mp3 has an .opus twin; pwa.js additionally checks canPlayType, mp3 stays the fallback
+const mp3s = files.filter((f) => /^coach\/audio\/.+\.mp3$/.test(f)), opusSet = new Set(files.filter((f) => /^coach\/audio\/.+\.opus$/.test(f)));
+const opusMissing = mp3s.filter((f) => !opusSet.has(f.replace(/\.mp3$/, '.opus')));
+const hasOpus = opusSet.size > 0 && opusMissing.length === 0;
+if (opusSet.size && opusMissing.length) warn(`${opusMissing.length} mp3 clips have no .opus twin: opus NOT enabled (mp3 only)`);
 const h = crypto.createHash('sha1');
 for (const f of precache) { h.update(f + '\0'); h.update(fs.readFileSync(path.join(ROOT, f))); }
 h.update(fs.readFileSync(path.join(ROOT, 'sw.js')));
+h.update(fs.readFileSync(path.join(ROOT, 'pwa.js')));   // pwa.js is in precache already, kept explicit: any logic change bumps the version
+h.update(JSON.stringify([starter, hasOpus]));            // starter-list / format changes bump the version too (a new SW is the only way pages learn about them)
 const VERSION = h.digest('hex').slice(0, 12);
-const manifestJson = JSON.stringify({ version: VERSION, urls: precache }, null, 1) + '\n';
+const manifestJson = JSON.stringify({ version: VERSION, urls: precache, starter, runtime: runtimeOnly, opus: hasOpus }, null, 1) + '\n';
 
 // ---- size report ----
 const total = files.reduce((n, f) => n + size(f), 0);
-const audio = files.filter((f) => f.endsWith('.mp3')).reduce((n, f) => n + size(f), 0);
+const audioFiles = files.filter((f) => AUDIO_EXT.test(f));
+const audio = audioFiles.reduce((n, f) => n + size(f), 0);
+const byExt = (e) => audioFiles.filter((f) => f.endsWith(e));
 const MB = (n) => (n / 1048576).toFixed(2) + ' MB';
-const nonAudio = files.filter((f) => !f.endsWith('.mp3')).sort((a, b) => size(b) - size(a)).slice(0, 8);
+const nonAudio = files.filter((f) => !AUDIO_EXT.test(f)).sort((a, b) => size(b) - size(a)).slice(0, 8);
 console.log(`Chess Mate build ${VERSION}${NO_AUDIO ? ' (no audio)' : ''}`);
-console.log(`  files: ${files.length}  total: ${MB(total)}  audio: ${MB(audio)} (${files.filter((f) => f.endsWith('.mp3')).length} clips)  precache: ${precache.length} files / ${MB(precache.reduce((n, f) => n + size(f), 0))}`);
+console.log(`  files: ${files.length}  total: ${MB(total)}  audio: ${MB(audio)} (${byExt('.mp3').length} mp3, ${byExt('.opus').length} opus)  precache: ${precache.length} files / ${MB(precache.reduce((n, f) => n + size(f), 0))}`);
+const starterBytes = starter.clips.reduce((n, c) => n + (files.includes(`coach/audio/${starter.coach}/${starter.lang}/${c.replace(/#/g, '_')}.mp3`) ? size(`coach/audio/${starter.coach}/${starter.lang}/${c.replace(/#/g, '_')}.mp3`) : 0), 0);
+for (const v of fs.existsSync(path.join(ROOT, 'coach/audio')) ? fs.readdirSync(path.join(ROOT, 'coach/audio'), { withFileTypes: true }).filter((e) => e.isDirectory()) : []) {
+  for (const l of fs.readdirSync(path.join(ROOT, 'coach/audio', v.name))) {
+    const fl = audioFiles.filter((f) => f.startsWith(`coach/audio/${v.name}/${l}/`)); if (fl.length) console.log(`    voice ${v.name}/${l}: ${fl.length} clips ${MB(fl.reduce((n, f) => n + size(f), 0))}`);
+  }
+}
+console.log(`  starter voice ${starter.coach}/${starter.lang}: ${starter.clips.length} clips ~${MB(starterBytes)} (background fetch after first visit, not part of install)`);
+console.log(`  runtime-cached only (not precached): ${runtimeOnly.length ? runtimeOnly.map((f) => f + ' ' + MB(size(f))).join(', ') : 'none'}`);
 console.log('  largest non-audio files:'); nonAudio.forEach((f) => console.log(`    ${MB(size(f)).padStart(10)}  ${f}`));
 if (total > 1024 ** 3) warn(`site is ${MB(total)} (> 1 GB; GitHub Pages recommended limit)`);
 for (const f of files) if (size(f) > 50 * 1048576) warn(`${f} is ${MB(size(f))} (> 50 MB)`);

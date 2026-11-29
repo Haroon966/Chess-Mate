@@ -5,6 +5,10 @@
  *   downloadVoice(coachId, lang, onProgress, opts{limit,concurrency})->Promise<{done,failed,total}>
  *   cachedVoices()->Promise<{coachId:{lang:{count,total,complete}}}>   cacheSize()->Promise<{usage,quota}|null>
  *   clearCaches()->Promise  persist()->Promise<boolean>
+ *   audioExt()->'mp3'|'opus' (sync; 'opus' only when the build shipped a COMPLETE opus set AND this browser's canPlayType says it can play it;
+ *     'mp3' until precache-manifest.json has loaded)   audioReady()->Promise<ext>
+ * Starter voice: after the first visit (idle, not on Save-Data / 2g-3g) the default voice's most-used clips (list in precache-manifest.json
+ * "starter") are fetched into the audio cache via the service worker, so the coach is audible offline without the full voice download.
  */
 (function () {
   'use strict';
@@ -117,17 +121,51 @@
   }
   function update() { try { return reg ? reg.update().then(function () { return true; }, function () { return false; }) : Promise.resolve(false); } catch (e) { return Promise.resolve(false); } }
 
+  // ---- site info (precache-manifest.json, written by scripts/build.js; absent in the source tree => mp3, no starter) ----
+  var siteP = null, ext = 'mp3';
+  function siteInfo() {
+    if (!siteP) siteP = fetch(new URL('precache-manifest.json', BASE).href).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (j) {
+      try {
+        var a = document.createElement('audio');
+        if (j && j.opus && a.canPlayType && /^(probably|maybe)$/.test(a.canPlayType('audio/ogg; codecs=opus'))) ext = 'opus';
+      } catch (e) {}
+      return j || {};
+    });
+    return siteP;
+  }
+  function audioExt() { return ext; }
+  siteInfo();   // start now so audioExt() is right as early as possible
+  function audioReady() { return siteInfo().then(function () { return ext; }); }
+  function fetchStarter() {   // best effort, once per site version, never on metered/slow links
+    try {
+      var c = navigator.connection || {};
+      if (c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || '')) return;
+      siteInfo().then(function (j) {
+        var st = j && j.starter; if (!st || !st.clips || !st.clips.length || !j.version) return;
+        var key = 'chessStarter:' + st.coach + '/' + st.lang + ':' + ext, mark = j.version;
+        try { if (localStorage.getItem(key) === mark) return; } catch (e) {}
+        return navigator.serviceWorker.ready.then(function (r) {
+          var w = navigator.serviceWorker.controller || r.active; if (!w) return;
+          var ch = new MessageChannel();
+          ch.port1.onmessage = function (e) { if (e.data && e.data.type === 'CACHE_URLS_DONE' && !e.data.failed) { try { localStorage.setItem(key, mark); } catch (x) {} } };
+          w.postMessage({ type: 'CACHE_URLS', urls: st.clips.map(function (cl) { return clipUrl(st.coach, st.lang, cl); }) }, [ch.port2]);
+        });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  if (swOk) window.addEventListener('load', function () { var go = function () { fetchStarter(); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 8000 }); else setTimeout(go, 3000); });
+
   // ---- offline voices ----
   var manifestP = null;
   function audioManifest() {
     if (!manifestP) manifestP = fetch(new URL('coach/audio/manifest.json', BASE).href).then(function (r) { return r.json(); }).catch(function () { manifestP = null; return {}; });
     return manifestP;
   }
-  function clipUrl(coach, lang, clip) { return new URL('coach/audio/' + coach + '/' + lang + '/' + clip.replace(/#/g, '_') + '.mp3', BASE).href; }
+  function clipUrl(coach, lang, clip) { return new URL('coach/audio/' + coach + '/' + lang + '/' + clip.replace(/#/g, '_') + '.' + ext, BASE).href; }
   function downloadVoice(coachId, lang, onProgress, opts) {
     opts = opts || {};
     if (!window.caches) return Promise.resolve({ done: 0, failed: 0, total: 0 });
-    return Promise.all([audioManifest(), caches.open(AUDIO_CACHE)]).then(function (r) {
+    return Promise.all([audioManifest(), caches.open(AUDIO_CACHE), siteInfo()]).then(function (r) {
       var list = ((r[0][coachId] || {})[lang] || []).slice();
       if (opts.limit) list = list.slice(0, opts.limit);
       var cache = r[1], total = list.length, done = 0, failed = 0, i = 0, conc = opts.concurrency || 4;
@@ -151,7 +189,7 @@
       var out = {}, man = r[0];
       Object.keys(man).forEach(function (c) { out[c] = {}; Object.keys(man[c]).forEach(function (l) { out[c][l] = { count: 0, total: man[c][l].length, complete: false }; }); });
       r[1].forEach(function (req) {
-        var m = /\/coach\/audio\/([^/]+)\/([^/]+)\/[^/]+\.mp3$/.exec(new URL(req.url).pathname);
+        var m = /\/coach\/audio\/([^/]+)\/([^/]+)\/[^/]+\.(?:mp3|opus)$/.exec(new URL(req.url).pathname);
         if (!m) return;
         var e = out[m[1]] && out[m[1]][m[2]]; if (e) e.count++;
       });
@@ -174,7 +212,7 @@
     canInstall: canInstall, isInstalled: isInstalled, isIOS: function () { return iOS; }, install: install,
     onChange: function (cb) { listeners.push(cb); return function () { var i = listeners.indexOf(cb); if (i >= 0) listeners.splice(i, 1); }; },
     swVersion: swVersion, update: update, downloadVoice: downloadVoice, cachedVoices: cachedVoices,
-    cacheSize: cacheSize, clearCaches: clearCaches, persist: persist,
+    cacheSize: cacheSize, clearCaches: clearCaches, persist: persist, audioExt: audioExt, audioReady: audioReady,
     supported: swOk, ready: function () { return swOk ? navigator.serviceWorker.ready.then(function () { return true; }, function () { return false; }) : Promise.resolve(false); }
   };
 })();
