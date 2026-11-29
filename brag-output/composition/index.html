@@ -1,0 +1,75 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=1920, height=1080">
+<script src="assets/gsap.min.js"></script>
+<style>
+html,body{margin:0;background:#302e2b}
+#root{position:relative;width:100%;height:100%;overflow:hidden;background:#302e2b;color:#ececec;font-family:system-ui,sans-serif}
+.scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:70px;padding:0 90px;box-sizing:border-box;background:radial-gradient(circle at 70% 40%,#3a3834,#262522 70%)}
+.shot{width:1000px;height:562px;border-radius:18px;object-fit:cover;box-shadow:0 30px 80px rgba(0,0,0,.6);border:2px solid #3a3733;flex:none}
+.txt{width:640px}
+.kick{color:#81b64c;font-weight:800;font-size:30px;letter-spacing:4px;text-transform:uppercase;margin-bottom:18px}
+h1{margin:0;font-size:104px;line-height:1.02;font-weight:900;letter-spacing:-2px}
+h2{margin:0;font-size:84px;line-height:1.05;font-weight:900;letter-spacing:-1.5px}
+h1 b,h2 b{color:#81b64c}
+p{font-size:38px;line-height:1.3;color:#d6d5d2;margin:22px 0 0}
+.chips{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px}
+.chip{background:#81b64c;color:#1d2a10;font-weight:800;font-size:34px;padding:10px 26px;border-radius:40px}
+.chip.d{background:#3a3834;color:#ececec}
+.logo{display:flex;align-items:center;gap:18px;font-size:44px;font-weight:800;margin-bottom:34px}
+.logo i{width:64px;height:64px;border-radius:14px;background:#81b64c;display:block}
+#s5{flex-direction:column;gap:30px;text-align:center}
+#s5 .big{font-size:150px;font-weight:900;letter-spacing:-3px;line-height:1}
+#s5 .sub{font-size:48px;color:#81b64c;font-weight:800}
+#glow{position:absolute;width:900px;height:900px;border-radius:50%;left:-250px;top:380px;background:radial-gradient(circle,rgba(129,182,76,.28),transparent 65%)}
+</style></head><body>
+<div id="root" data-composition-id="brag" data-start="0" data-duration="22" data-width="1920" data-height="1080">
+<div id="glow"></div>
+
+<div id="s1" class="scene clip" data-start="0" data-duration="4.2" data-track-index="1">
+  <div class="txt" id="s1t"><div class="logo"><i></i>Chess Mate</div><h1>Chess that <b>talks back.</b></h1></div>
+  <img class="shot" id="s1i" src="assets/shots/game.png">
+</div>
+<div id="s2" class="scene clip" data-start="4.2" data-duration="4.6" data-track-index="1">
+  <img class="shot" id="s2i" src="assets/shots/home.png">
+  <div class="txt" id="s2t"><div class="kick">Play</div><h2>10 bots.<br><b>300 → 2100.</b></h2><p>Game review included.</p></div>
+</div>
+<div id="s3" class="scene clip" data-start="8.8" data-duration="4.5" data-track-index="1">
+  <div class="txt" id="s3t"><div class="kick">Coaches</div><h2>4 voices.<br><b>2 languages.</b></h2>
+  <div class="chips"><span class="chip">Ali</span><span class="chip">Zeeshan</span><span class="chip">Shoaib</span><span class="chip">Sameer</span><span class="chip d">English</span><span class="chip d">اردو</span></div></div>
+  <img class="shot" id="s3i" src="assets/shots/coach.png">
+</div>
+<div id="s4" class="scene clip" data-start="13.3" data-duration="4.5" data-track-index="1">
+  <img class="shot" id="s4i" src="assets/shots/learn.png">
+  <div class="txt" id="s4t"><div class="kick">Learn</div><h2>Lessons that <b>talk you through it.</b></h2><p>17 guided lessons.</p></div>
+</div>
+<div id="s5" class="scene clip" data-start="17.8" data-duration="4.2" data-track-index="1">
+  <div class="logo"><i></i>Chess Mate</div>
+  <div class="big" id="s5a">Free. Offline.</div>
+  <div class="big" id="s5b" style="color:#81b64c">No sign-up.</div>
+  <div class="sub" id="s5c">Checkmate your boredom.</div>
+</div>
+
+<audio id="music" data-start="0" data-duration="22" data-track-index="10" data-volume="0.16" src="assets/music/happy-beats-business-moves-vol-9-by-ende-dot-app.mp3"></audio>
+<audio id="vo1" data-start="0.3" data-duration="2.2" data-track-index="3" data-volume="1" src="assets/vo1.wav"></audio>
+<audio id="vo2" data-start="4.5" data-duration="3" data-track-index="4" data-volume="1" src="assets/vo2.wav"></audio>
+<audio id="vo3" data-start="9.0" data-duration="2.6" data-track-index="5" data-volume="1" src="assets/vo3.wav"></audio>
+<audio id="vo4" data-start="13.6" data-duration="2.6" data-track-index="6" data-volume="1" src="assets/vo4.wav"></audio>
+<audio id="vo5" data-start="18.0" data-duration="3" data-track-index="7" data-volume="1" src="assets/vo5.wav"></audio>
+<audio id="hit" data-start="17.8" data-duration="1.5" data-track-index="8" data-volume="0.5" src="assets/sfx/hit.ogg"></audio>
+</div>
+<script>
+const tl=gsap.timeline({paused:true});
+const scene=(s,t,txtSel,imgSel,fromImgX)=>{
+  tl.from(imgSel,{x:fromImgX,opacity:0,scale:.94,duration:.7,ease:"power3.out"},t+.1);
+  tl.from(txtSel+" > *",{y:40,opacity:0,duration:.6,stagger:.12,ease:"power3.out"},t+.25);
+  tl.to(imgSel,{scale:1.04,duration:s-.9,ease:"none"},t+.8);
+  tl.to(s+" .txt, "+s+" .shot",{opacity:0,duration:.3,ease:"power2.in"},t+(s=="#s1"?4.2:s=="#s2"?4.6:4.5)-.35);
+};
+scene("#s1",0,"#s1t","#s1i",120);
+scene("#s2",4.2,"#s2t","#s2i",-120);
+scene("#s3",8.8,"#s3t","#s3i",120);
+scene("#s4",13.3,"#s4t","#s4i",-120);
+tl.from("#s5 > *",{y:50,opacity:0,duration:.6,stagger:.35,ease:"back.out(1.6)"},17.9);
+tl.to("#glow",{x:900,duration:22,ease:"none"},0);
+window.__timelines={brag:tl};
+</script></body></html>

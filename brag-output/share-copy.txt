@@ -1,0 +1,1 @@
+Chess Mate: a free chess game whose coach talks back, in English and Urdu. Works offline, installs like an app. Checkmate your boredom.

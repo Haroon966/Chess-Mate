@@ -307,3 +307,50 @@ a { color:inherit; }
 @media (max-width:820px) { .ritem .racts { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); } }
 .pgpage #trend .spark { max-width:560px; }
 @media (max-width:820px) { .pg-play #botLeft { order:1; } .pg-play #bsetup { order:2; } }
+
+/* analysis board (analyze.html) */
+#anaBox { padding:10px 14px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:8px; order:2 !important; flex:none; }
+body[data-page="analyze"] #coachBox { display:none !important; }
+#anaBox .arow { display:flex; gap:10px; align-items:flex-start; font-size:14px; }
+#anaBox .arow i { flex:0 0 6px; align-self:stretch; border-radius:3px; }
+#anaBox .arow small { display:block; color:var(--dim); font-size:12px; margin-top:2px; }
+#anaBox .abest { font-size:17px; } #anaBox em { font-style:normal; color:var(--dim); margin-left:4px; }
+
+#anaCtl { padding:8px 14px 0; order:2 !important; flex:none; }
+#anaCtl .actl { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+#anaCtl label { font-size:13px; color:var(--dim); }
+#anaCtl select { min-height:36px; border-radius:8px; border:1px solid var(--line); background:var(--card,#312e2b); color:inherit; padding:0 8px; font:inherit; }
+#anaCtl textarea { width:100%; box-sizing:border-box; min-height:84px; resize:vertical; border-radius:8px; border:1px solid var(--line); background:var(--card,#312e2b); color:inherit; padding:8px; font:13px/1.4 ui-monospace,monospace; margin-bottom:8px; }
+#anaCtl .aerr { color:#e5736a; font-size:13px; min-height:1em; margin-bottom:6px; }
+#anaCtl .hide { display:none; }
+#anaBox .aline { cursor:pointer; border-radius:6px; padding:3px 4px; margin:-3px -4px; }
+#anaBox .aline:hover, #anaBox .aline:focus-visible { background:rgba(255,255,255,.06); outline:none; }
+#anaBox .aline.sel { background:rgba(127,194,75,.16); }
+#anaBox { max-height:44vh; overflow-y:auto; }
+
+/* analysis board: phones */
+@supports (height:100dvh) { #anaBox { max-height:44dvh; } }
+#anaBox, #anaCtl textarea { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+#anaBox .arow > span { min-width:0; overflow-wrap:anywhere; }
+#anaBox .arow small { line-height:1.35; }
+@media (max-width:820px) {
+  #anaBox { padding:10px 12px; gap:6px; max-height:none; overflow:visible; }
+  #anaBox .aline { min-height:48px; padding:8px 8px; margin:0 -8px; align-items:center; touch-action:manipulation; -webkit-tap-highlight-color:rgba(127,194,75,.25); }
+  #anaBox .aline:active { background:rgba(127,194,75,.2); }
+  #anaBox .abest { font-size:18px; }
+  #anaBox .arow small { font-size:12.5px; }
+  #anaCtl { padding:8px 12px 0; }
+  #anaCtl .actl { gap:8px; }
+  #anaCtl .actl > select { flex:1 1 120px; min-width:0; min-height:44px; }
+  #anaCtl .actl > button { flex:1 1 140px; }
+  #anaCtl .aload .actl > button { flex:1 1 0; }
+  #anaCtl textarea { min-height:110px; }
+  #anaCtl label { font-size:14px; }
+}
+@media (max-width:380px) { #anaCtl .actl > select, #anaCtl .actl > button { flex-basis:100%; } #anaBox .abest { font-size:16px; } }
+/* landscape phones: panel sits beside the board and scrolls on its own */
+@media (max-height:520px) and (orientation:landscape) and (max-width:1000px) {
+  #anaBox { max-height:none; overflow:visible; }
+  #anaBox .aline { min-height:44px; }
+}
+

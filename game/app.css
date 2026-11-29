@@ -282,3 +282,11 @@ body.reviewing #moves { flex:none; height:110px; }
   .rvarr { display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 4px; }
   .rvarr input { width:22px; height:22px; }
 }
+
+/* legacy page: 9 nav buttons cannot share one row on a phone, so the bar scrolls sideways */
+@media (max-width:1000px) {
+  /* legacy page: 9 nav buttons can't share one row on a phone, so the bar scrolls sideways */
+  #nav { overflow-x:auto; overflow-y:hidden; justify-content:flex-start; -webkit-overflow-scrolling:touch; scrollbar-width:none; height:auto; min-height:58px; padding:4px calc(6px + var(--sar,0px)) calc(4px + var(--sab,0px)) calc(6px + var(--sal,0px)); }
+  #nav::-webkit-scrollbar { display:none; }
+  #nav .navbtn { flex:0 0 auto; min-width:68px; min-height:50px; white-space:nowrap; }
+}

@@ -10,6 +10,7 @@ const NAV_TIMEOUT_MS = 4000;
 const BASE = new URL('./', self.location.href);   // directory containing sw.js
 const OFFLINE_URL = new URL('offline.html', BASE).href;
 const isAudio = (u) => /\/coach\/audio\/.+\.mp3$/i.test(u.pathname);
+// Fonts are self-hosted (same-origin fonts/*.woff2, precached). The Google hosts are kept only so a stale cached page that still links them keeps working.
 const isFont = (u) => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 
 self.addEventListener('install', (event) => {

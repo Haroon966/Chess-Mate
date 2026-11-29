@@ -223,3 +223,17 @@ body.learn-mode #panel .lp:not(.run) .lp-row button { height:46px; font-size:16p
 body.learn-mode #panel .lp:not(.run) .lp-row button.primary { background:#58b82a; box-shadow:0 4px 0 #3b7f1b; }
 body.learn-mode #panel .lp:not(.run) .lp-row button:hover { filter:brightness(1.12); }
 body.learn-mode #gameInfo, body.learn-mode #revLine, body.learn-mode #botPage { display:none !important; }
+
+/* mobile: touch-sized controls in the coach modal */
+@media (max-width:820px) {
+  /* coach picker / settings modal */
+  button.cc-hear { min-height:44px; padding:8px 16px; }
+  .cm-opts label { flex-wrap:wrap; row-gap:8px; }
+  .cm-opts label .cm-lang { max-width:100%; }
+  .cm-lang button { min-height:40px; padding:6px 14px; }
+  #cmVol { width:100%; min-height:32px; margin:6px 0; }
+  #cmMute, #cmodal input[type=checkbox] { width:24px; height:24px; }
+  label:has(> input[type=checkbox]) { min-height:44px; display:flex; align-items:center; gap:10px; }
+  #cbHint, #cbReplay, #cbMute, #cbHist, #cbSet { min-width:44px; min-height:44px; }
+}
+@media (pointer:coarse) { input[type=range] { touch-action:pan-y; } }

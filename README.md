@@ -1,6 +1,10 @@
 # Chess Coach
 
-A static, installable chess game with spoken AI coaches. It is plain HTML/JS/CSS (no build step for the app itself), runs entirely in the browser, and works offline as a PWA. Hosted on GitHub Pages it needs no backend.
+A static, installable chess game with spoken AI coaches. It is plain HTML/JS/CSS (no bundler or transpiler; develop straight from the source tree), runs entirely in the browser, and works offline as a PWA. Hosted on GitHub Pages it needs no backend.
+
+[![Chess Mate demo video](assets/chess-mate-brag.jpg)](assets/chess-mate-brag.mp4)
+
+*22-second demo (click to play). Voiceover generated locally with the Kokoro TTS model.*
 
 The game lives in `game/`. `tts/` holds the offline tooling that generated the coach voices.
 
@@ -22,6 +26,7 @@ The game lives in `game/`. `tts/` holds the offline tooling that generated the c
 | `coach.html` | Pick coach and voice |
 | `settings.html` | Settings, data backup/restore, offline voices |
 | `history.html` | Past games |
+| `analyze.html` | Analyze page |
 | `about.html` | About / credits |
 | `offline.html`, `404.html` | Offline fallback and GitHub Pages 404 |
 
@@ -44,11 +49,11 @@ In dev (source tree, no stamped version) the service worker still registers; if 
 ## Build, check, test
 ```sh
 node game/scripts/build.js --check          # validate + size report, writes nothing
-node game/scripts/build.js --out dist       # clean deployable tree (CI uses _site)
+node game/scripts/build.js --out dist       # clean deployable tree in ./dist (relative to the cwd; this is what CI deploys)
 node game/scripts/test-pwa.js               # Playwright end-to-end PWA test (needs global playwright + Chrome)
 python3 -I game/scripts/make-icons.py       # regenerate icons from pieces/white_pawn.png (needs Pillow)
 ```
-`build.js` checks: no root-absolute URLs (`src="/..."`, `url(/...)`, `fetch('/...')`, ...), every local reference exists, manifest icons exist with the right pixel size, every page has the PWA head tags, and prints a size report (warns above 1 GB or for files above 50 MB; errors above 100 MB). It stamps the service-worker `CACHE_VERSION` with a content hash and writes `precache-manifest.json`.
+`build.js` checks: no root-absolute URLs (`src="/..."`, `url(/...)`, `fetch('/...')`, ...), every local reference exists, manifest icons exist with the right pixel size, every page has the PWA head tags, and prints a size report (warns above 1 GB or for files above 50 MB; errors above 100 MB). The build is only needed for deploying (the source tree runs as-is for development): it copies a clean tree to `dist/` (git-ignored), leaving out `scripts/`, `tools/` and tests, so that the deployed `sw.js` has no `__BUILD__` placeholder. It stamps the service-worker `CACHE_VERSION` with a content hash and writes `precache-manifest.json`.
 
 Not deployed (excluded): `scripts/`, `tools/`, `tests/`, `test_*.js`, `validate_*.js`, `build-worker.js`, all `*.md`, `SPEC.md`, `lessonhunt*`, `.gitignore`.
 > The build scripts live in `scripts/` rather than `tools/` because the repo-root `.gitignore` ignores any directory named `tools/`.
@@ -58,7 +63,7 @@ If you edit `engine.js`/`bot.js`, re-run `node build-worker.js` (from `game/`) t
 ## Deploy to GitHub Pages
 1. Push this repo to GitHub (branch `master`).
 2. Repo **Settings -> Pages -> Build and deployment -> Source: GitHub Actions**.
-3. Push a change under `chess/game/`, or run the workflow manually (**Actions -> Deploy chess to GitHub Pages -> Run workflow**). The workflow `.github/workflows/pages.yml` runs `build.js --out _site` and deploys it.
+3. Push a change under `chess/game/`, or run the workflow manually (**Actions -> Deploy chess to GitHub Pages -> Run workflow**). The workflow `.github/workflows/pages.yml` runs the `game/test_*.js` unit tests, then `node game/scripts/build.js --out dist` from the repo root, and deploys `dist/` (never the raw `game/` folder).
 4. The site appears at `https://<user>.github.io/<repo>/` (project site, so everything is under `/<repo>/`; that is why all URLs are relative).
 
 Verified under a simulated project subpath (`/REPO/`) and at a site root: all pages load without 404s, bots/review (Web Worker) work, the service worker scopes to the app folder, and everything except uncached voice clips works offline. GitHub Pages specifics: pages are served with `Cache-Control: max-age=600`, so a new deploy can take up to ~10 minutes to be picked up (the service worker script itself is always revalidated, then the "Update available" toast appears); `404.html` computes the right home link for project vs user sites; `localStorage` is per origin, so every project site under `USER.github.io` shares it (this app only uses keys starting with `chess`, and cache names starting with `chess-`). The first visit never downloads the ~180 MB of voice clips; they stream on demand (Pages supports HTTP Range).

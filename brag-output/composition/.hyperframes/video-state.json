@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "historyId": "e18f18c9-df33-41cc-a75e-9cd507a66053",
+  "currentRevision": null,
+  "pendingChanges": false,
+  "files": {
+    "assets/gsap.min.js": {
+      "hash": "28033e449a31ebcc396e5be8b13b63152bf03094288fb5867034321927bce087",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/28/28033e449a31ebcc396e5be8b13b63152bf03094288fb5867034321927bce087"
+    },
+    "assets/sfx/hit.ogg": {
+      "hash": "f0e982611e97512fee5f777986b67e8b435434b601f94992ec044f7e89fb5acb",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/f0/f0e982611e97512fee5f777986b67e8b435434b601f94992ec044f7e89fb5acb"
+    },
+    "assets/shots/analyze.png": {
+      "hash": "5a1cc7a7fedd4be67fe975156eaf8c25baa7e9ca15cfb1d4b6a7c88d76b217f4",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/5a/5a1cc7a7fedd4be67fe975156eaf8c25baa7e9ca15cfb1d4b6a7c88d76b217f4"
+    },
+    "assets/shots/coach.png": {
+      "hash": "10c8fb1fe657f158657faa84a6d167ec7e7051b4e66b04638f1202c171234854",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/10/10c8fb1fe657f158657faa84a6d167ec7e7051b4e66b04638f1202c171234854"
+    },
+    "assets/shots/game.png": {
+      "hash": "364dae3c7f4e20484585b96c92ed11f32b24a6406ce73701b70651154273c721",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/36/364dae3c7f4e20484585b96c92ed11f32b24a6406ce73701b70651154273c721"
+    },
+    "assets/shots/home.png": {
+      "hash": "354c5839c16543fb197b638c9c9fc1f3e9509daab6d65f996f382397149492db",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/35/354c5839c16543fb197b638c9c9fc1f3e9509daab6d65f996f382397149492db"
+    },
+    "assets/shots/learn.png": {
+      "hash": "9b07f867987a1985da75d48b775883f545a8c9af22d81833d1acde52251c9f8d",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/9b/9b07f867987a1985da75d48b775883f545a8c9af22d81833d1acde52251c9f8d"
+    },
+    "assets/shots/play.png": {
+      "hash": "aa0a0d72d9e5eb67e3c3e598dcb2ff853c857a3ab91941764569e2f56140b81b",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/aa/aa0a0d72d9e5eb67e3c3e598dcb2ff853c857a3ab91941764569e2f56140b81b"
+    },
+    "assets/vo1.wav": {
+      "hash": "847a45f9fc4d28bf42e51fba365a138e5e1176a7b10281865993175d1e280405",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/84/847a45f9fc4d28bf42e51fba365a138e5e1176a7b10281865993175d1e280405"
+    },
+    "assets/vo2.wav": {
+      "hash": "3575d34905ac929b3f7ac2295cca3c9db47e8c82c02c095dabaeeed01d8af6bf",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/35/3575d34905ac929b3f7ac2295cca3c9db47e8c82c02c095dabaeeed01d8af6bf"
+    },
+    "assets/vo3.wav": {
+      "hash": "ef9467d0900a94273e627153c7242e11d43666991f7d07d391f34f6cf4906c58",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/ef/ef9467d0900a94273e627153c7242e11d43666991f7d07d391f34f6cf4906c58"
+    },
+    "assets/vo4.wav": {
+      "hash": "b56c8db3269a108551d7caa3179fa2392509f0e1cf771be9b887f4bc7b8bf677",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/b5/b56c8db3269a108551d7caa3179fa2392509f0e1cf771be9b887f4bc7b8bf677"
+    },
+    "assets/vo5.wav": {
+      "hash": "eca88d88cf5adae56a550468944ef8ef2cada778abf74c131353f2b1f4ac05c7",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/ec/eca88d88cf5adae56a550468944ef8ef2cada778abf74c131353f2b1f4ac05c7"
+    },
+    "index.html": {
+      "hash": "b18da6f57f5bc1478619d270a16be4495f22cbe946743417e85475da3c42bc6e",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/b1/b18da6f57f5bc1478619d270a16be4495f22cbe946743417e85475da3c42bc6e"
+    },
+    "assets/music/happy-beats-business-moves-vol-9-by-ende-dot-app.mp3": {
+      "hash": "f5793597e520aa8fa9cce91086816fc1e15e3aac0128bcf375df51ba70c0dc63",
+      "content": "/home/olufsen/.cache/hyperframes/history/e18f18c9-df33-41cc-a75e-9cd507a66053/blobs/f5/f5793597e520aa8fa9cce91086816fc1e15e3aac0128bcf375df51ba70c0dc63"
+    }
+  },
+  "revisions": {},
+  "checks": {
+    "latest": {
+      "revision": null,
+      "id": "780a546b-f184-41e8-a454-59f73e0f3350"
+    },
+    "revisions": {},
+    "unversioned": [
+      {
+        "id": "780a546b-f184-41e8-a454-59f73e0f3350",
+        "scope": "project",
+        "report": "/home/olufsen/android-apk-patching-study/chess/brag-output/composition/.hyperframes/artifacts/checks/780a546b-f184-41e8-a454-59f73e0f3350.json",
+        "metadata": {
+          "ok": true,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1795928196985,
+        "contentHash": "62f5665f51cd5ce8b28217f23bd5bce5b2938fd641ab1bbed54fec13f974f5e3",
+        "revision": null,
+        "inputFingerprint": "d22bc4eb79ad507964f524bf68a3c79713c352016b1dc9fa3937031ca6494414",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "99e16ff2-018a-4457-8d80-0898d147994b",
+      "completedAt": 1795928370044,
+      "output": "/home/olufsen/android-apk-patching-study/chess/brag-output/brag.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
+}

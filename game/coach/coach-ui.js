@@ -194,9 +194,13 @@
     T.arrows.forEach((a) => {
       const f = bpos(toIdx(a.from)), to = bpos(toIdx(a.to)), c = col[a.kind] || col.best;
       const x1 = f.c * 100 + 50, y1 = f.r * 100 + 50, x2 = to.c * 100 + 50, y2 = to.r * 100 + 50;
-      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, hl = 38, hw = 30;
+      const kn = Math.abs(Math.round((x2 - x1) * (y2 - y1) / 10000)) === 2;   // knight jump: draw an L so the shape is obvious
+      const horiz = Math.abs(x2 - x1) > Math.abs(y2 - y1), cx = kn ? (horiz ? x2 : x1) : x1, cy = kn ? (horiz ? y1 : y2) : y1;
+      const sx = kn ? cx : x1, sy = kn ? cy : y1, dx = x2 - sx, dy = y2 - sy, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, hl = 38, hw = 30;
+      const f0x = kn ? Math.sign(cx - x1) : ux, f0y = kn ? Math.sign(cy - y1) : uy;
       const bx = x2 - ux * hl, by = y2 - uy * hl;
-      svg += `<line x1="${x1 + ux * 12}" y1="${y1 + uy * 12}" x2="${bx}" y2="${by}" stroke="${c}" stroke-width="17" stroke-linecap="round" opacity=".85"/>` +
+      const path = kn ? `M${x1 + f0x * 12} ${y1 + f0y * 12} L${cx} ${cy} L${bx} ${by}` : `M${x1 + ux * 12} ${y1 + uy * 12} L${bx} ${by}`;
+      svg += `<path d="${path}" fill="none" stroke="${c}" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>` +
         `<polygon points="${x2 - ux * 6},${y2 - uy * 6} ${bx - uy * hw},${by + ux * hw} ${bx + uy * hw},${by - ux * hw}" fill="${c}" opacity=".9"/>`;
     });
     o.innerHTML = h + (svg ? `<svg viewBox="0 0 800 800">${svg}</svg>` : '');
@@ -328,12 +332,8 @@
     if (hasCoach() && mode() !== 'two') {
       sync();
       const ev = safe(() => Coach.preMove(cur(), m, ctx({ warnStalemate: S.level === 'serious' })));
-      if (ev && ev.offers && ev.offers.length) {
-        pending = { move: m };
-        const hl = ev.highlight || {}; hl.arrows = (hl.arrows || []).concat([{ from: m.from, to: m.to, kind: 'pending' }]);
-        ev.highlight = hl; show(ev); return;
-      }
-      if (ev) G.preEv = ev;
+      // The coach never blocks a legal move: a warning is shown after the move is played, with a Take back offer.
+      if (ev) G.preEv = ev.offers && ev.offers.length ? Object.assign({}, ev, { offers: ['takeback'] }) : ev;
     }
     play(m);
   }

@@ -18,9 +18,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run unit tests
+        working-directory: game
+        run: |
+          for f in test_*.js; do echo "== $f"; node "$f"; done
+      - name: Build deployable tree (stamps sw.js, writes precache manifest)
+        run: node game/scripts/build.js --out dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: game
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v4

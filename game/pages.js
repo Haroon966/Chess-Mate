@@ -13,7 +13,7 @@
   const fmtDate = (t) => { try { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
   const bytes = (n) => (n == null ? '–' : n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
   const chips = (list, cur, key) => list.map((t) => `<button type="button" class="chip ${t.k === cur ? 'on' : ''}" data-${key}="${t.k}">${t.label}<small>${t.sub}</small></button>`).join('');
-  const savedGame = () => { const d = Store.getJSON('chessGameV1', null); return d && d.v === 1 && !d.result && Array.isArray(d.moves) && d.moves.length ? d : null; };
+  const savedGame = () => { const d = Store.getJSON('chessGameV1', null); return d && d.v === 1 && !d.ana && !d.result && Array.isArray(d.moves) && d.moves.length ? d : null; };
   const download = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
   function copy(t, ok) {
     const done = () => toast(ok || 'Copied');
@@ -101,7 +101,7 @@
     return `<div class="ritem" data-id="${esc(r.id)}"><div class="rav" style="${bot ? 'background:' + bot.color : ''}">${bot ? bot.avatar : '👥'}</div>
 <div class="rmain"><b><span class="badge2 ${o.k}">${esc(o.t)}</span>${bot ? 'vs ' + esc(bot.name) : 'Two players'}</b><span class="sub">${fmtDate(r.date)} · ${Math.ceil((r.moves || 0) / 2)} moves${tc ? ' · ' + tc.label : ''}${r.reason ? ' · ' + esc(r.reason) : ''}</span></div>
 ${rv && typeof rv.acc === 'number' ? `<div class="racc" title="Your accuracy in this game"><b>${Math.round(rv.acc)}%</b><span>accuracy</span></div>` : ''}
-<div class="racts"><a class="btn sm primary" href="game.html?review=${encodeURIComponent(r.id)}" aria-label="${rv ? 'Open review' : 'Analyse'} for game on ${esc(fmtDate(r.date))}">📊 ${rv ? 'Review' : 'Analyse'}</a>${full ? `<button class="btn sm" data-act="copy">Copy PGN</button><button class="btn sm" data-act="dl">Download</button><button class="btn sm danger" data-act="del">Delete</button>` : ''}</div></div>`;
+<div class="racts"><a class="btn sm primary" href="game.html?review=${encodeURIComponent(r.id)}" aria-label="${rv ? 'Open review' : 'Analyse'} for game on ${esc(fmtDate(r.date))}">📊 ${rv ? 'Review' : 'Analyse'}</a>${full && r.pgn ? `<a class="btn sm" href="analyze.html?hist=${encodeURIComponent(r.id)}" aria-label="Open this game on the analysis board">🔍 Analyze</a>` : ''}${full ? `<button class="btn sm" data-act="copy">Copy PGN</button><button class="btn sm" data-act="dl">Download</button><button class="btn sm danger" data-act="del">Delete</button>` : ''}</div></div>`;
   }
 
   // =========================================================== PLAY (bot picker)
