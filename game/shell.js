@@ -30,6 +30,7 @@
     two: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c3 .2 5 2.3 5 5.3"/>',
     game: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
     coach: '<path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9.5h8M8 12.5h5"/>',
+    clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5M12 2.5V5"/>',
     history: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     settings: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
     about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".7"/>',
@@ -50,6 +51,7 @@
     ['puzzles', 'Puzzles', '🧩', 'puzzles.html', 'navPuzzles'],
     ['learn', 'Learn', '📘', 'learn.html', 'navLearn'],
     ['two', 'Two Players', '👥', 'two-player.html', 'navTwo'],
+    ['clock', 'Chess Clock', '⏱️', 'clock.html', 'navClock'],
     ['analyze', 'Analyze', '🧠', 'analyze.html', 'navAnalyze'],
     ['game', 'Board', '♟️', 'game.html', 'navBoard'],
     ['coach', 'Coach', '🎓', 'coach.html', 'navCoach'],
@@ -59,7 +61,7 @@
   ];
   // phone tab bar: Play, Learn, Analyze, More (More = Home, Puzzles, Two players, Coach, Board, History, Settings, About, Sound)
   const TABS = [['play', 'Play'], ['learn', 'Learn'], ['analyze', 'Analyze']];
-  const MORE = ['home', 'puzzles', 'two', 'coach', 'game', 'history', 'settings', 'about'];
+  const MORE = ['home', 'puzzles', 'two', 'clock', 'coach', 'game', 'history', 'settings', 'about'];
   const BOARD = PAGE === 'game' || PAGE === 'learn' || PAGE === 'analyze';
   let current = PAGE;
 

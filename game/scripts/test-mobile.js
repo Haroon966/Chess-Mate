@@ -20,7 +20,7 @@ const QUICK = process.argv.includes('--quick');
 fs.mkdirSync(SHOTS, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const VPS = [['360x640', 360, 640], ['390x844', 390, 844], ['430x932', 430, 932], ['landscape', 844, 390]].filter((v) => !ONLY.length || ONLY.includes(v[0]));
-const PAGES = [['index', 'index.html', 'home'], ['play', 'play.html', 'play'], ['two', 'two-player.html', 'two'], ['learn', 'learn.html', 'learn'], ['analyze', 'analyze.html', 'analyze'],
+const PAGES = [['index', 'index.html', 'home'], ['play', 'play.html', 'play'], ['two', 'two-player.html', 'two'], ['clock', 'clock.html', 'clock'], ['learn', 'learn.html', 'learn'], ['analyze', 'analyze.html', 'analyze'],
   ['history', 'history.html', 'history'], ['settings', 'settings.html', 'settings'], ['about', 'about.html', 'about'], ['coach', 'coach.html', 'coach'], ['puzzles', 'puzzles.html', 'puzzles']];
 const BOARD_SEL = { game: '#board', learn: '#board', analyze: '#board', puzzles: '#pzBoard' };
 const MORE = ['home', 'puzzles', 'two', 'coach', 'game', 'history', 'settings', 'about'];

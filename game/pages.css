@@ -488,3 +488,37 @@ body[data-page="analyze"] #coachBox{ display:none !important; }
 
 
 .btnrow.modes { margin:0 0 14px; }
+
+/* ---------- stand-alone chess clock ---------- */
+.pg-clock #cksetup{ margin:0 auto; width:min(520px,100%); background:var(--panel); border-radius:14px; padding:20px; box-shadow:0 8px 30px rgba(0,0,0,.35); }
+.pg-clock #ckrun{ --on-bg:#fff; --on-fg:#262421; --off-bg:#262421; --off-fg:#a7a6a2; position:relative; display:flex; flex-direction:column; gap:8px; height:calc(var(--vh100, 100vh) - 130px); min-height:420px; max-width:640px; margin:0 auto; }
+#ckrun[data-theme=green]{ --on-bg:#81b64c; --on-fg:#14230b; --off-bg:#2b3a1c; --off-fg:#a9c58a; }
+#ckrun[data-theme=blue]{ --on-bg:#4f8fd9; --on-fg:#071a30; --off-bg:#1d2d44; --off-fg:#93b4dc; }
+#ckrun[data-theme=orange]{ --on-bg:#e8922e; --on-fg:#2a1700; --off-bg:#40290f; --off-fg:#d8a666; }
+#ckrun[data-theme=purple]{ --on-bg:#9a7bd1; --on-fg:#1b1030; --off-bg:#30254a; --off-fg:#b7a4dd; }
+#ckrun[data-theme=red]{ --on-bg:#d9534f; --on-fg:#fff; --off-bg:#40201f; --off-fg:#d99a98; }
+.pg-clock #ckrun[hidden], .pg-clock #cksetup[hidden], #ckadj[hidden], #cktabs[hidden], #ckpresetbox[hidden]{ display:none; }
+.ckp{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; border:0; border-radius:10px; background:var(--off-bg); color:var(--off-fg); cursor:pointer; font-family:inherit; transition:background .15s,color .15s; -webkit-tap-highlight-color:transparent; }
+.ckp b{ font:700 min(20vw,112px)/1 "Roboto Mono",ui-monospace,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; }
+.ckp small{ font-size:14px; min-height:1em; opacity:.85; }
+.ckp.top{ transform:rotate(180deg); }
+.ckp.on{ background:var(--on-bg); color:var(--on-fg); } .ckp.low{ color:#e0443e; } .ckp.on.low{ background:#e0443e; color:#fff; }
+.ckp.held{ opacity:.7; } .ckp.flag{ background:#8f2020; color:#fff; }
+.ckbar{ display:flex; justify-content:center; gap:12px; }
+.ckbar button{ width:56px; height:44px; border:0; border-radius:8px; background:var(--surface-3); color:#fff; font-size:20px; cursor:pointer; }
+#ckadj{ position:absolute; inset:0; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; border-radius:10px; z-index:5; }
+.ckadjbox{ background:var(--panel); border-radius:14px; padding:18px; width:min(420px,94%); } .ckadjbox h3{ margin:0 0 10px; }
+.ckarow{ display:flex; align-items:center; gap:6px; margin-bottom:10px; flex-wrap:wrap; } .ckarow b{ flex:1 0 100%; font-variant-numeric:tabular-nums; }
+.ckarow button{ flex:1; min-height:40px; border:0; border-radius:8px; background:var(--surface-3); color:#fff; font-weight:700; cursor:pointer; }
+.cksw{ display:flex; gap:8px; align-items:center; margin:8px 0; font-size:14px; }
+.cktabs{ display:flex; gap:8px; margin:6px 0; } .cktabs button{ flex:1; min-height:38px; border:0; border-radius:8px; background:var(--surface-3); color:#fff; font-weight:700; cursor:pointer; } .cktabs button.on{ background:var(--accent); color:var(--on-accent); }
+.ckstage{ background:var(--surface-2); border-radius:10px; padding:10px; margin:8px 0; } .ckrow{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:4px 0; font-size:14px; }
+.ckrow input, .ckrow select{ min-height:36px; width:64px; border-radius:6px; border:1px solid var(--line); background:var(--surface-1); color:var(--fg); padding:0 6px; font:inherit; } .ckrow select{ width:auto; max-width:100%; }
+.ckx{ margin-left:auto; border:0; background:none; color:var(--dim); font-size:20px; cursor:pointer; }
+.pre i{ font-style:normal; margin-left:6px; color:var(--dim); cursor:pointer; }
+.ckthemes{ display:flex; gap:10px; margin:6px 0; } .ckth{ width:36px; height:36px; border-radius:50%; border:3px solid transparent; cursor:pointer; } .ckth.on{ border-color:#fff; }
+@media (orientation:landscape) and (max-height:600px){
+  .pg-clock #ckrun{ flex-direction:row; height:calc(var(--vh100, 100vh) - 90px); min-height:240px; max-width:none; }
+  .ckp.top{ transform:none; order:0; } .ckp.bot{ order:2; } .ckbar{ order:1; flex-direction:column; justify-content:center; }
+  .ckp b{ font-size:min(14vw,96px); }
+}

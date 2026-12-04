@@ -149,7 +149,7 @@ function paintClocks() {
     const el = document.querySelector(`.clock[data-c="${c}"]`); if (!el) continue;
     const live = atLatest(), ms = live ? remain(c) : (clkSnap[view] ? clkSnap[view][c] : remain(c));
     el.textContent = fmtClock(ms == null ? 0 : ms);
-    el.classList.toggle('on', live && clk.run === c && !over); el.classList.toggle('low', ms != null && ms < Math.max(10000, clk.base * 0.1)); el.classList.toggle('dead', !!over && clk[c] <= 0);
+    el.classList.toggle('on', live && clk.run === c && !over); el.classList.toggle('low', ms != null && ms < 10000); el.classList.toggle('dead', !!over && clk[c] <= 0);
   }
 }
 let lastTick = Date.now();

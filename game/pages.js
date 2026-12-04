@@ -126,6 +126,146 @@ ${rv && typeof rv.acc === 'number' ? `<div class="racc" title="Your accuracy in 
   }
 
   // =========================================================== TWO PLAYERS
+  function clock() {
+    // ---- config: per-player list of stages {m: moves in stage (last stage = rest of game), t: seconds, mode, a: seconds, s: first move number the inc/delay applies to}
+    const MODES = [['none', 'No increment'], ['fischer', 'Fischer increment'], ['bronstein', 'Bronstein increment'], ['delay', 'Simple delay']];
+    const THEME_LIST = [['classic', '#ffffff', 'Classic'], ['green', '#81b64c', 'Green'], ['blue', '#4f8fd9', 'Blue'], ['orange', '#e8922e', 'Orange'], ['purple', '#9a7bd1', 'Purple'], ['red', '#d9534f', 'Red']];
+    const mkStage = (t, mode, a, m) => ({ m: m || 0, t, mode: mode || 'none', a: a || 0, s: 1 });
+    const fromTc = (t) => [mkStage(t.base, t.inc ? 'fischer' : 'none', t.inc)];
+    const clone = (x) => JSON.parse(JSON.stringify(x));
+    const defCfg = () => { const t = tcOf('5+0'); return { w: fromTc(t), b: fromTc(t), sep: false, theme: 'classic', snd: true }; };
+    const valid = (c) => c && Array.isArray(c.w) && Array.isArray(c.b) && c.w.length && c.b.length;
+    let cfg = Store.getJSON('chessClockCfg', null); if (!valid(cfg)) cfg = defCfg();
+    let presets = Store.getJSON('chessClockPresets', []); if (!Array.isArray(presets)) presets = [];
+    let editing = 'w';
+    const save = () => Store.setJSON('chessClockCfg', cfg);
+    const mmss = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+    const fmt = (ms) => { ms = Math.max(0, ms); if (ms < 10000) return '0:0' + (Math.floor(ms / 100) / 10).toFixed(1); return mmss(Math.ceil(ms / 1000)); };
+    const stageText = (st) => st.mode === 'none' ? '' : st.mode === 'delay' ? `${st.a}s delay` : `+${st.a}s${st.mode === 'bronstein' ? ' Bronstein' : ''}`;
+    const label = (c) => (c.sep ? 'Custom (handicap)' : c.w.map((s, i) => mmss(s.t) + (s.mode !== 'none' ? ' ' + stageText(s) : '') + (i < c.w.length - 1 ? ` x${s.m}` : '')).join(' → '));
+
+    root.innerHTML = `<div id="cksetup"><h1 style="text-align:center;margin:0 0 6px;font-size:26px">Chess clock</h1><p class="bio">A stand-alone clock for a real board. Put the phone between you and tap your own half after each move.</p>
+<h4>Quick start</h4><div class="chips" id="ckq"></div>
+<div id="ckpresetbox"><h4>Saved</h4><div class="chips" id="ckpre"></div></div>
+<h4>Time control</h4>
+<label class="cksw"><input type="checkbox" id="cksep"> Different settings for each player (handicap)</label>
+<div class="cktabs" id="cktabs" hidden><button type="button" data-p="w">White</button><button type="button" data-p="b">Black</button></div>
+<div id="ckstages"></div><button type="button" class="btn sm" id="ckadd">+ Add stage</button>
+<h4>Colour</h4><div class="ckthemes" id="ckth"></div>
+<label class="cksw"><input type="checkbox" id="cksnd"> Sounds</label>
+<div class="btnrow"><button type="button" class="btn sm" id="cksave">★ Save this time control</button></div>
+<button type="button" class="go" id="ckgo">Start clock</button></div>
+<div id="ckrun" hidden><button type="button" class="ckp top" data-c="b"><b></b><small></small></button><div class="ckbar"><button type="button" id="ckpause" aria-label="Pause">⏸</button><button type="button" id="ckadjb" aria-label="Adjust time">±</button><button type="button" id="ckreset" aria-label="Reset">↺</button><button type="button" id="ckback" aria-label="Settings">⚙</button></div><button type="button" class="ckp bot" data-c="w"><b></b><small></small></button>
+<div id="ckadj" hidden><div class="ckadjbox"><h3>Adjust time</h3><div id="ckadjrows"></div><button type="button" class="go" id="ckadjok">Done</button></div></div></div>`;
+    const setup = q('#cksetup'), run = q('#ckrun'), panels = { w: q('.ckp.bot'), b: q('.ckp.top') };
+
+    // ---- setup UI
+    const targets = () => (cfg.sep ? [editing] : ['w', 'b']);
+    const setStages = (fn) => { fn(cfg[cfg.sep ? editing : 'w']); if (!cfg.sep) cfg.b = clone(cfg.w); save(); };
+    function renderSetup() {
+      q('#ckq').innerHTML = TCS.filter((t) => t.base).map((t) => `<button type="button" class="chip" data-tc="${t.k}">${t.label}<small>${t.sub}</small></button>`).join('');
+      q('#ckpre').innerHTML = presets.map((p, i) => `<span class="chip pre" data-i="${i}">${esc(p.name)}<small>${esc(label(p.cfg))}</small><i data-del="${i}" title="Delete">×</i></span>`).join('');
+      q('#ckpresetbox').hidden = !presets.length;
+      q('#cksep').checked = cfg.sep; q('#cksnd').checked = cfg.snd; q('#cktabs').hidden = !cfg.sep;
+      qa('#cktabs button').forEach((b) => b.classList.toggle('on', b.dataset.p === editing));
+      const list = cfg[cfg.sep ? editing : 'w'];
+      q('#ckstages').innerHTML = list.map((s, i) => {
+        const last = i === list.length - 1, mn = Math.floor(s.t / 60), sc = s.t % 60;
+        return `<div class="ckstage" data-i="${i}"><div class="ckrow"><b>Stage ${i + 1}</b>${list.length > 1 ? `<button type="button" class="ckx" data-rm="${i}" aria-label="Remove stage">×</button>` : ''}</div>
+<div class="ckrow">${last ? `<span>${list.length > 1 ? 'Rest of the game' : 'Whole game'}</span>` : `<label>For <input type="number" min="1" max="999" data-f="m" value="${s.m || 40}"> moves</label>`}
+<label><input type="number" min="0" max="999" data-f="min" value="${mn}"> min</label><label><input type="number" min="0" max="59" data-f="sec" value="${sc}"> sec</label></div>
+<div class="ckrow"><select data-f="mode">${MODES.map((m) => `<option value="${m[0]}" ${m[0] === s.mode ? 'selected' : ''}>${m[1]}</option>`).join('')}</select>
+${s.mode !== 'none' ? `<label><input type="number" min="0" max="999" data-f="a" value="${s.a}"> sec</label><label>from move <input type="number" min="1" max="999" data-f="s" value="${s.s}"></label>` : ''}</div></div>`;
+      }).join('');
+      q('#ckth').innerHTML = THEME_LIST.map((t) => `<button type="button" class="ckth ${t[0] === cfg.theme ? 'on' : ''}" data-th="${t[0]}" style="background:${t[1]}" aria-label="${t[2]}"></button>`).join('');
+    }
+    q('#ckq').onclick = (e) => { const b = e.target.closest('[data-tc]'); if (!b) return; const t = tcOf(b.dataset.tc); cfg.w = fromTc(t); cfg.b = fromTc(t); cfg.sep = false; save(); renderSetup(); };
+    q('#ckpre').onclick = (e) => {
+      const d = e.target.closest('[data-del]'); if (d) { presets.splice(+d.dataset.del, 1); Store.setJSON('chessClockPresets', presets); renderSetup(); return; }
+      const c = e.target.closest('.pre'); if (!c) return; const p = presets[+c.dataset.i]; cfg.w = clone(p.cfg.w); cfg.b = clone(p.cfg.b); cfg.sep = !!p.cfg.sep; save(); renderSetup();
+    };
+    q('#cksep').onchange = (e) => { cfg.sep = e.target.checked; if (!cfg.sep) cfg.b = clone(cfg.w); editing = 'w'; save(); renderSetup(); };
+    q('#cksnd').onchange = (e) => { cfg.snd = e.target.checked; save(); };
+    q('#cktabs').onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) { editing = b.dataset.p; renderSetup(); } };
+    q('#ckadd').onclick = () => { setStages((l) => { const p = l[l.length - 1]; if (!p.m) p.m = 40; l.push(mkStage(3600, 'none', 0)); }); renderSetup(); };
+    q('#ckth').onclick = (e) => { const b = e.target.closest('[data-th]'); if (b) { cfg.theme = b.dataset.th; save(); renderSetup(); } };
+    q('#ckstages').onclick = (e) => { const r = e.target.closest('[data-rm]'); if (r) { setStages((l) => { l.splice(+r.dataset.rm, 1); l[l.length - 1].m = 0; }); renderSetup(); } };
+    q('#ckstages').onchange = (e) => {
+      const f = e.target.dataset.f, row = e.target.closest('.ckstage'); if (!f || !row) return;
+      const i = +row.dataset.i, num = (n) => Math.max(0, Math.floor(+n || 0));
+      setStages((l) => {
+        const s = l[i];
+        if (f === 'min' || f === 'sec') { const mn = num(row.querySelector('[data-f=min]').value), sc = Math.min(59, num(row.querySelector('[data-f=sec]').value)); s.t = Math.max(1, mn * 60 + sc); }
+        else if (f === 'mode') s.mode = e.target.value;
+        else if (f === 's') s.s = Math.max(1, num(e.target.value));
+        else if (f === 'm') s.m = Math.max(1, num(e.target.value));
+        else s.a = num(e.target.value);
+      });
+      if (f === 'mode') renderSetup();
+    };
+    q('#cksave').onclick = () => {
+      const name = (prompt('Name for this time control', label(cfg).slice(0, 24)) || '').trim(); if (!name) return;
+      presets.push({ name: name.slice(0, 30), cfg: { w: clone(cfg.w), b: clone(cfg.b), sep: cfg.sep } }); Store.setJSON('chessClockPresets', presets); toast('Saved'); renderSetup();
+    };
+
+    // ---- running clock
+    let st = null, raf = 0;
+    const snd = (k) => { if (cfg.snd) sfxp(k); };
+    const stageIdx = (c, n) => { const l = cfg[c]; let cum = 0; for (let i = 0; i < l.length - 1; i++) { cum += l[i].m; if (n < cum) return i; } return l.length - 1; };
+    const stageOf = (c) => cfg[c][stageIdx(c, st.moves[c])];
+    const delayMs = (c) => { const s = stageOf(c); return s.mode === 'delay' && st.moves[c] + 1 >= s.s ? s.a * 1000 : 0; };
+    const elapsed = (c) => (st.run === c ? performance.now() - st.t0 : st.paused === c ? st.el : 0);
+    const left = (c) => st.t[c] - Math.max(0, elapsed(c) - delayMs(c));
+    const paint = () => {
+      for (const c of 'wb') {
+        const ms = left(c), p = panels[c], s = stageOf(c), bits = [];
+        if (st.moves[c]) bits.push('Moves ' + st.moves[c]);
+        const x = stageText(s); if (x) bits.push(x);
+        if (cfg[c].length > 1) bits.push(`Stage ${stageIdx(c, st.moves[c]) + 1}/${cfg[c].length}`);
+        p.querySelector('b').textContent = fmt(ms); p.querySelector('small').textContent = bits.join(' · ');
+        p.classList.toggle('on', st.run === c); p.classList.toggle('low', ms < 10000); p.classList.toggle('flag', st.flag === c);
+        p.classList.toggle('held', st.paused === c);
+      }
+      q('#ckpause').textContent = st.paused ? '▶' : '⏸';
+    };
+    const loop = () => {
+      if (st.run && left(st.run) <= 0) { st.t[st.run] = 0; st.flag = st.run; st.run = null; snd('check'); }
+      paint(); raf = st.run ? requestAnimationFrame(loop) : 0;
+    };
+    const kick = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); };
+    const begin = () => { cancelAnimationFrame(raf); st = { t: { w: cfg.w[0].t * 1000, b: cfg.b[0].t * 1000 }, run: null, t0: 0, el: 0, moves: { w: 0, b: 0 }, flag: null, paused: null }; paint(); };
+    const tap = (c) => {
+      if (st.flag || st.paused || !q('#ckadj').hidden) return;
+      if (st.run && st.run !== c) return;
+      const now = performance.now();
+      if (st.run === c) {
+        const el = now - st.t0, s = stageOf(c), n = st.moves[c] + 1, d = delayMs(c), used = Math.max(0, el - d);
+        st.t[c] = Math.max(0, st.t[c] - used);
+        if (s.mode !== 'none' && n >= s.s) { if (s.mode === 'fischer') st.t[c] += s.a * 1000; else if (s.mode === 'bronstein') st.t[c] += Math.min(used, s.a * 1000); }
+        st.moves[c] = n;
+        const idx = stageIdx(c, n - 1), nxt = stageIdx(c, n);
+        if (nxt !== idx) st.t[c] += cfg[c][nxt].t * 1000;
+      }
+      const o = c === 'w' ? 'b' : 'w'; st.run = o; st.t0 = now; snd('move'); kick();
+    };
+    const pause = () => { if (st.run) { st.el = performance.now() - st.t0; st.paused = st.run; st.run = null; cancelAnimationFrame(raf); paint(); } };
+    const resume = () => { if (st.paused && !st.flag) { st.run = st.paused; st.paused = null; st.t0 = performance.now() - st.el; kick(); paint(); } };
+    const adjRows = () => { q('#ckadjrows').innerHTML = ['w', 'b'].map((c) => `<div class="ckarow"><b>${c === 'w' ? 'White' : 'Black'} ${fmt(left(c))}</b>${[[-60, '−1m'], [-10, '−10s'], [10, '+10s'], [60, '+1m']].map((d) => `<button type="button" data-c="${c}" data-d="${d[0]}">${d[1]}</button>`).join('')}</div>`).join(''); };
+    q('#ckgo').onclick = () => { save(); setup.hidden = true; run.hidden = false; run.dataset.theme = cfg.theme; begin(); try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} };
+    qa('.ckp').forEach((b) => (b.onclick = () => tap(b.dataset.c)));
+    q('#ckpause').onclick = () => { if (st.flag) return; if (st.paused) resume(); else pause(); };
+    q('#ckadjb').onclick = () => { pause(); adjRows(); q('#ckadj').hidden = false; };
+    q('#ckadjrows').onclick = (e) => {
+      const b = e.target.closest('[data-d]'); if (!b) return; const c = b.dataset.c;
+      st.t[c] = Math.max(1000, st.t[c] + +b.dataset.d * 1000); if (st.flag === c) st.flag = null; adjRows(); paint();
+    };
+    q('#ckadjok').onclick = () => { q('#ckadj').hidden = true; paint(); };
+    q('#ckreset').onclick = () => { if (st.moves.w + st.moves.b === 0 || confirm('Reset the clock?')) begin(); };
+    q('#ckback').onclick = () => { cancelAnimationFrame(raf); run.hidden = true; setup.hidden = false; renderSetup(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden && st && st.run) pause(); }); // interruption: pause until the player resumes
+    renderSetup();
+  }
+
   function two() {
     let tc = Store.get('chessTcTwo') || 'none';
     root.innerHTML = `<div id="tsetup"><h1 style="text-align:center;margin:0 0 6px;font-size:26px">Two players</h1><p class="bio">Pass-and-play on this device. White moves first.</p><div id="tresume"></div><h4>Time control</h4><div class="chips" id="tp"></div><a class="go" id="goBtn" href="#">Start game</a></div>`;
@@ -259,6 +399,6 @@ ${rv && typeof rv.acc === 'number' ? `<div class="racc" title="Your accuracy in 
     if (window.PWA && PWA.swVersion) PWA.swVersion().then((v) => { if (v) q('#swv').textContent = v; }).catch(() => {});
   }
 
-  ({ home, play, two, coach, settings, history, about }[PG] || (() => {}))();
+  ({ home, play, two, clock, coach, settings, history, about }[PG] || (() => {}))();
   document.documentElement.dataset.ready = PG;
 })();

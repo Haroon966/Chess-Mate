@@ -126,9 +126,11 @@ button{ font:inherit; }
 .mrow.first .mc:empty, .mc.blank{ cursor:default; }
 
 /* ---------- clocks ---------- */
-.clock{ margin-left:auto; flex:none; font-variant-numeric:tabular-nums; min-width:84px; text-align:center; padding:6px 10px; border-radius:5px; background:var(--surface-3); color:#bbb; font:700 20px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace; letter-spacing:.5px; }
-.clock.on{ background:#f1f1f1; color:#222; }
-.clock.low{ color:var(--danger); } .clock.on.low{ background:#ffd9d6; }
+.clock{ margin-left:auto; flex:none; position:relative; font-variant-numeric:tabular-nums; min-width:104px; text-align:right; padding:6px 12px 6px 30px; border-radius:4px; background:#262421; color:#a7a6a2; font:700 24px/1.1 "Roboto Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace; letter-spacing:0; transition:background .15s,color .15s; }
+.clock::before{ content:""; position:absolute; left:9px; top:50%; width:13px; height:13px; margin-top:-7px; border:2px solid currentColor; border-radius:50%; opacity:0; box-sizing:border-box;
+  background:linear-gradient(currentColor,currentColor) 50% 15%/2px 40% no-repeat, linear-gradient(currentColor,currentColor) 55% 50%/35% 2px no-repeat; }
+.clock.on{ background:#fff; color:#262421; } .clock.on::before{ opacity:1; }
+.clock.low{ color:#e0443e; } .clock.on.low{ background:#e0443e; color:#fff; }
 .clock.dead{ opacity:.55; }
 
 /* ---------- board extras ---------- */
@@ -213,7 +215,7 @@ body.noeval #eval{ display:none; }
   #botPage { padding:14px 12px 30px; } #bsetup { position:static; flex-basis:100%; width:100%; order:-1; }
   #botLeft h1 { font-size:22px; }
   .bgrid { grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); }
-  .clock { font-size:17px; min-width:70px; padding:5px 8px; }
+  .clock { font-size:20px; min-width:88px; padding:5px 10px 5px 26px; }
 }
 @media (max-width:480px){ #acts button{ flex:1 1 45%; } .mtitle{ font-size:18px; } }
 @media (prefers-reduced-motion:reduce){ *, *::before, *::after{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important; } .sq.chk::before, .sq.nomove{ animation:none !important; } }
