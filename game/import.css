@@ -1,4 +1,4 @@
-/* import.css: "Import & analyse" page (import.html). Only new styles, all prefixed imp-; the rest comes from app.css + pages.css. */
+/* import.css: "Analyse my games" page (import.html). Only new styles, all prefixed imp-; the rest comes from app.css + pages.css. */
 .pg-import{ max-width:760px; }
 .pg-import [hidden]{ display:none !important; }
 

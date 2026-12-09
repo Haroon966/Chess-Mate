@@ -677,3 +677,29 @@ a.gr-main:active, button.gr-main:active, label.gr-main:active{ background:var(--
 .setsw .uisw-in:focus-visible + .uiswitch{ outline:2px solid var(--accent); outline-offset:2px; }
 .setlist .uirow #vState:empty{ display:none; }
 /* ===== end Settings ===== */
+
+/* ===== Tab bar: pill highlight, duotone "filled" icon and a small pop on the current tab ===== */
+.tab i{ position:relative; width:56px; height:30px; border-radius:15px; transition:background-color .2s ease, transform .15s ease; }
+.tab .ni{ transition:color .2s ease, fill-opacity .2s ease; }
+.tab[aria-current]::before, .tab.cur::before{ display:none; }   /* the pill replaces the old indicator line */
+.tab.cur i, .tab[aria-current] i{ background:color-mix(in srgb, var(--green) 24%, transparent); }
+.tab.cur .ni, .tab[aria-current] .ni{ color:var(--green); fill:currentColor; fill-opacity:.28; stroke-width:2.25; }
+.tab.cur span, .tab[aria-current] span{ color:var(--fg); }
+.tab.cur i, .tab[aria-current] i{ animation:tabpop .32s cubic-bezier(.3, 1.5, .5, 1) both; }
+.tab:active i{ transform:scale(.9); }
+@keyframes tabpop{ 0%{ transform:scale(.8); } 100%{ transform:scale(1); } }
+@media (hover:hover){ .tab:not(.cur):hover i{ background:color-mix(in srgb, var(--fg) 8%, transparent); } }
+@media (prefers-reduced-motion:reduce){ .tab i, .tab .ni{ transition:none; } .tab.cur i, .tab[aria-current] i{ animation:none; } }
+
+/* ===== About: maker credit card ===== */
+.card.credit{ background:linear-gradient(135deg, color-mix(in srgb, var(--green) 20%, var(--panel)), var(--panel) 65%); }
+.cr-top{ display:flex; align-items:center; gap:14px; }
+.cr-av{ flex:none; width:64px; height:64px; overflow:hidden; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--green); color:#fff; font-weight:800; font-size:21px; letter-spacing:.5px; box-shadow:0 4px 12px rgba(0,0,0,.3); }
+.cr-k{ display:inline-flex; align-items:center; gap:5px; font-size:13px; font-weight:700; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+.cr-heart{ width:14px; height:14px; color:#e5484d; fill:currentColor; }
+.card.credit h2{ margin:2px 0 0; font-size:24px; }
+.cr-role{ margin:12px 0 8px; color:var(--dim); }
+.cr-links{ margin:0 -18px -16px; }
+.cr-links .uirow{ text-decoration:none; }
+.cr-links .uirow:last-child{ border-bottom:0; }
+.cr-av img{ display:block; width:100%; height:100%; object-fit:cover; border:2px solid var(--green); border-radius:50%; }

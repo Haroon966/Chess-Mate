@@ -1,4 +1,4 @@
-// import-page.js: "Import & analyse" page (import.html, <body data-page="import">).
+// import-page.js: "Analyse my games" page (import.html, <body data-page="import">).
 // Tab 1: list a player's games and open one for analysis. Source switch "chess.com | Lichess" (remembered in 'chessImportSite'):
 //        chess.com month by month (ChessCom client, chesscom.js); Lichess newest first, 30 per request, "Load more" (Lichess client, lichess.js).
 //        Every player looked up is saved on this device as a profile card (Store 'chessImportProfiles', each with a `site`), so coming back is one tap.
@@ -13,8 +13,8 @@
     : (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = (t) => { if (W.Shell && Shell.toast) Shell.toast(t); };
   const LEAD = 'Analyse your chess.com and Lichess games for free, as many as you like. The analysis runs on this device.';
-  const HEAD = W.Shell && Shell.head ? Shell.head('Import & analyse', { back: 'history.html', backLabel: 'Back to My Games', acts: [{ href: 'insights.html', icon: 'chart-line', label: 'Insights' }], lead: LEAD })
-    : '<h1>Import &amp; analyse</h1><p class="lead">' + LEAD + '</p>';
+  const HEAD = W.Shell && Shell.head ? Shell.head('Analyse my games', { back: 'history.html', backLabel: 'Back to My Games', acts: [{ href: 'insights.html', icon: 'chart-line', label: 'Insights' }], lead: LEAD })
+    : '<h1>Analyse my games</h1><p class="lead">' + LEAD + '</p>';
   const FINE = '<p class="imp-fine">Game data comes from chess.com\'s and Lichess\'s public APIs, fetched directly by your browser. Saved players are stored only on this device. Chess Mate is not affiliated with Chess.com or Lichess.</p>';
 
   if (!root) { // shell.js failed: nothing to render into

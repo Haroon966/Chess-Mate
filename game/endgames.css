@@ -1,0 +1,95 @@
+/* Endgame practice (endgames.html). Layout only + the board (same look as My Mistakes / Puzzles); colours from theme tokens.
+   Shared pieces come from ui-kit.css (.uihead .uilist .uirow .uibanner .bbar .uisheet) and trainer-ui.css (sheets, result card). */
+.pg-endgames{ max-width:1000px; }
+.eg-stars{ display:inline-flex; gap:1px; color:var(--dim); font-size:15px; line-height:0; vertical-align:middle; }
+.eg-stars .on{ color:var(--gold, #f2b705); } .eg-stars .on svg{ fill:currentColor; }
+.eg-stars.big{ font-size:30px; gap:6px; justify-content:center; margin:2px 0 8px; display:flex; }
+
+/* ---------- drill list ---------- */
+.eg-next{ display:flex; align-items:center; gap:14px; width:100%; margin:6px 0 4px; padding:14px 16px; border:0; border-radius:14px; background:var(--panel); color:var(--fg);
+  font:inherit; text-align:left; cursor:pointer; box-shadow:0 6px 24px rgba(0,0,0,.18); }
+.eg-next .eg-nic{ flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:12px; background:var(--accent); color:var(--on-accent); font-size:24px; line-height:0; }
+.eg-next .eg-nt{ flex:1; min-width:0; } .eg-next small{ display:block; color:var(--dim); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
+.eg-next b{ display:block; font-size:17px; } .eg-next .eg-ns{ display:block; color:var(--dim); font-size:14px; margin-top:2px; }
+.eg-next .eg-go{ flex:none; font-size:22px; color:var(--dim); line-height:0; }
+@media (hover:hover){ .eg-next:hover{ background:var(--surface-2); } }
+.eg-next:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.eg-done{ margin:6px 0 4px; }
+.eg-list{ background:var(--panel); border-radius:14px; overflow:hidden; }
+.eg-list .uirow{ min-height:64px; }
+.eg-list .uirow-v{ flex:none; }
+.eg-lvl{ flex:none; display:flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:10px; background:var(--surface-3); color:var(--fg); font-size:19px; line-height:0; }
+.eg-list .uirow.next .eg-lvl{ background:var(--accent); color:var(--on-accent); }
+.eg-tag{ display:inline-block; margin-left:6px; padding:1px 7px; border-radius:99px; background:var(--accent); color:var(--on-accent); font-size:11px; font-weight:800; vertical-align:2px; }
+.eg-progress{ color:var(--dim); font-size:14px; margin:2px 4px 0; }
+
+/* ---------- drill screen ---------- */
+.eg-train{ --egbw:min(100%, 560px, calc(var(--vh100, 100vh) - 300px)); }
+.eg-top{ display:flex; align-items:center; gap:8px; margin:0 0 10px; min-width:0; }
+.eg-top h1{ flex:1; min-width:0; margin:0; font-size:20px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.eg-count{ flex:none; color:var(--dim); font-weight:700; font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.eg-layout{ display:flex; flex-direction:column; gap:14px; }
+.eg-boardwrap{ position:relative; width:max(240px, var(--egbw)); aspect-ratio:1; margin:0 auto; border-radius:4px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,.3); }
+.eg-board{ width:100%; height:100%; display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); grid-template-rows:repeat(8,minmax(0,1fr)); touch-action:none; -webkit-user-select:none; user-select:none; }
+.eg-sq{ position:relative; min-width:0; min-height:0; cursor:pointer; outline:none; }
+.eg-sq.l{ background:var(--lightsq); } .eg-sq.d{ background:var(--darksq); }
+.eg-sq:focus-visible{ box-shadow:inset 0 0 0 3px #fff, inset 0 0 0 5px rgba(0,0,0,.5); z-index:3; }
+.eg-sq img{ position:absolute; z-index:1; width:auto; max-width:94%; left:50%; top:50%; transform:translate(-50%,-50%); object-fit:contain; pointer-events:none; filter:drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
+.eg-sq img.drag{ z-index:20; filter:drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
+.eg-sq.last::before, .eg-sq.sel::before, .eg-sq.chk::before{ content:""; position:absolute; inset:0; }
+.eg-sq.last::before{ background:var(--hl-to, rgba(246,246,105,.42)); }
+.eg-sq.sel::before{ background:var(--sel-bg, rgba(20,85,30,.45)); box-shadow:inset 0 0 0 3px var(--sel-ring, rgba(255,255,120,.9)); }
+.eg-sq.chk::before{ background:radial-gradient(circle,rgba(255,40,40,1) 0%,rgba(230,0,0,.7) 38%,rgba(169,0,0,0) 74%); }
+.eg-sq.can::after{ content:""; position:absolute; z-index:2; width:30%; height:30%; left:35%; top:35%; border-radius:50%; background:var(--dot, rgba(20,60,20,.35)); pointer-events:none; }
+.eg-sq.can.cap::after{ width:100%; height:100%; left:0; top:0; background:none; border-radius:0; border:4px solid rgba(200,30,30,.55); box-sizing:border-box; }
+.eg-co{ position:absolute; z-index:2; font-style:normal; font-size:clamp(9px, 2.4vw, 12px); font-weight:700; pointer-events:none; line-height:1; }
+.eg-co.r{ left:3px; top:3px; } .eg-co.f{ right:3px; bottom:2px; }
+.eg-sq.l .eg-co{ color:var(--darksq); } .eg-sq.d .eg-co{ color:var(--lightsq); }
+.eg-arrows{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:6; }
+.eg-arrow{ opacity:.88; } .eg-arrow line{ stroke:#3c8cff; } .eg-arrow polygon{ fill:#3c8cff; }
+.eg-board.busy .eg-sq{ cursor:progress; }
+
+.eg-side{ background:var(--panel); border-radius:14px; padding:16px; box-shadow:0 6px 24px rgba(0,0,0,.25); min-width:0; }
+.eg-goal{ display:flex; align-items:flex-start; gap:10px; margin:0 0 10px; font-size:16px; line-height:1.4; }
+.eg-goal > i{ flex:none; font-size:20px; line-height:0; margin-top:2px; color:var(--accent); font-style:normal; }
+.eg-goal small{ display:block; color:var(--dim); font-size:13px; margin-top:2px; }
+.eg-msg{ margin:0 0 12px; font-size:15px; } /* status banner = ui-kit .uibanner (TrainerUI.banner) */
+.eg-tech{ margin:0 0 12px; border-radius:12px; background:var(--surface-2); }
+.eg-tech summary{ display:flex; align-items:center; gap:8px; min-height:44px; padding:6px 12px; font-weight:800; cursor:pointer; list-style:none; }
+.eg-tech summary::-webkit-details-marker{ display:none; }
+.eg-tech summary::after{ content:"+"; margin-left:auto; color:var(--dim); font-weight:800; } .eg-tech[open] summary::after{ content:"−"; }
+.eg-tech summary:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; border-radius:12px; }
+.eg-steps{ margin:0; padding:0 14px 12px 34px; font-size:15px; line-height:1.5; }
+.eg-steps li{ margin:4px 0; }
+.eg-tipline{ margin:0 12px 12px; color:var(--dim); font-size:14px; }
+.eg-acts{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
+.eg-acts .btn{ flex:1 1 120px; }
+
+/* explanation sheet + result stars */
+.eg-sheetsteps{ margin:6px 0 10px; padding-left:22px; font-size:15px; line-height:1.5; }
+.eg-sheetsteps li{ margin:5px 0; }
+.eg-sheettip{ margin:0 0 6px; padding:10px 12px; border-radius:12px; background:var(--surface-2); font-size:15px; }
+.eg-sheetgoal{ margin:4px 0 4px; color:var(--dim); font-size:15px; }
+.eg-sheetbtn{ width:100%; margin-top:10px; }
+
+/* phones (<= 700 px): the trainer bar (Options | Hint | Restart | Explain) replaces the tab bar and the side buttons */
+#egBar.eg-bar{ display:none; }
+@media (max-width:700px){
+  body.eg-run{ --tabh:calc(var(--bbar-h, 64px) + var(--sab, 0px)); }
+  body.eg-run #tabbar, body.eg-run #moreSheet{ display:none !important; }
+  body.eg-run #egBar.eg-bar{ display:grid; }
+  body.eg-run .eg-acts{ display:none; }
+  body.eg-run .eg-side{ padding:12px 14px; }
+  body.eg-run .eg-tech{ display:none; }
+}
+@media (max-width:599px){
+  .pg-endgames .eg-train{ margin:-8px -14px 0; }
+  .eg-top{ padding:0 8px 0 4px; }
+  .eg-boardwrap{ width:100%; border-radius:0; box-shadow:none; }
+  .eg-side{ margin:0 14px; }
+}
+@media (min-width:900px){
+  .eg-layout{ flex-direction:row; align-items:flex-start; }
+  .eg-boardwrap{ flex:none; width:min(560px, calc(var(--vh100, 100vh) - 180px)); margin:0; }
+  .eg-side{ flex:1; position:sticky; top:20px; }
+}

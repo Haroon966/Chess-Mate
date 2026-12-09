@@ -13,6 +13,10 @@
     return { streak: +d.streak || 0, xp: +m.xp || 0, dailyDone: d.last === today };
   }
   function lessonInfo() { const p = getJSON('chessCoachProgress', {}) || {}; return { done: Object.keys(p.done || {}).filter((k) => p.done[k]).length }; }
+  function openingInfo() { // Openings trainer SRS (openings-core.js): { lineKey: { step, due } }; learned = last run perfect
+    const s = getJSON('chessOpeningsSRS', {}) || {}, now = Date.now(), r = Object.keys(s).map((k) => s[k] || {});
+    return { due: r.filter((x) => !(x.due > now)).length, learned: r.filter((x) => x.step >= 1).length };
+  }
   function mistakeInfo() {
     try {
       const MC = window.MistakesCore; if (!MC) return null;
@@ -42,6 +46,8 @@
 ${card({ href: 'mistakes.html', title: 'My Mistakes', color: '#f0644a', art: 'icons/moves/mistake.png', icon: 'crosshair', sub: mkSub, cta: mk && mk.due ? 'Practise' : 'Open' })}
 ${card({ href: 'puzzles.html', title: 'Puzzles', color: '#f2b705', icon: 'puzzle', art: 'icons/moves/best.png', sub: `${pz.dailyDone ? 'Daily puzzle done' : 'Daily puzzle waiting'} · ${I('flame')} ${pz.streak} day streak`, cta: 'Solve' })}
 ${card({ href: 'learn.html', title: 'Lessons', color: '#7c4dff', icon: 'book-open', art: 'icons/moves/book.png', sub: ls.done ? `${ls.done} lessons done. Pick up where you left off.` : 'Guided lessons with a talking coach.', cta: ls.done ? 'Continue' : 'Start' })}
+${(() => { const op = openingInfo(); return card({ href: 'openings.html', title: 'Openings', color: '#16a34a', icon: 'book-marked', sub: op.due ? `<b>${op.due}</b> line${op.due === 1 ? '' : 's'} due for review · ${op.learned} learned` : op.learned ? `${op.learned} lines learned. Keep your repertoire fresh.` : 'Learn 12 popular openings and build your own repertoire.', cta: op.due ? 'Review' : 'Open' }); })()}
+${(() => { const eg = getJSON('chessEndgamesV1', {}) || {}, b = eg.best && typeof eg.best === 'object' ? eg.best : {}, done = Object.keys(b).filter((k) => b[k] > 0).length, st = Object.keys(b).reduce((a, k) => a + (+b[k] || 0), 0); return card({ href: 'endgames.html', title: 'Endgames', color: '#0d9488', icon: 'crown', sub: done ? `${done} drill${done === 1 ? '' : 's'} done · ${I('star')} ${st} stars` : 'Queen mate, opposition, Lucena and more, against the engine.', cta: done ? 'Continue' : 'Start' }); })()}
 ${card({ href: 'import.html', title: 'Analyse your games', color: '#0284c7', icon: 'download', art: 'icons/moves/great.png', sub: 'Import chess.com or Lichess games to find your mistakes.', cta: 'Import' })}
 </div>`;
     if (window.Goals && typeof Goals.render === 'function') try { Goals.render(); } catch (e) {}
@@ -49,5 +55,5 @@ ${card({ href: 'import.html', title: 'Analyse your games', color: '#0284c7', ico
   }
   render();
   document.documentElement.dataset.ready = 'train';
-  window.addEventListener('storage', (e) => { if (e.key && /^chess(Ana|MistakesSRS|PuzzleMeta|CoachProgress)/.test(e.key)) render(); });
+  window.addEventListener('storage', (e) => { if (e.key && /^chess(Ana|MistakesSRS|PuzzleMeta|CoachProgress|OpeningsSRS)/.test(e.key)) render(); });
 })();

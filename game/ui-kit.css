@@ -61,3 +61,16 @@
   border:0; border-radius:14px; background:var(--accent); color:var(--on-accent); font:inherit; font-size:20px; font-weight:800; cursor:pointer; text-decoration:none; box-shadow:0 4px 0 var(--accent-shadow); }
 .uistart:active{ transform:translateY(2px); box-shadow:0 2px 0 var(--accent-shadow); }
 @media (prefers-reduced-motion:reduce){ .uispin{ animation-duration:2s; } }
+
+/* AI-drawn portraits and feature art (icons/av/*.webp, icons/home/*.webp; bots.js avatarHtml, coach-ui coachAv).
+   The picture carries its own coloured circle, so the emoji container drops its background. */
+.avimg{ display:block; width:100%; height:100%; object-fit:contain; border-radius:50%; -webkit-user-drag:none; user-select:none; pointer-events:none; }
+.avimg.in{ display:inline-block; width:1.6em; height:1.6em; vertical-align:-.5em; margin-right:3px; }
+:is(.bav, .bkav, .avatar, .gr-av, .hd-av, .cb-av, .cc-av, .au-av):has(> .avimg){ background:none !important; padding:0; }
+.uirow-i.au-av:has(> .avimg){ width:32px; height:32px; }
+.b9:has(> .avimg){ padding:6px; }
+.gr-av .avimg{ width:100%; height:100%; }
+.hd-ic.hd-art{ background:none !important; padding:0; }
+.hd-tile .hd-ic.hd-art{ width:52px; height:52px; margin-bottom:4px; }
+.hd-play .hd-ic.hd-art{ width:52px; height:52px; }
+.hd-art img{ display:block; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 2px 4px rgba(0,0,0,.3)); -webkit-user-drag:none; pointer-events:none; }

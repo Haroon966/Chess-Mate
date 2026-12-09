@@ -24,6 +24,7 @@ const NAMES = [
   'message-circle', 'message-square-text', 'mic', 'speaker', 'headphones', 'user', 'user-round', 'route', 'map', 'map-pin', 'pin', 'gift', 'heart',
   'smile', 'frown', 'meh', 'party-popper', 'rocket', 'lock', 'lock-open', 'wifi', 'wifi-off', 'cloud-download', 'smartphone', 'monitor', 'inbox',
   'log-out', 'door-open', 'bookmark', 'notebook-pen', 'pencil', 'circle-play', 'circle-pause', 'list-checks', 'grid-3x3', 'castle', 'hand',
+  'chess-knight', 'mail', 'camera', 'briefcase', 'code-xml',
 ];
 const SRC = process.argv[2];
 if (!SRC) { console.error('usage: node build-icons.js <lucide-static package dir>'); process.exit(2); }

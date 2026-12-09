@@ -73,7 +73,7 @@ function exe() { if (process.env.PW_BUNDLED_CHROMIUM) return undefined; for (con
       const { ctx, page, errs } = await open(vp, file);
       const ox = await overflowX(page);
       log(T + name + ': no horizontal overflow', ox <= 1, ox > 1 ? 'overflow ' + ox + 'px' : '');
-      if (name === 'import') { const h = await page.evaluate(() => { const e = document.querySelector('h1'); return e ? e.textContent.trim() : ''; }); log(T + name + ': heading "Import & analyse"', /Import\s*&\s*analyse/i.test(h), JSON.stringify(h)); }
+      if (name === 'import') { const h = await page.evaluate(() => { const e = document.querySelector('h1'); return e ? e.textContent.trim() : ''; }); log(T + name + ': heading "Analyse my games"', /Analyse my games/i.test(h), JSON.stringify(h)); }
       const bs = BOARD_SEL[name];
       if (bs && !(name === 'puzzles' && land)) { const r = await R(page, bs); log(T + name + ': board fully inside viewport', inView(r, vp), r ? `x${r.x | 0} y${r.y | 0} ${r.w | 0}x${r.h | 0}` : 'missing'); }
       const tb = await page.evaluate(() => {

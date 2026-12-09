@@ -24,5 +24,14 @@
     { id: 'zain',   name: 'Grandmaster Haroon', elo: 2100, avatar: '👑', color: '#c1121f', bio: 'The strongest bot here. Thinks the longest and almost never errs. Beat him for bragging rights.',
       profile: { depth: 9, time: 3000, quiesce: true, sigma: 0, blunder: 0 } },
   ];
-  if (typeof module !== 'undefined') module.exports = BOTS; else root.BOTS = BOTS;
+  // AI-drawn portraits (icons/av/<id>.webp, sliced by scripts/slice-icon-sheet.py); the emoji stays as text fallback (toasts) and if the image fails
+  BOTS.forEach((b) => { b.img = 'icons/av/' + b.id + '.webp'; });
+  // avatarHtml(bot, cls?) -> <img> portrait, or the emoji when the bot has no image. 'in' = inline next to text.
+  function avatarHtml(b, cls) {
+    if (!b) return '';
+    if (!b.img || !/^icons\/av\/[\w-]+\.webp$/.test(b.img)) return b.avatar || '';
+    const e = String(b.avatar || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    return `<img class="avimg${cls ? ' ' + cls : ''}" src="${b.img}" alt="" draggable="false" decoding="async" data-e="${e}" onerror="this.outerHTML=this.dataset.e">`;
+  }
+  if (typeof module !== 'undefined') module.exports = BOTS; else { root.BOTS = BOTS; root.avatarHtml = avatarHtml; }
 })(this);

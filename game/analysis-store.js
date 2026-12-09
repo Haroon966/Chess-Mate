@@ -16,6 +16,7 @@
   const ChessM = () => root.Chess || req('./engine.js');
   const PGNM = () => root.PGN || req('./pgn.js');
   const BOTSM = () => root.BOTS || req('./bots.js') || [];
+  const PERSM = (id) => { const f = root.botById || (req('./personas.js') || {}).botById; return typeof f === 'function' ? f(id) : null; }; // personality bots
 
   // ---------------------------------------------------------------- storage backend (resolved on every call)
   const isQuota = (e) => !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
@@ -157,7 +158,7 @@
       youElo = you ? num(you === 'w' ? rec.wElo : rec.bElo) : null;
       if (!you && !opp) opp = (rec.white || 'White') + ' vs ' + (rec.black || 'Black');
     } else if (mode === 'bot' && rec && rec.bot) {
-      const b = (BOTSM() || []).find((x) => x && x.id === rec.bot);
+      const b = (BOTSM() || []).find((x) => x && x.id === rec.bot) || PERSM(rec.bot);
       if (b) { opp = b.name; oppElo = num(b.elo); }
     }
     let result = rec && rec.result ? String(rec.result) : tags && tags.Result ? String(tags.Result) : '*';

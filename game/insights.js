@@ -52,7 +52,7 @@
     let h = HEAD;
     if (!S.n) h += empty(S);
     else h += overview(S) + leakCard(S) + accChart() + phaseCard(S) + timeCard(S) + colourCard(S) + openingsCard(S);
-    h += ratingCard();
+    h += myRatingCard() + ratingCard();
     h += `<section class="card ins-batch" id="insBatch" aria-labelledby="insBatchH"></section>`;
     root.innerHTML = h;
     renderBatch();
@@ -151,6 +151,24 @@ ${o.best.length ? `<h3 class="good">${ic('trending-up')} Your best</h3><ul class
 <p class="sub ins-note">Score = points per game (win 1, draw ½). W/D/L shown as won/drawn/lost.</p></section>`;
   }
 
+  // your own game rating from bot games (rating.js): the current value, record and a chart of every rated game
+  function myRatingCard() {
+    if (!W.Rating) return '';
+    let s; try { s = W.Rating.state(); } catch (e) { return ''; }
+    const H = `<section class="card" aria-labelledby="insMyH"><h2 id="insMyH">${ic('trending-up')} Your rating</h2>`;
+    if (!s.n) return H + hint('Finish a game against any bot to get your own rating. It goes up when you win and down when you lose, more for stronger bots.') + `<div class="btnrow"><a class="btn sm primary" href="play.html">${ic('bot')} Play a bot</a></div></section>`;
+    // x = game number (several games a day would bunch up on a time axis); point 0 = the rating before the first game shown
+    const off = s.n - s.pts.length;
+    const pts = s.pts.map((p, i) => ({ x: off + i + 1, y: Math.round(p.r), tip: `Game ${off + i + 1}: ${Math.round(p.r)} after a ${p.res === 1 ? 'win' : p.res === 0 ? 'loss' : 'draw'} vs ${p.elo} on ${date(p.t)}` }));
+    const first = pts.length ? Math.round(s.pts[0].r - s.pts[0].d) : W.Rating.core.START;
+    if (pts.length) pts.unshift({ x: off, y: first, tip: off ? `Before game ${off + 1}: ${first}` : `Start ${first}` });
+    const sug = W.Rating.suggest(s), prov = s.n < W.Rating.PROV;
+    const chart = pts.length >= 2 ? IC.lineChart([{ name: 'Rating', cls: 'ins-tc-rapid', pts }], { id: 'insMy', h: 170, pad: 20, title: 'Your rating over your bot games', desc: `From ${first} to ${Math.round(s.r)} over ${s.pts.length} rated games.`, xLabels: [{ x: pts[0].x, text: off ? 'Game ' + off : 'Start', anchor: 'start' }, { x: pts[pts.length - 1].x, text: 'Game ' + pts[pts.length - 1].x, anchor: 'end' }] }) : '';
+    return H + `<div class="ins-tiles"><div class="ins-tile"><b id="insMyR">${esc(W.Rating.fmt(s))}</b><span>Rating</span></div><div class="ins-tile"><b>${s.n}</b><span>Rated games</span></div><div class="ins-tile"><b>${prov ? `${s.w}/${s.d}/${s.l}` : Math.round(s.best)}</b><span>${prov ? 'Won/drawn/lost' : 'Best'}</span></div></div>`
+      + chart
+      + `<p class="sub ins-note">${prov ? `Provisional (marked ?) until you finish ${W.Rating.PROV} bot games; early games move it more. ` : ''}Only games against the bots count.${sug ? ` A good next opponent: ${esc(sug.name)} (${sug.elo}).` : ''}</p></section>`;
+  }
+
   function ratingCard() {
     const R = IC.ratingSeries(history());
     const keys = IC.TCS.filter((k) => R[k] && R[k].length >= 2);
@@ -165,14 +183,14 @@ ${o.best.length ? `<h3 class="good">${ic('trending-up')} Your best</h3><ul class
         + `<div class="ins-legend">${keys.map((k) => { const a = R[k]; return `<span><i class="ins-tc-${k}"></i>${esc(tcName(k))} <b>${a[a.length - 1].rating}</b></span>`; }).join('')}</div>`
         + `<p class="sr-only">${esc(summ)}.</p>`;
     }
-    return `<section class="card" aria-labelledby="insRtH"><h2 id="insRtH">${ic('trending-up')} Rating history</h2><p class="sub ins-note">From the chess.com games you imported (your rating at the time of each game).</p>${body}</section>`;
+    return `<section class="card" aria-labelledby="insRtH"><h2 id="insRtH">${ic('trending-up')} chess.com rating history</h2><p class="sub ins-note">From the chess.com games you imported (your rating at the time of each game).</p>${body}</section>`;
   }
 
   // ------------------------------------------------------------------ batch analysis
   function recLabel(r) {
     const you = r.color === 'w' || r.color === 'b' ? r.color : null;
     let opp = r.opp || (you === 'w' ? r.black : you === 'b' ? r.white : null);
-    if (!opp && r.mode === 'bot' && r.bot && W.BOTS) { const b = W.BOTS.find((x) => x.id === r.bot); if (b) opp = b.name; }
+    if (!opp && r.mode === 'bot' && r.bot && (W.BOTS || W.botById)) { const b = W.botById ? W.botById(r.bot) : W.BOTS.find((x) => x.id === r.bot); if (b) opp = b.name; }
     if (!opp) opp = r.mode === 'two' ? 'Two players' : r.white && r.black ? `${r.white} vs ${r.black}` : 'Opponent';
     const src = r.mode === 'import' ? (r.src === 'chess.com' ? 'chess.com' : r.src === 'lichess' ? 'Lichess' : 'PGN') : r.mode === 'bot' ? 'vs bot' : 'local';
     return { opp, sub: [date(r.date), r.timeClass ? tcName(r.timeClass) : '', r.result || '', src].filter(Boolean).join(' · ') };

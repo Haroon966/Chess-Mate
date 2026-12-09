@@ -30,7 +30,9 @@
   // Lucide line icons (icons.js) used by the sidebar and tab bar; class "ni" keeps the nav sizing/colours
   const NI = { home: 'house', play: 'bot', learn: 'book-open', two: 'users', game: 'grid-3x3', coach: 'graduation-cap', clock: 'timer', history: 'history', settings: 'settings', about: 'info',
     soundOn: 'volume-2', soundOff: 'volume-x', analyze: 'search', import: 'download', flip: 'refresh-cw', more: 'menu', puzzles: 'puzzle' };
-  const IC = (n, c) => (root.Icon ? root.Icon(n, c) : '');
+  // ICON_FALLBACK: newer icons -> an older one, for when a stale cached icons.js (from before the icon was added) is served with a new shell.js
+  const ICON_FALLBACK = { 'chess-knight': 'swords' };
+  const IC = (n, c) => (root.Icon ? root.Icon(root.Icon.has && !root.Icon.has(n) && ICON_FALLBACK[n] ? ICON_FALLBACK[n] : n, c) : '');
   const ico = (k) => IC(NI[k] || k, 'ni');
 
   // Navigation: 5 tab sections (Home, Play, Puzzles, Learn, Review). Phones get a 5-tab bottom bar; desktop a sidebar whose
@@ -42,7 +44,7 @@
     { k: 'home', label: 'Home', icon: 'house', pages: [['home', 'Home', 'house', 'index.html', 'navHome']] },
     { k: 'play', label: 'Play', icon: 'swords', pages: [['play', 'Bots', 'bot', 'play.html', 'navBot'], ['two', 'Friend', 'users', 'two-player.html', 'navTwo'], ['clock', 'Clock', 'timer', 'clock.html', 'navClock']], also: ['game'] },
     { k: 'puzzles', label: 'Puzzles', icon: 'puzzle', pages: [['puzzles', 'Puzzles', 'puzzle', 'puzzles.html', 'navPuzzles'], ['train', 'Training', 'target', 'train.html', 'navTrain']] },
-    { k: 'learn', label: 'Learn', icon: 'graduation-cap', pages: [['learn', 'Lessons', 'book-open', 'learn.html', 'navLearn'], ['coach', 'Coach', 'message-circle', 'coach.html', 'navCoach']] },
+    { k: 'learn', label: 'Learn', icon: 'graduation-cap', pages: [['learn', 'Lessons', 'book-open', 'learn.html', 'navLearn'], ['coach', 'Coach', 'message-circle', 'coach.html', 'navCoach'], ['openings', 'Openings', 'book-marked', 'openings.html', 'navOpenings'], ['endgames', 'Endgames', 'crown', 'endgames.html', 'navEndgames']] },
     { k: 'review', label: 'Review', icon: 'chart-column', pages: [['history', 'Games', 'list', 'history.html', 'navHistory'], ['mistakes', 'Mistakes', 'crosshair', 'mistakes.html', 'navMistakes'], ['insights', 'Insights', 'chart-line', 'insights.html', 'navInsights'], ['import', 'Import', 'download', 'import.html', 'navImport'], ['analyze', 'Analysis board', 'microscope', 'analyze.html', 'navAnalyze']] },
     { k: 'settings', label: 'Settings', icon: 'settings', noTab: true, pages: [['settings', 'Settings', 'settings', 'settings.html', 'navSettings'], ['about', 'About', 'info', 'about.html', 'navAbout']] },
   ];

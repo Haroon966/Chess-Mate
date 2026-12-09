@@ -7,6 +7,7 @@ const START_CNT = { P:8, N:2, B:2, R:2, Q:1 };
 const FILES = 'abcdefgh';
 const $ = (id) => document.getElementById(id);
 const ic = (name, cls, label) => (window.Icon ? window.Icon(name, cls, label) : ''); // Lucide icon (icons.js) or '' when it is not loaded
+const AV = (b, c) => (window.avatarHtml ? window.avatarHtml(b, c) : (b && b.avatar) || ''); // bot portrait <img> (bots.js) or the emoji
 const sqName = (i) => FILES[i & 7] + (8 - (i >> 3));
 const san = (m, st, list) => PGN.san(m, st, list);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -204,6 +205,10 @@ function timeoutLoss(c) {
 
 // ---------------------------------------------------------------- game lifecycle
 function levelOf(elo) { return elo < 800 ? 1 : elo < 1300 ? 2 : elo < 1800 ? 3 : 4; }
+// a bot from either roster: classic BOTS (bots.js) or personality bots (personas.js, which defines window.botById)
+function botOf(id) { return id == null ? null : (window.botById ? window.botById(id) : BOTS.find((b) => b.id === id)) || null; }
+// a personality bot's one-liner: 'start' | 'win' | 'lose' | 'draw' (from the bot's side); '' for classic bots
+function botLine(k) { const l = cfg && cfg.bot && cfg.bot.lines; return l && typeof l[k] === 'string' ? l[k] : ''; }
 
 function startGame(c) {
   cfg = { mode:c.mode, bot:c.bot || null, color:c.color || 'w', tc:c.tc || null, human:null, ana:!!c.ana };
@@ -216,7 +221,7 @@ function newGame(fen) {
   if (cfg.mode === 'import') cfg = { mode:'two', bot:null, color:'w', human:null, tc:null, ana:false }; // "New game" from an imported review: plain board
   if (document.body.classList.contains('rv-mode')) leaveAnalysisView();
   if (window.CoachUI) CoachUI.beforeNewGame();
-  endRetry(true); exEnd(true); cancelBot(); invalidateReview(); noSave = false; reviewRec = null; gameId = newId();
+  endRetry(true); exEnd(true); cancelBot(); invalidateReview(); noSave = false; reviewRec = null; gameId = newId(); rated = null; gFlags = {};
   const start = fen ? Chess.fromFEN(fen) : Chess.newGame();
   startFen = fen || PGN.START_FEN;
   positions = [start]; moves = []; sans = []; evals = [0]; view = 0; selected = -1;
@@ -226,6 +231,7 @@ function newGame(fen) {
   initClock();
   syncNav(); render(); saveGame(); maybeBot();
   if (window.CoachUI) CoachUI.onNewGame();
+  if (cfg.mode === 'bot' && botLine('start') && !lesson()) toast(`${cfg.bot.avatar} ${cfg.bot.name}: “${botLine('start')}”`); // toast() sets textContent
 }
 
 function detectEnd(prev, next, st) {
@@ -259,24 +265,70 @@ function showGameOver() {
   if (cfg.mode === 'bot') b.push({ text:'Other bots', fn:() => showPage('bots') });
   if (MULTI) b.push({ text:'History', fn:() => { location.href = 'history.html'; } });
   b.push({ text:'PGN', fn:openShare }, { text:'Close' });
-  modal({ title, html:`<div style="font-size:17px">${esc(r.text)}</div>${cfg.bot ? `<div class="sub mtop6">${cfg.bot.avatar} ${esc(cfg.bot.name)} · ${cfg.bot.elo}</div>` : ''}`, buttons:b });
+  modal({ title, html:`<div style="font-size:17px">${esc(r.text)}</div>${cfg.bot ? `<div class="sub mtop6">${AV(cfg.bot, 'in')} ${esc(cfg.bot.name)} · ${cfg.bot.elo}</div>` : ''}${overLine(r, human)}${ratedLine()}`, buttons:b });
+}
+function overLine(r, human) { // personality bot's reaction (escaped); win/lose are from the bot's side
+  const k = r.winner == null ? 'draw' : !human ? '' : r.winner === human ? 'lose' : 'win', t = k && cfg.mode === 'bot' ? botLine(k) : '';
+  return t ? `<div class="sub mtop6 botsay"><i>“${esc(t)}”</i></div>` : '';
+}
+function ratedLine() { // "Your rating 826 +14" (or "Unrated: takeback used"), only for the bot game that just finished
+  const g = rated; if (!g || cfg.mode !== 'bot' || !window.Rating) return '';
+  if (g.unrated) return `<div class="rtdelta" id="rtDelta"><span>Unrated: ${esc(g.unrated)}</span><small>Takebacks, hints, engine analysis, custom positions and games without a move of yours don't count.</small></div>`;
+  const cls = g.delta > 0 ? 'up' : g.delta < 0 ? 'down' : '', sign = g.delta > 0 ? '+' : g.delta < 0 ? '−' : '±', left = Rating.PROV - g.n;
+  const say = `Your rating ${g.delta > 0 ? `went up ${g.delta} to` : g.delta < 0 ? `went down ${-g.delta} to` : 'stayed at'} ${g.after}${g.provisional ? ', provisional' : ''}`;
+  return `<div class="rtdelta ${cls}" id="rtDelta" role="img" aria-label="${esc(say)}"><span aria-hidden="true">Your rating</span> <b aria-hidden="true">${g.after}${g.provisional ? '?' : ''}</b> <em aria-hidden="true">${sign}${Math.abs(g.delta)}</em>`
+    + (g.provisional ? `<small aria-hidden="true">Provisional: ${left} more game${left === 1 ? '' : 's'} to settle it</small>` : '') + '</div>';
 }
 function rematch() { if (cfg.mode === 'bot') { cfg.human = opp(cfg.human); cfg.color = cfg.human; } newGame(); sfx('start'); }
 
 // ---------------------------------------------------------------- persistence
+var rated = null; // this game's rating change (rating.js), shown on the game-over sheet
+var gFlags = {}; // help used in this bot game (tb = takeback, hint, eng = engine analysis): the game is unrated; saved with the game
+function noteAssist(k) { // takeback / hint / analysis while a bot game is on: it no longer counts for the rating
+  if (!positions || cfg.mode !== 'bot' || cfg.ana || over || lesson() || gFlags[k]) return;
+  gFlags[k] = true; saveGame();
+}
+window.noteAssist = noteAssist;
+const ASSIST_WHY = { tb:'takeback used', hint:'hint used', eng:'engine analysis used' };
+function rateInfo() { // the current bot game as rating.js sees it (whyUnrated: '' = it counts)
+  const fl = ['tb', 'hint', 'eng'].find((k) => gFlags[k]);
+  return { gid:gameId, bot:cfg.bot && cfg.bot.id, elo:cfg.bot && cfg.bot.elo, color:cfg.human, unrated:fl ? ASSIST_WHY[fl] : '', fen:startFen, plies:moves.length, first:positions && positions[0] ? positions[0].turn : 'w' };
+}
 function archiveGame() { // every finished game goes to the history list (Store.history, capped) exactly once per game id
   try {
-    if (!result || !moves.length || noSave || exOn() || cfg.ana || lesson() || !window.Store) return;
+    if (!result || noSave || exOn() || cfg.ana || lesson() || !window.Store) return;
+    const rb = cfg.mode === 'bot' && cfg.bot && window.Rating ? rateInfo() : null, why = rb ? Rating.core.whyUnrated(rb) : '';
+    if (!moves.length) { if (rb) rated = { unrated:why || 'game aborted' }; return; }
     if (!Store.history.get(gameId)) try { window.dispatchEvent(new CustomEvent('chess:goal', { detail: { kind: 'game' } })); } catch (e) {} // Contract B (goals.js)
-    Store.history.add({ id:gameId, date:Date.now(), pgn:PGN.build(currentGame()), result:resCode(), bot:cfg.bot ? cfg.bot.id : null, color:cfg.human, moves:moves.length, mode:cfg.mode, tc:cfg.tc ? cfg.tc.k : null, reason:result.text });
+    Store.history.add({ id:gameId, date:Date.now(), pgn:PGN.build(currentGame()), result:resCode(), bot:cfg.bot ? cfg.bot.id : null, color:cfg.human, moves:moves.length, mode:cfg.mode, tc:cfg.tc ? cfg.tc.k : null, reason:result.text, unrated:why || undefined, elo:cfg.bot ? cfg.bot.elo : undefined });
+    rated = rb ? Rating.record(Object.assign(rb, { t:Date.now(), result:resCode(), unrated:why })) : null; // rating.js
   } catch (e) {}
+}
+// leaving a rated bot game in progress (new game, another bot, import) counts as a loss, so a lost position can't be escaped
+function quitCounts() {
+  try {
+    if (!window.Rating || !positions || lesson() || retry || exOn() || over || noSave || cfg.ana || cfg.mode !== 'bot' || !cfg.bot || !moves.length) return false;
+    return !Rating.core.whyUnrated(rateInfo());
+  } catch (e) { return false; }
+}
+function forfeit() { // the player left the game: archive it as resigned (history and rating stay in step)
+  cancelBot(); thinking = false; premove = null; if (clk) clk.run = null;
+  result = { winner:botColor(), kind:'resign', text:'You left the game' }; over = true;
+  archiveGame(); saveGame();
+  const g = rated; rated = null;
+  if (g && !g.unrated && !g.again) toast(`Last game counted as a loss: rating ${g.after}${g.provisional ? '?' : ''} (${g.delta < 0 ? '−' : g.delta > 0 ? '+' : '±'}${Math.abs(g.delta)})`);
+}
+function guardQuit(go) { // go() replaces the current game; ask first when that costs rating points
+  if (!quitCounts()) return go();
+  modal({ title:'Start a new game?', html:'<div>The current game will count as a loss for your rating.</div>',
+    buttons:[{ text:'Cancel', cls:'primary' }, { text:'Start new game', icon:'flag', cls:'danger', fn:() => { forfeit(); go(); } }] });
 }
 function saveGame() {
   try {
     if (!positions || lesson() || noSave || retry || (typeof exOn === 'function' && exOn())) return; // a side line is never saved (the game itself is unchanged since its last save)
     Store.setJSON(AnaCore.anaKey(cfg.ana), {
       v:1, ana:!!cfg.ana, id:gameId, mode:cfg.mode, bot:cfg.bot && cfg.bot.id, human:cfg.human, color:cfg.color, tc:cfg.tc && cfg.tc.k, fen:startFen, flipped,
-      moves:moves.map((m) => [m.from, m.to, m.promo || null]), clk:clk && { w:Math.max(0, remain('w')), b:Math.max(0, remain('b')), inc:clk.inc, run:clk.run }, result, rv:reviewPack(),
+      moves:moves.map((m) => [m.from, m.to, m.promo || null]), clk:clk && { w:Math.max(0, remain('w')), b:Math.max(0, remain('b')), inc:clk.inc, run:clk.run }, result, rv:reviewPack(), fl:gFlags,
     });
   } catch (e) {}
 }
@@ -284,9 +336,10 @@ function restoreGame(wantAna) { // the analysis board and the real game use sepa
   try {
     const d = Store.getJSON(AnaCore.anaKey(!!wantAna), null);
     if (!d || d.v !== 1 || !!d.ana !== !!wantAna || (d.result && !d.rv)) return false;
-    const bot = d.bot ? BOTS.find((b) => b.id === d.bot) : null;
+    const bot = d.bot ? botOf(d.bot) : null;
     if (d.mode === 'bot' && !bot) return false;
-    cfg = { mode:d.mode, bot, color:d.color, human:d.human, tc:d.tc ? tcFrom(d.tc) : null, ana:!!wantAna }; gameId = d.id || newId(); noSave = false; reviewRec = null;
+    cfg = { mode:d.mode, bot, color:d.color, human:d.human, tc:d.tc ? tcFrom(d.tc) : null, ana:!!wantAna }; gameId = d.id || newId(); noSave = false; reviewRec = null; rated = null;
+    gFlags = d.fl && typeof d.fl === 'object' ? { tb:!!d.fl.tb, hint:!!d.fl.hint, eng:!!d.fl.eng } : {};
     if (bot) $('level').value = String(levelOf(bot.elo));
     const start = Chess.fromFEN(d.fen); startFen = d.fen;
     positions = [start]; moves = []; sans = []; evals = [0];
@@ -325,7 +378,7 @@ function nameOf(c) {
 }
 function avatarOf(c) {
   if (cfg.mode === 'import' && cfg.names && cfg.names[c] && c !== humanColor()) return `<div class="avatar ini">${esc(String(cfg.names[c]).trim().charAt(0).toUpperCase())}</div>`; // imported opponent: initial
-  return cfg.mode === 'bot' && c === botColor() ? `<div class="avatar" style="background:${cfg.bot.color}">${cfg.bot.avatar}</div>` : `<div class="avatar">${ic('user') || '🙂'}</div>`; }
+  return cfg.mode === 'bot' && c === botColor() ? `<div class="avatar" style="background:${cfg.bot.color}">${AV(cfg.bot)}</div>` : `<div class="avatar">${ic('user') || '🙂'}</div>`; }
 
 function renderBar(el, c, board) {
   const caps = capturedBy(board, c).map((t) => `<img src="pieces/svg/${COLOR[c === 'w' ? 'b' : 'w']}_${NAME[t]}.svg">`).join('');
@@ -429,9 +482,9 @@ function render() {
 
   // ---- game info / review line
   $('gameInfo').innerHTML = reviewRec && cfg.mode === 'import' ? importInfo(reviewRec)
-    : reviewRec ? `<span>${ic('chart-column')} <b>Review</b> · ${esc(reviewRec.result)}${reviewRec.bot ? ' · vs ' + esc((BOTS.find((b) => b.id === reviewRec.bot) || { name:'bot' }).name) : ''}</span><span>${new Date(reviewRec.date).toLocaleDateString()}</span>`
+    : reviewRec ? `<span>${ic('chart-column')} <b>Review</b> · ${esc(reviewRec.result)}${reviewRec.bot ? ' · vs ' + esc((botOf(reviewRec.bot) || { name:'bot' }).name) : ''}</span><span>${new Date(reviewRec.date).toLocaleDateString()}</span>`
     : cfg.mode === 'bot' && cfg.bot
-    ? `<span>${cfg.bot.avatar} <b>${esc(cfg.bot.name)}</b> · ${cfg.bot.elo}</span><span>${cfg.tc ? cfg.tc.label : 'No clock'}</span>`
+    ? `<span>${AV(cfg.bot, 'in')} <b>${esc(cfg.bot.name)}</b> · ${cfg.bot.elo}</span><span>${cfg.tc ? cfg.tc.label : 'No clock'}</span>`
     : `<span><b>Two players</b></span><span>${cfg.tc ? cfg.tc.label : 'No clock'}</span>`;
   renderReviewPanel();
 
@@ -874,8 +927,12 @@ function takeback() {
   if (thinking || lesson() || retry || exOn() || !moves.length) return;
   let n = botColor() && moves.length >= 2 && last().turn === humanColor() ? 2 : 1;
   if (botColor() && last().turn === botColor()) n = 1;
-  const n0 = moves.length;
+  const n0 = moves.length, wasOver = over;
   while (n-- && moves.length) { positions.pop(); moves.pop(); sans.pop(); evals.pop(); clkSnap.pop(); }
+  if (moves.length < n0 && cfg.mode === 'bot' && !cfg.ana) { // rating.js: the game is unrated from now on
+    if (wasOver && window.Store && Store.history.get(gameId)) { gameId = newId(); rated = null; } // the finished game stays as it was counted; play on as a new one
+    gFlags.tb = true;
+  }
   view = positions.length - 1; selected = -1; legalNow = Chess.legal(positions[view]); over = false; result = null; premove = null; invalidateReview();
   if (clk) { const sn = clkSnap[view] || { w:clk.w, b:clk.b }; clk.w = sn.w; clk.b = sn.b; clk.run = moves.length >= 2 ? last().turn : null; clk.t0 = Date.now(); }
   render(); saveGame();
@@ -944,14 +1001,13 @@ function importText(text) {
   const g = PGN.parse(text);
   if (g.error && !(g.moves && g.moves.length)) { const e = $('impErr'); if (e) e.textContent = g.error; return; }
   closeModal();
-  if (g.error) toast(g.error + ' — loaded up to there');
-  loadGame(g);
+  guardQuit(() => { if (g.error) toast(g.error + ' — loaded up to there'); loadGame(g); });
 }
 function loadGame(g, rec) {
   cfg = { mode:'two', bot:null, color:'w', human:null, tc:null };
   showPage('game');
   if (window.CoachUI) CoachUI.beforeNewGame();
-  endRetry(true); exEnd(true); cancelBot(); invalidateReview(); noSave = !!rec; reviewRec = rec || null; gameId = newId();
+  endRetry(true); exEnd(true); cancelBot(); invalidateReview(); noSave = !!rec; reviewRec = rec || null; gameId = newId(); rated = null; gFlags = {};
   startFen = Chess.toFEN(g.start, 1);
   positions = [g.start]; moves = []; sans = []; evals = [0]; result = null; premove = null; review = null; over = false; thinking = false;
   initClock();
@@ -976,21 +1032,21 @@ function loadGame(g, rec) {
 // ---------------------------------------------------------------- pages: bots / game
 let selBot = null, selColor = 'w', selTc = '5+0';
 try { selBot = Store.get('chessBot') || null; selColor = Store.get('chessColor') || 'w'; selTc = Store.get('chessTc') || '5+0'; } catch (e) {}
-if (!BOTS.some((b) => b.id === selBot)) selBot = BOTS[2].id;
+if (!botOf(selBot)) selBot = BOTS[2].id;
 function chips(list, cur, key) { return list.map((t) => `<button class="chip ${t.k === cur ? 'on' : ''}" data-${key}="${t.k}">${t.label}<small>${t.sub}</small></button>`).join(''); }
 
 function renderBots() {
-  const b = BOTS.find((x) => x.id === selBot);
-  $('bgrid').innerHTML = BOTS.map((x) => `<div class="bcard ${x.id === selBot ? 'on' : ''}" data-id="${x.id}"><div class="bav" style="background:${x.color}">${x.avatar}</div><div class="bname">${esc(x.name)}</div><span class="belo">${x.elo}</span></div>`).join('');
+  const b = botOf(selBot) || BOTS[2];
+  $('bgrid').innerHTML = BOTS.map((x) => `<div class="bcard ${x.id === selBot ? 'on' : ''}" data-id="${x.id}"><div class="bav" style="background:${x.color}">${AV(x)}</div><div class="bname">${esc(x.name)}</div><span class="belo">${x.elo}</span></div>`).join('');
   $('bgrid').querySelectorAll('.bcard').forEach((e) => (e.onclick = () => { selBot = e.dataset.id; Store.set('chessBot', selBot); renderBots(); sfx('pick'); }));
-  $('bsetup').innerHTML = `<div class="bav" style="background:${b.color}">${b.avatar}</div><h2>${esc(b.name)}</h2><div class="elo">Rating ≈ ${b.elo}</div><p class="bio">${esc(b.bio)}</p>` +
+  $('bsetup').innerHTML = `<div class="bav" style="background:${b.color}">${AV(b)}</div><h2>${esc(b.name)}</h2><div class="elo">Rating ≈ ${b.elo}</div><p class="bio">${esc(b.bio)}</p>` +
     `<h4>You play</h4><div class="seg">${[['w', '♔ White'], ['r', `${ic('dices') || '🎲'} Random`], ['b', '♚ Black']].map(([k, t]) => `<button class="chip ${selColor === k ? 'on' : ''}" data-col="${k}">${t}</button>`).join('')}</div>` +
     `<h4>Time control</h4><div class="chips">${chips(TCS, selTc, 'tc')}</div><button class="go" id="goBtn">Play ${esc(b.name.split(' ')[0])}</button>`;
   $('bsetup').querySelectorAll('[data-col]').forEach((e) => (e.onclick = () => { selColor = e.dataset.col; Store.set('chessColor', selColor); renderBots(); }));
   $('bsetup').querySelectorAll('[data-tc]').forEach((e) => (e.onclick = () => { selTc = e.dataset.tc; Store.set('chessTc', selTc); renderBots(); }));
-  $('goBtn').onclick = () => { startGame({ mode:'bot', bot:b, color:selColor, tc:tcOf(selTc) }); sfx('start'); };
+  $('goBtn').onclick = () => guardQuit(() => { startGame({ mode:'bot', bot:b, color:selColor, tc:tcOf(selTc) }); sfx('start'); });
   const lg = liveGame(), inprog = lg.positions && !lg.over && lg.moves.length && cfg.mode === 'bot' && cfg.bot;
-  $('resume').innerHTML = inprog ? `<div class="resume"><span>${cfg.bot.avatar} Game in progress vs <b>${esc(cfg.bot.name)}</b> · move ${Math.floor(lg.moves.length / 2) + 1}</span><button id="resumeBtn">Resume</button></div>` : '';
+  $('resume').innerHTML = inprog ? `<div class="resume"><span>${AV(cfg.bot, 'in')} Game in progress vs <b>${esc(cfg.bot.name)}</b> · move ${Math.floor(lg.moves.length / 2) + 1}</span><button id="resumeBtn">Resume</button></div>` : '';
   if (inprog) $('resumeBtn').onclick = openBoard;
 }
 
@@ -1009,7 +1065,7 @@ function openTwoPlayer() {
   if (MULTI) { location.href = 'two-player.html'; return; }
   let tc = 'none';
   modal({ title:'Two players', html:'<div class="sub">Pass-and-play on this device.</div><label>Time control</label><div class="chips" id="tp">' + chips(TCS, tc, 'tc') + '</div>',
-    buttons:[{ text:'Start game', cls:'primary', fn:() => { startGame({ mode:'two', color:'w', tc:tcOf(tc) }); sfx('start'); } }, { text:'Cancel' }],
+    buttons:[{ text:'Start game', cls:'primary', fn:() => guardQuit(() => { startGame({ mode:'two', color:'w', tc:tcOf(tc) }); sfx('start'); }) }, { text:'Cancel' }],
     init(b) { b.querySelectorAll('[data-tc]').forEach((x) => (x.onclick = () => { tc = x.dataset.tc; b.querySelectorAll('[data-tc]').forEach((y) => y.classList.toggle('on', y === x)); })); } });
 }
 
@@ -1019,7 +1075,7 @@ function liveGame() { if (exOn()) return { positions:explore.stash.positions, mo
 function openBoard() { if (lesson() && CoachUI.leaveLessons) CoachUI.leaveLessons(); showPage('game'); }
 window.openBoard = openBoard;
 // ---------------------------------------------------------------- wiring
-$('newBtn').onclick = () => { newGame(); sfx('start'); if (MULTI && /[?]/.test(location.search)) history.replaceState(null, '', 'game.html'); };
+$('newBtn').onclick = () => guardQuit(() => { newGame(); sfx('start'); if (MULTI && /[?]/.test(location.search)) history.replaceState(null, '', 'game.html'); });
 $('undoBtn').onclick = takeback;
 // Simple mode, phones: Hint and More slots in the bottom bar (shell.js #gBar); CSS shows them only in body.simple.gb-game.
 // They reuse the existing buttons: Hint -> #hintBtn (-> coach #cbHint), More -> the Options sheet (#gbOpt: everything of #acts).
@@ -1061,7 +1117,7 @@ document.addEventListener('visibilitychange', () => {
   else if (hiddenAt) { if (clk && clk.run && !over && !lesson()) clk.t0 += Date.now() - hiddenAt; hiddenAt = 0; lastTick = Date.now(); }
 });
 
-function blankBoard() { positions = [Chess.newGame()]; moves = []; sans = []; evals = [0]; view = 0; selected = -1; legalNow = Chess.legal(positions[0]); over = false; thinking = false; flipped = false; gameId = newId(); initClock(); }
+function blankBoard() { positions = [Chess.newGame()]; moves = []; sans = []; evals = [0]; view = 0; selected = -1; legalNow = Chess.legal(positions[0]); over = false; thinking = false; flipped = false; gameId = newId(); rated = null; gFlags = {}; initClock(); }
 
 // Analysis view (a saved or imported game opened from History / Import): no coach, no live-game buttons, title "Analysis".
 // The coach is not even started (no greeting, no voice); "New game" leaves the view and starts it then.
@@ -1121,13 +1177,19 @@ function bootMulti() {
     } else toast('Review mode: use the arrows, or press Review for engine analysis');
   } else if (q.get('new') === 'bot' || q.get('new') === 'two') {
     const tc = tcFrom((q.get('tc') || 'none').replace(/ /g, '+'));
-    if (q.get('new') === 'bot') {
-      const bot = BOTS.find((b) => b.id === q.get('bot')) || BOTS[2], col = ['w', 'b', 'r'].includes(q.get('color')) ? q.get('color') : 'w';
-      const pf = q.get('fen') ? AnaCore.parseInput(q.get('fen')) : null; // &fen=: start from a position ("Practice vs computer" on the analysis board)
-      if (pf && !pf.ok) toast(pf.error + ' Starting from the usual position.');
-      startGame({ mode:'bot', bot, color:col, tc, fen:pf && pf.ok && pf.kind === 'fen' ? Chess.toFEN(pf.game.start, 1) : undefined });
-    } else startGame({ mode:'two', color:'w', tc });
-    history.replaceState(null, '', 'game.html?mode=' + cfg.mode); handled = true;
+    const go = () => {
+      if (q.get('new') === 'bot') {
+        const bot = botOf(q.get('bot')) || BOTS[2], col = ['w', 'b', 'r'].includes(q.get('color')) ? q.get('color') : 'w';
+        const pf = q.get('fen') ? AnaCore.parseInput(q.get('fen')) : null; // &fen=: start from a position ("Practice vs computer" on the analysis board)
+        if (pf && !pf.ok) toast(pf.error + ' Starting from the usual position.');
+        startGame({ mode:'bot', bot, color:col, tc, fen:pf && pf.ok && pf.kind === 'fen' ? Chess.toFEN(pf.game.start, 1) : undefined });
+      } else startGame({ mode:'two', color:'w', tc });
+      history.replaceState(null, '', 'game.html?mode=' + cfg.mode);
+    };
+    // a rated bot game still in progress: resume it and ask (leaving it counts as a loss); Cancel / Escape just keeps playing it
+    if (restoreGame() && quitCounts()) { history.replaceState(null, '', 'game.html?mode=bot'); maybeBot(); setTimeout(() => guardQuit(() => { go(); syncNav(); render(); }), 0); }
+    else go();
+    handled = true;
   }
   if (!handled) {
     if (restoreGame()) maybeBot();

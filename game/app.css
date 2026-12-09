@@ -630,3 +630,12 @@ body.simple:not(.reviewing):not(.rv-mode) #eval, body.simple:not(.reviewing):not
   html:root body.simple.gb-game #gbMain span::after{ content:'Undo'; font-size:var(--fs-md, 16px); }
   html:root body.simple.gb-game #abSimple{ display:inline-flex; align-items:center; flex:none; height:24px; padding:0 8px; border-radius:999px; background:var(--surface-2); color:var(--fg-2, var(--fg)); font-size:var(--fs-xs, 12px); font-weight:700; }
 }
+
+/* ---- player rating (rating.js): game-over change line, Home / Play badges ---- */
+.rtdelta{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:6px; margin-top:12px; padding:10px 12px; border-radius:var(--r-md); background:var(--surface-2); }
+.rtdelta span{ color:var(--dim); } .rtdelta b{ font-size:22px; } .rtdelta em{ font-style:normal; font-weight:800; color:var(--dim); }
+.rtdelta.up em{ color:var(--ok); } .rtdelta.down em{ color:var(--danger); }
+.rtdelta small{ flex-basis:100%; text-align:center; color:var(--dim); font-size:12px; }
+.rtbadge{ display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:800; background:var(--accent); color:var(--on-accent); vertical-align:middle; }
+.rtme{ display:flex; align-items:center; gap:10px; padding:10px 12px; margin:0 0 12px; border-radius:var(--r-md); background:var(--surface-1); }
+.rtme b{ font-size:20px; } .rtme small{ color:var(--dim); }
