@@ -30,7 +30,9 @@
   // Lucide line icons (icons.js) used by the sidebar, tab bar and "More" sheet; class "ni" keeps the nav sizing/colours
   const NI = { home: 'house', play: 'bot', learn: 'book-open', two: 'users', game: 'grid-3x3', coach: 'graduation-cap', clock: 'timer', history: 'history', settings: 'settings', about: 'info',
     soundOn: 'volume-2', soundOff: 'volume-x', analyze: 'search', import: 'download', flip: 'refresh-cw', more: 'menu', puzzles: 'puzzle' };
-  const IC = (n, c) => (root.Icon ? root.Icon(n, c) : '');
+  // ICON_FALLBACK: newer icons -> an older one, for when a stale cached icons.js (from before the icon was added) is served with a new shell.js
+  const ICON_FALLBACK = { 'chess-knight': 'swords' };
+  const IC = (n, c) => (root.Icon ? root.Icon(root.Icon.has && !root.Icon.has(n) && ICON_FALLBACK[n] ? ICON_FALLBACK[n] : n, c) : '');
   const ico = (k) => IC(NI[k] || k, 'ni');
 
   // Navigation: 5 sections. Phones get a 5-tab bottom bar; desktop a sidebar whose current section expands to its pages.
@@ -38,8 +40,8 @@
   // [key, label, Lucide icon, href, legacy element id (kept: coach-ui.js / tests look these ids up)]
   const SECTIONS = [
     { k: 'home', label: 'Home', icon: 'house', pages: [['home', 'Home', 'house', 'index.html', 'navHome']] },
-    { k: 'playS', label: 'Play', icon: 'swords', pages: [['play', 'Bots', 'bot', 'play.html', 'navBot'], ['two', 'Friend', 'users', 'two-player.html', 'navTwo'], ['clock', 'Clock', 'timer', 'clock.html', 'navClock']], also: ['game'] },
-    { k: 'train', label: 'Train', icon: 'target', pages: [['train', 'Overview', 'layout-grid', 'train.html', 'navTrain'], ['puzzles', 'Puzzles', 'puzzle', 'puzzles.html', 'navPuzzles'], ['learn', 'Lessons', 'book-open', 'learn.html', 'navLearn'], ['mistakes', 'My Mistakes', 'crosshair', 'mistakes.html', 'navMistakes']] },
+    { k: 'playS', label: 'Play', icon: 'chess-knight', pages: [['play', 'Bots', 'bot', 'play.html', 'navBot'], ['two', 'Friend', 'users', 'two-player.html', 'navTwo'], ['clock', 'Clock', 'timer', 'clock.html', 'navClock']], also: ['game'] },
+    { k: 'train', label: 'Train', icon: 'target', pages: [['train', 'Overview', 'layout-grid', 'train.html', 'navTrain'], ['puzzles', 'Puzzles', 'puzzle', 'puzzles.html', 'navPuzzles'], ['learn', 'Lessons', 'book-open', 'learn.html', 'navLearn'], ['mistakes', 'My Mistakes', 'crosshair', 'mistakes.html', 'navMistakes'], ['openings', 'Openings', 'book-marked', 'openings.html', 'navOpenings'], ['endgames', 'Endgames', 'crown', 'endgames.html', 'navEndgames']] },
     { k: 'games', label: 'My Games', icon: 'history', pages: [['history', 'Games', 'list', 'history.html', 'navHistory'], ['import', 'Import', 'download', 'import.html', 'navImport'], ['insights', 'Insights', 'chart-line', 'insights.html', 'navInsights'], ['analyze', 'Analysis board', 'microscope', 'analyze.html', 'navAnalyze']] },
     { k: 'more', label: 'Settings', icon: 'settings', pages: [['settings', 'Settings', 'settings', 'settings.html', 'navSettings'], ['coach', 'Coach', 'graduation-cap', 'coach.html', 'navCoach'], ['about', 'About', 'info', 'about.html', 'navAbout']] },
   ];

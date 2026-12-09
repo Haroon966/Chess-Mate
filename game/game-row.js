@@ -40,12 +40,12 @@
   function fromHistory(r, ctx) {
     r = r || {}; ctx = ctx || {};
     const imp = r.mode === 'import', bots = ctx.bots || [];
-    const bot = !imp && r.bot ? bots.find((b) => b.id === r.bot) || null : null;
+    const bot = !imp && r.bot ? bots.find((b) => b.id === r.bot) || (typeof root.botById === 'function' ? root.botById(r.bot) : null) || null : null; // botById: personas.js (both rosters)
     const you = r.color === 'w' || r.color === 'b' ? r.color : null;
     const two = !imp && !r.bot;
     const m = { id: r.id, you: two ? null : you, date: r.date, moves: Math.ceil((r.moves || 0) / 2), reason: r.reason || null, opening: r.opening || null,
       src: imp ? (SRC[r.src] ? r.src : 'pgn') : two ? 'two' : 'bot', url: imp ? safeUrl(r.url) : null, white: r.white || 'White', black: r.black || 'Black',
-      timeClass: r.timeClass || null, bot: bot ? { avatar: bot.avatar, color: bot.color } : null };
+      timeClass: r.timeClass || null, bot: bot ? { avatar: bot.avatar, color: bot.color, img: bot.img || null } : null };
     if (imp) { m.opp = r.opp || (you === 'w' ? r.black : you === 'b' ? r.white : null); m.oppElo = r.oppElo != null ? r.oppElo : you === 'w' ? r.bElo : you === 'b' ? r.wElo : null; }
     else if (bot) { m.opp = bot.name; m.oppElo = bot.elo; }
     else if (r.bot) m.opp = 'Bot';
@@ -95,7 +95,7 @@
   }
   function avatar(m) {
     const col = m.you ? `<i class="gr-col ${m.you}" aria-hidden="true"></i>` : '';
-    if (m.bot) { const c = safeColor(m.bot.color); return `<span class="gr-av"${c ? ` style="background:${c}"` : ''} aria-hidden="true">${esc(m.bot.avatar)}${col}</span>`; }
+    if (m.bot) { const c = safeColor(m.bot.color); return `<span class="gr-av"${c ? ` style="background:${c}"` : ''} aria-hidden="true">${m.bot.img && /^icons\/av\/[\w-]+\.webp$/.test(m.bot.img) ? `<img class="avimg" src="${m.bot.img}" alt="" draggable="false" decoding="async">` : esc(m.bot.avatar)}${col}</span>`; }
     if (m.src === 'two') return `<span class="gr-av" aria-hidden="true">${ic('users')}</span>`;
     if (m.you) return `<span class="gr-av gr-pawn" aria-hidden="true"><img src="pieces/${m.you === 'w' ? 'white' : 'black'}_pawn.png" alt="" width="28" height="28"></span>`;
     return `<span class="gr-av" aria-hidden="true">${TC_ICON[m.timeClass] ? ic(TC_ICON[m.timeClass]) : '♟'}</span>`;

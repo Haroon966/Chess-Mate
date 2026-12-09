@@ -74,6 +74,8 @@
 
   // ---------- helpers ----------
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // coach portrait (icons/av/coach-<id>.webp, AI-drawn); falls back to the emoji if the image is missing
+  const coachAv = (c) => /^[a-z]+$/.test(c.id) ? `<img class="avimg" src="icons/av/coach-${c.id}.webp" alt="" draggable="false" decoding="async" data-e="${esc(c.emoji)}" onerror="this.outerHTML=this.dataset.e">` : c.emoji;
   // wrap Latin runs inside Urdu text in <bdi dir="ltr"> so chess terms keep their order inside RTL text
   function bidi(text, lang) {
     text = text == null ? '' : String(text);
@@ -288,7 +290,7 @@
       const sp = audio.speaking ? ' speaking' : '', hist = ST.hist.slice().reverse().map((h) => { const u = CL() === 'ur' && h.ur; return `<div class="${u ? 'ur' : ''}" ${u ? 'dir="rtl" lang="ur"' : ''}>${H(u ? h.ur : h.en)}</div>`; }).join('');
       box.className = 'lm' + (audio.speaking ? ' speaking' : '');
       box.innerHTML =
-        `<div class="lm-coach"><div class="cb-av big${sp}" style="background:${c.color}" title="${esc(c.name[CL()] || c.name.en)}">${c.emoji}</div>` +
+        `<div class="lm-coach"><div class="cb-av big${sp}" style="background:${c.color}" title="${esc(c.name[CL()] || c.name.en)}">${coachAv(c)}</div>` +
         `<div class="lm-bub"><div class="cb-cap${rtl ? ' ur' : ''}${ev && ev.severity ? ' sev-' + ev.severity : ''}" id="cbCap" aria-live="polite" ${rtl ? 'dir="rtl" lang="ur"' : ''}>${capHtml}</div></div></div>` +
         (offers.length ? `<div class="cb-offers${lc()}">${offers.map((k) => `<button class="cbb off-${k}" data-offer="${k}">${H(t('o_' + k) === 'o_' + k ? k : t('o_' + k))}</button>`).join('')}</div>` : '') +
         `<div class="cb-tools icons">${tb('cbHint', LI('lightbulb'), t('hint'))}${tb('cbReplay', LI('repeat'), t('replay'))}${tb('cbMute', LI(S.muted ? 'volume-x' : 'volume-2'), S.muted ? t('unmute_b') : t('mute_b'))}${tb('cbHist', LI('history'), t('hist'))}` +
@@ -297,7 +299,7 @@
       bindBubble(box); return;
     }
     box.innerHTML =
-      `<div class="cb-head"><div class="cb-av${audio.speaking ? ' speaking' : ''}" style="background:${c.color}">${c.emoji}</div>` +
+      `<div class="cb-head"><div class="cb-av${audio.speaking ? ' speaking' : ''}" style="background:${c.color}">${coachAv(c)}</div>` +
       `<div class="cb-ttl"><span class="cb-name${lc()}">${H(c.name[CL()] || c.name.en)}</span><span class="cb-sub${lc()}">${H(lvl ? lvl.name[CL()] || lvl.name.en : '')}</span></div>` +
       `<div class="cb-bars"><i></i><i></i><i></i><i></i></div>` +
       `<button class="cbb" id="cbSet" type="button" title="Coach settings" aria-label="Coach settings" style="flex:none">${LI('settings')}</button></div><button class="cb-x" type="button" aria-label="Close coach panel">${LI('x')}</button>` +
@@ -341,6 +343,7 @@
       if (p && legalNow.some((m) => m === p.move)) play(p.move);
     } else if (k === 'better_move' || k === 'show_move') {
       const b = bestFor(ev); if (!b || !b.move) return;
+      if (typeof window.noteAssist === 'function') window.noteAssist('hint'); // asked to see the best move: the bot game is unrated (rating.js)
       const arrows = [{ from: b.move.from, to: b.move.to, kind: 'best' }];
       if (pending) arrows.push({ from: pending.move.from, to: pending.move.to, kind: 'pending' });
       setT({ squares: [b.move.from], arrows });
@@ -360,6 +363,7 @@
     sync();
     const tier = Math.min(3, ++G.hintTier);
     const ev = safe(() => Coach.hint(cur(), tier, ctx())); if (!ev) return;
+    if (typeof window.noteAssist === 'function') window.noteAssist('hint'); // a hint the player asked for: the bot game is unrated (rating.js)
     if (!ev.highlight && ev.move) {
       ev.highlight = { squares: tier >= 2 ? [ev.move.from] : [], arrows: tier === 3 ? [{ from: ev.move.from, to: ev.move.to, kind: 'best' }] : [] };
     }
@@ -479,7 +483,7 @@
       `<div class="cm-top"><h2 id="cmTitle" class="${ur ? 'ur' : ''}" style="${ur ? 'line-height:2' : ''}">${LI('graduation-cap')} ${H(t('title'))}</h2>` +
       `</div>` +
       `<div class="cm-coaches${S.off ? ' dim' : ''}">${cfg.coaches.map((c) =>
-        `<div class="cc${S.coach === c.id ? ' sel' : ''}" data-id="${c.id}" role="button" tabindex="0" aria-pressed="${S.coach === c.id}" style="--cc:${c.color}"><div class="cc-av">${c.emoji}</div>` +
+        `<div class="cc${S.coach === c.id ? ' sel' : ''}" data-id="${c.id}" role="button" tabindex="0" aria-pressed="${S.coach === c.id}" style="--cc:${c.color}"><div class="cc-av">${coachAv(c)}</div>` +
         `<div class="cc-name${lc()}">${H(c.name[CL()] || c.name.en)}</div><div class="cc-bio${lc()}">${H(c.bio[CL()] || c.bio.en)}</div>` +
         `<button class="cc-hear${lc()}" data-id="${c.id}">${HI('hear')}<span class="tip">${H(t('noVoice'))}</span></button></div>`).join('')}</div>` +
       `<div class="cm-sec">${H(t('secLang'))}</div><div class="cm-opts"><label>${H(t('voiceLang'))} <span class="cm-lang" dir="ltr"><button data-v="en" aria-pressed="${S.voice === 'en'}" class="${S.voice === 'en' ? 'on' : ''}">English</button><button data-v="ur" lang="ur" aria-pressed="${S.voice === 'ur'}" class="ur ${S.voice === 'ur' ? 'on' : ''}">اردو</button></span></label>` +

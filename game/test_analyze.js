@@ -110,7 +110,7 @@ ok(A.anaKey(true) !== A.anaKey(false), 'keys differ');
   vm.createContext(ctx);
   vm.runInContext(`
     let positions, moves = [], sans = [], evals = [0], view = 0, flipped = false, noSave = false, retry = null, reviewRec = null, review = null, premove = null, selected, legalNow, over, thinking, result = null, clk = null;
-    let cfg = {}, gameId = 'g1', startFen = 'x', hiddenAt = 0;
+    let cfg = {}, gameId = 'g1', startFen = 'x', hiddenAt = 0, gFlags = {}, rated = null; // gFlags, rated: rating.js state in app.js
     const lesson = () => false, reviewPack = () => undefined, remain = () => 0, initClock = () => {}, last = () => positions[positions.length - 1], newId = () => 'nid';
     const levelOf = () => 1, san = () => 'x', restoreReview = () => {}; let clkSnap = [];
     ${grab('saveGame')}\n${grab('restoreGame')}
@@ -127,6 +127,7 @@ ok(A.anaKey(true) !== A.anaKey(false), 'keys differ');
   ok(JSON.parse(mem.chessAnaV1).id === 'ana1', 'analysis saved under chessAnaV1');
   ok(api.restoreGame(true) === true && api.cfg.ana === true, 'analysis resumes its own save');
   ok(api.restoreGame(false) === true && api.cfg.ana === false && api.cfg.mode === 'two', 'normal resume gets the real game back');
+  ok(vm.runInContext("gFlags = { tb:true }; api.set({ cfg:{ mode:'two', bot:null, color:'w', tc:null, human:null, ana:false }, id:'real', fen:'" + F + "' }); saveGame(); gFlags = {}; restoreGame(false) && gFlags.tb === true", ctx), 'takeback flag (rating.js) survives save + resume');
   // a stray analysis save under the real key (older build) is never resumed as a real game
   mem.chessGameV1 = JSON.stringify(Object.assign(JSON.parse(before), { ana: true }));
   ok(api.restoreGame(false) === false, 'ana-flagged save under the game key is ignored');

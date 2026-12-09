@@ -320,6 +320,7 @@ function runReview(lvl) {
     if (!Array.isArray(r)) { closeModal(); return toast('Analysis was cancelled or failed'); }
     const R = { sig, states, mv, you, res: r, engine: rvEngOf(r), lvl, deep: false, id: Date.now().toString(36), t: Date.now() };
     rvBuild(R); review = R; revShow = true; revSel = 0; rvLastView = -1;
+    if (typeof noteAssist === 'function') noteAssist('eng'); // engine analysis of a bot game still being played: unrated (rating.js)
     saveGame(); rvRecord(R); rvSaveAna(R);
     if (page === 'game') render();
     showSummary();

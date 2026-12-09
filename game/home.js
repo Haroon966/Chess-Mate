@@ -3,6 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const P = (c) => `<img src="pieces/${c}.png" alt="">`;
   const I = (n) => (window.Icon ? window.Icon(n) : ''); // Lucide icon markup (icons.js)
+  const AV = (b, c) => (window.avatarHtml ? window.avatarHtml(b, c) : (b && b.avatar) || ''); // bot portrait <img> (bots.js) or the emoji
   // Endless showcase: legal moves where only pawns may be captured, so every officer (Q, R, B, N, K) of both
   // sides always stays on the board and the game never ends.
   // Pieces that have waited longest are favoured, so every piece keeps taking turns.
@@ -72,7 +73,7 @@
 </section>
 <section class="hs"><div class="htxt left"><h2>Improve Your Game with Lessons</h2><p>Short, guided lessons from a coach who talks you through every move — in English or Urdu.</p><button class="hbtn" data-go="learn">${I('graduation-cap')} Start a Lesson</button></div>
   <div class="hvis"><div class="tiles">${tiles}</div></div></section>
-<section class="hs rev"><div class="hvis"><div class="bots9">${top.map((b, i) => `<div class="b9${i === 4 ? ' sel' : ''}" style="background:${b.color}">${b.avatar}</div>`).join('')}</div></div>
+<section class="hs rev"><div class="hvis"><div class="bots9">${top.map((b, i) => `<div class="b9${i === 4 ? ' sel' : ''}" style="background:${b.color}">${AV(b)}</div>`).join('')}</div></div>
   <div class="htxt"><h2>Play Chess Bots</h2><p>Ten personalities, from Sleepy Shujan (${lo}) to Grandmaster Haroon (${hi}). Pick your colour and time control.</p><button class="hbtn" data-go="bots">${I('bot')} Challenge a Bot</button></div></section>
 <section class="hs"><div class="htxt left"><h2>Two Players, One Device</h2><p>Pass-and-play with an optional clock. Legal-move hints, drag &amp; drop, premoves and sound.</p><button class="hbtn" data-go="two">${I('users')} Pass &amp; Play</button></div>
   <div class="hvis"><div class="clocks"><div class="ck"><span>♚ Black</span><b>5:00</b></div><div class="ck on"><span>♔ White</span><b>4:52</b></div></div></div></section>

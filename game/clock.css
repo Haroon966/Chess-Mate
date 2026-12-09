@@ -135,6 +135,9 @@ body.ck-running #viewhost, body.ck-running #tabbar, body.ck-running #sidenav, bo
 .bkav.lg{ width:64px; height:64px; font-size:34px; }
 .bkrow .cklab small{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .bkelo{ flex:none; padding:2px 10px; border-radius:99px; background:var(--surface-3); color:var(--dim); font-size:13px; font-weight:800; font-variant-numeric:tabular-nums; }
+/* personality bots (personas.js) in the bot list: style tag + section intro */
+.bktag{ display:inline-block; margin-left:6px; padding:0 7px; border:1px solid var(--line); border-radius:999px; font-size:11px; font-weight:800; color:var(--dim); vertical-align:middle; white-space:nowrap; }
+.bkpersi{ margin:0 0 8px; color:var(--dim); font-size:13px; line-height:1.4; }
 .bkcard{ display:grid; grid-template-columns:auto 1fr; align-items:center; gap:4px 14px; margin:18px 0 0; padding:14px 16px; border-radius:var(--r-lg); background:var(--surface-1); }
 .bkcard b{ display:block; font-size:18px; } .bkcard .bkr{ color:var(--dim); font-size:14px; font-weight:700; }
 .bkcard p{ grid-column:1 / -1; margin:6px 0 0; color:var(--dim); font-size:14px; line-height:1.4; }

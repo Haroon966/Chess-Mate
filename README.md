@@ -11,6 +11,10 @@ The game lives in `game/`. `tts/` holds the offline tooling that generated the c
 ## Features
 - Play against bots of different strengths, or pass-and-play with two players.
 - Own chess engine and bot (runs in a Web Worker), game review / analysis.
+- Your own rating from bot games (Elo, provisional for the first 10 games), shown after every game, on Home, Play (with a suggested next bot) and as a chart in Insights; reset it in Settings. Only fair games count: games with a takeback, hint or engine analysis, custom start positions and aborted games (no move of yours) are unrated, and leaving a bot game in progress for a new one counts as a loss.
+- Six personality bots (Attacker, Defender, Gambiteer, Simplifier, Pawn pusher, Trapper) in their own section of Play; each style changes how the engine plays (`personas.js`, style terms in `bot.js`).
+- Opening practice (`openings.html`): 12 openings with explained lines, learn and practice modes, spaced-repetition reviews and your own saved lines.
+- Endgame practice (`endgames.html`): 12 drills from basic mates to Lucena/Philidor against the engine, with stars and hints.
 - Lessons and an AI coach with four voices (Ali, Zeeshan, Shoaib, Sameer) in English and Urdu, with captions.
 - Resume your last game, history, settings, backup/restore.
 - Installable on Android and iOS; works offline after the first visit; optional offline voice download.
@@ -32,8 +36,10 @@ The app is designed for phones first (tested at 360×640, 390×844, 430×932 and
 | `coach.html` | Pick coach and voice |
 | `settings.html` | Settings, data backup/restore, offline voices |
 | `history.html` | Past games |
+| `openings.html` | Opening practice |
+| `endgames.html` | Endgame practice |
 | `analyze.html` | Analyze page |
-| `import.html` | Import & analyse chess.com games (or a pasted PGN) |
+| `import.html` | Analyse my games: import chess.com or Lichess games (or a pasted PGN) |
 | `about.html` | About / credits |
 | `offline.html`, `404.html` | Offline fallback and GitHub Pages 404 |
 

@@ -39,6 +39,63 @@
     return s.turn === 'w' ? sc : -sc;
   }
 
+  // ---- playing styles (personality bots, personas.js) ----
+  // Only used when profile.style is set; without it the search calls plain evaluate() and nothing here runs.
+  // st = weights, all optional (0/absent = off). Every term is from the bot's own side (`me`), so it is a fixed function
+  // of the position and safe inside negamax:
+  //   mat      material scale (1 = normal; <1 = happy to sacrifice)     pawnOpen  pawn value scale while most pieces are on (gambits)
+  //   kingAtk  own pieces close to the enemy king (per piece, Q x2)     storm     own pawns advancing on the enemy king's files
+  //   shield   own pawns in front of own king / enemy pieces near it    guard     own minor/rook pieces kept near own king
+  //   closed   locked pawn pairs (closed positions)                     trade     fewer pieces on the board (when not behind); <0 avoids trades
+  //   endKing  centralised own king in the endgame                      push      every own pawn step forward    passed  own passed pawns
+  //   develop  own minors off the back rank + castled king in the opening
+  //   root-only (choose): aggr  bonus for checks / captures among near-equal moves; trap  prefer moves whose replies often lose
+  function styleTerm(b, me, st) {
+    let mk = -1, ok = -1, matMe = 0, matOp = 0, pMe = 0, pOp = 0;
+    for (let i = 0; i < 64; i++) {
+      const p = b[i]; if (!p) continue;
+      const mine = p[0] === me, t = p[1];
+      if (t === 'K') { if (mine) mk = i; else ok = i; } else if (t === 'P') { if (mine) pMe++; else pOp++; } else if (mine) matMe += VAL[t]; else matOp += VAL[t];
+    }
+    if (mk < 0 || ok < 0) return 0;
+    const np = matMe + matOp, end = np <= 2600, open = np >= 5000, w = me === 'w', fwd = w ? -1 : 1;
+    const mkr = mk >> 3, mkc = mk & 7, okr = ok >> 3, okc = ok & 7;
+    let T = 0;
+    if (st.mat != null && st.mat !== 1) T += (st.mat - 1) * (matMe - matOp + (pMe - pOp) * 100);
+    if (st.pawnOpen != null && open) T += (st.pawnOpen - 1) * (pMe - pOp) * 100;
+    if (st.trade && (st.trade < 0 || matMe + pMe * 100 >= matOp + pOp * 100 - 50)) T += st.trade * (6400 - np) / 100;
+    if (st.endKing && end) T += st.endKing * (3.5 - Math.max(Math.abs(mkr - 3.5), Math.abs(mkc - 3.5))) * 4;
+    if (st.develop && open && mkr === (w ? 7 : 0) && (mkc >= 6 || mkc <= 2)) T += st.develop * 2;
+    for (let i = 0; i < 64; i++) {
+      const p = b[i]; if (!p) continue;
+      const t = p[1], r = i >> 3, c = i & 7;
+      if (p[0] !== me) {
+        if (st.shield && t !== 'P' && t !== 'K' && !end && Math.max(Math.abs(r - mkr), Math.abs(c - mkc)) <= 2) T -= st.shield * (t === 'Q' ? 2 : 1);
+        continue;
+      }
+      if (t === 'P') {
+        const adv = w ? 6 - r : r - 1;
+        if (st.push) T += st.push * adv;
+        if (st.storm && !end && Math.abs(c - okc) <= 1) T += st.storm * adv;
+        if (st.shield && !end && Math.abs(c - mkc) <= 1 && (r === mkr + fwd || r === mkr + 2 * fwd)) T += st.shield;
+        if (st.closed && r + fwd >= 0 && r + fwd < 8 && b[(r + fwd) * 8 + c] === (w ? 'bP' : 'wP')) T += st.closed;
+        if (st.passed) {
+          let passed = true;
+          for (let rr = r + fwd; rr >= 0 && rr < 8 && passed; rr += fwd)
+            for (let cc = Math.max(0, c - 1); cc <= Math.min(7, c + 1); cc++) if (b[rr * 8 + cc] === (w ? 'bP' : 'wP')) { passed = false; break; }
+          if (passed) T += st.passed * (adv + 1);
+        }
+      } else if (t !== 'K') {
+        if (st.kingAtk && !end) { const d = Math.max(Math.abs(r - okr), Math.abs(c - okc)); if (d <= 4) T += st.kingAtk * (5 - d) * (t === 'Q' ? 2 : 1); }
+        if (st.guard && t !== 'Q' && Math.max(Math.abs(r - mkr), Math.abs(c - mkc)) <= 2) T += st.guard;
+        if (st.develop && open && (t === 'N' || t === 'B') && r !== (w ? 7 : 0)) T += st.develop;
+      }
+    }
+    return Math.round(T);
+  }
+  // evaluate() plus the style terms, side-to-move view (what the search uses for a styled bot)
+  function evalStyled(s, style, me) { const t = styleTerm(s.board, me, style); return evaluate(s) + (s.turn === me ? t : -t); }
+
   // ---- Zobrist ----
   let seed = 0x9e3779b9;
   const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed >>> 0; };
@@ -66,6 +123,8 @@
       this.tt = new Map(); this.nodes = 0; this.deadline = opts.deadline || Infinity; this.quiesce = opts.quiesce !== false;
       this.killers = Array.from({ length: 64 }, () => [null, null]); this.hist = new Int32Array(64 * 64);
       this.path = []; this.seen = new Map(); // hashes of the game so far (repetition)
+      const st = opts.style, me = opts.me; // personality style: static eval gains style terms; no style = plain evaluate()
+      this.ev = st ? (s) => evalStyled(s, st, me) : evaluate;
       (opts.history || []).forEach((k) => this.seen.set(k, (this.seen.get(k) || 0) + 1));
     }
     tick() { if ((++this.nodes & 2047) === 0 && Date.now() > this.deadline) throw new Timeout(); }
@@ -87,7 +146,7 @@
       const chk = attacked(s.board, kingSq(s.board, s.turn), opp(s.turn));
       let best;
       if (chk) { best = -INF; } else {
-        best = evaluate(s);
+        best = this.ev(s);
         if (best >= beta || qd <= 0) return best;
         if (best > alpha) alpha = best;
       }
@@ -116,7 +175,7 @@
       }
       const me = s.turn, chk = attacked(s.board, kingSq(s.board, me), opp(me));
       if (chk) depth++;
-      if (depth <= 0) return this.quiesce ? this.qs(s, alpha, beta, ply, 4) : evaluate(s);
+      if (depth <= 0) return this.quiesce ? this.qs(s, alpha, beta, ply, 4) : this.ev(s);
       const e = this.tt.get(key); let ttMove = null;
       if (e && e.h2 === h2) {
         ttMove = e.move;
@@ -212,7 +271,7 @@
     }
     if (Chess.insufficient(s.board) || (s.half || 0) >= 100) return { move: null, score: 0, depth: 0, mate: null, pv: [], alts: [] };
     const nPV = Math.max(1, Math.min(o.multipv || 1, moves.length)), pvLen = o.pvLen || 6;
-    const S = new Searcher({ deadline: Date.now() + (o.time || 1000), history: o.history, quiesce: o.quiesce });
+    const S = new Searcher({ deadline: Date.now() + (o.time || 1000), history: o.history, quiesce: o.quiesce, style: o.style, me: s.turn });
     const mk = (r) => ({ move: r.move, score: r.score, mate: mateOf(r.score), pv: S.pvFrom(s, r.move, pvLen) });
     let lines = [{ move: moves[0], score: 0, mate: null, pv: [moves[0]] }], depth = 0;
     const maxD = o.depth || 6;
@@ -233,12 +292,64 @@
     return { move: lines[0].move, score: lines[0].score, depth, mate: lines[0].mate, pv: lines[0].pv, alts: lines };
   }
 
+  // ---- opening book (gambiteer personas): profile.book = { w: ['e2e4 e7e5 f2f4', ...], b: [...] } (UCI lines from the start) ----
+  // A line matches when the current position (by hash, so move orders and transpositions both count) appears in it with the
+  // book side to move; the next move of the line is played. Several matching lines: a random one.
+  const sqOf = (n) => (8 - +n[1]) * 8 + (n.charCodeAt(0) - 97);
+  function bookMove(s, book) {
+    const lines = book && book[s.turn]; if (!lines || !lines.length) return null;
+    const [t1, t2] = hash(s), hits = [];
+    for (const line of lines) {
+      const mv = String(line).trim().split(/\s+/); let cur = Chess.newGame();
+      for (let k = 0; k < mv.length; k++) {
+        const u = mv[k], m = legal(cur).find((x) => x.from === sqOf(u.slice(0, 2)) && x.to === sqOf(u.slice(2, 4)) && (x.promo || '') === (u[4] ? u[4].toUpperCase() : ''));
+        if (!m) break;
+        const [h1, h2] = hash(cur);
+        if (h1 === t1 && h2 === t2 && cur.turn === s.turn) { hits.push(m); break; }
+        cur = apply(cur, m);
+      }
+    }
+    if (!hits.length) return null;
+    const pick = hits[Math.floor(Math.random() * hits.length)];
+    return legal(s).find((x) => same(x, pick)) || null;
+  }
+  // root-move bonuses for a styled bot: aggr (checks/captures) and trap (share of the opponent's replies that lose >= 150 cp
+  // against a 1-ply + quiescence answer). Only the few moves within `margin` of the best are looked at, so it stays cheap.
+  function styleRoot(S, s, rs, st) {
+    if (!rs.length) return rs;
+    const best = rs[0].score, margin = st.margin || 40;
+    const out = rs.map((r) => ({ move: r.move, score: r.score }));
+    for (const r of out) {
+      if (r.score < best - margin || Math.abs(r.score) > MATE - 1000) continue;
+      if (st.aggr) {
+        const ns = apply(s, r.move);
+        if (Chess.inCheck(ns)) r.score += st.aggr; else if (s.board[r.move.to] || r.move.flag === 'ep') r.score += st.aggr / 2;
+      }
+    }
+    if (st.trap) {
+      const w = best < -50 ? st.trap * 2 : st.trap; // more willing to set traps when behind
+      const cand = out.filter((r) => r.score >= best - margin && Math.abs(r.score) < MATE - 1000).slice(0, 3);
+      try {
+        for (const r of cand) {
+          const ns = apply(s, r.move), reps = legal(ns); if (!reps.length) continue;
+          let lose = 0;
+          for (const q of reps) { const v = S.search(apply(ns, q), 1, -INF, INF, 2, false); if (v >= r.score + 150) lose++; }
+          r.score += Math.round(w * lose / reps.length);
+        }
+      } catch (e) { if (!(e instanceof Timeout)) throw e; }
+    }
+    return out;
+  }
+
   // choose(state, profile, {history:[hash...], ply, time})
+  // profile: depth, time, quiesce, sigma, blunder; personas add style (weights, see styleTerm) and book. Without style/book the
+  // behaviour is exactly the classic one.
   function choose(s, profile, o) {
     o = o || {};
     const moves = legal(s); if (!moves.length) return null;
     if (moves.length === 1) return moves[0];
     const p = profile || {};
+    if (p.book) { const bm = bookMove(s, p.book); if (bm) return bm; }
     if (p.blunder && Math.random() < p.blunder) {
       // a "random" blunder, but never throw away mate in one
       const nb = moves.filter((m) => { const ns = apply(s, m); return !(Chess.inCheck(ns) && !legal(ns).length); });
@@ -250,17 +361,18 @@
     const sigma = (o.ply != null && o.ply < 8 && !p.sigma && (p.time || p.depth >= 4)) ? 18 : (p.sigma || 0); // variety in the opening
     if (sigma > 0 || !p.time) {
       // fixed depth, noisy selection among root moves
-      const S = new Searcher({ deadline: Date.now() + (budget < 1e9 ? budget : 1e9), history: o.history, quiesce: p.quiesce });
+      const S = new Searcher({ deadline: Date.now() + (budget < 1e9 ? budget : 1e9), history: o.history, quiesce: p.quiesce, style: p.style, me: s.turn });
       let rs;
       try { rs = S.rootScores(s, Math.max(1, Math.min(p.depth || 2, (o.ply != null && o.ply < 8 && !p.sigma) ? 3 : 9)), sigma > 0); }
-      catch (e) { if (e instanceof Timeout) return evaluateBest(s, { time: 200, depth: 3, history: o.history }).move; throw e; }
+      catch (e) { if (e instanceof Timeout) return evaluateBest(s, { time: 200, depth: 3, history: o.history, style: p.style }).move; throw e; }
+      if (p.style) rs = styleRoot(S, s, rs, p.style);
       let pick = rs[0], pv = -INF;
       for (const r of rs) { const v = r.score + gauss() * sigma; if (v > pv) { pv = v; pick = r; } }
       return pick.move;
     }
-    return evaluateBest(s, { time: budget, depth: p.depth || 6, history: o.history, quiesce: p.quiesce }).move;
+    return evaluateBest(s, { time: budget, depth: p.depth || 6, history: o.history, quiesce: p.quiesce, style: p.style }).move;
   }
 
-  const api = { choose, evaluate: evaluateBest, evalStatic: evaluate, hash, MATE };
+  const api = { choose, evaluate: evaluateBest, evalStatic: evaluate, evalStyled, styleTerm, bookMove, hash, MATE };
   if (typeof module !== 'undefined') module.exports = api; else root.Bot = api;
 })(this);

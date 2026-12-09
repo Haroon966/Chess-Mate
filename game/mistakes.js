@@ -45,7 +45,7 @@
   function oppOf(rec) {
     if (!rec) return '';
     if (rec.opp) return rec.opp;
-    if (rec.bot) { const b = Array.isArray(window.BOTS) ? BOTS.find((x) => x.id === rec.bot) : null; return b ? b.name : 'a bot'; }
+    if (rec.bot) { const b = typeof window.botById === 'function' ? window.botById(rec.bot) : Array.isArray(window.BOTS) ? BOTS.find((x) => x.id === rec.bot) : null; return b ? b.name : 'a bot'; }
     return rec.mode === 'two' ? 'two-player game' : '';
   }
 
@@ -230,7 +230,7 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
       if (extra.bad === sq) cls.push('bad');
       if (extra.good === sq) cls.push('good');
       if (hintSq.includes(sq)) cls.push('hint');
-      const rank = (v & 7) === 0 ? `<i class="mk-co r">${8 - drow(sq)}</i>` : '';
+      const rank = (v & 7) === 0 ? `<i class="mk-co r">${8 - (sq >> 3)}</i>` : '';
       const file = (v >> 3) === 7 ? `<i class="mk-co f">${'abcdefgh'[sq & 7]}</i>` : '';
       h += `<div class="${cls.join(' ')}" data-sq="${sq}" role="gridcell" tabindex="${sq === T.focus ? 0 : -1}" aria-label="${sqName(sq)}${p ? ' ' + (p[0] === 'w' ? 'white ' : 'black ') + NAMES[p[1]] : ''}${sq === T.sel ? ', selected' : ''}">${rank}${file}` +
         (p ? `<img src="pieces/${p[0] === 'w' ? 'white' : 'black'}_${NAMES[p[1]]}.png" alt="" draggable="false" style="height:${(HEIGHT[p[1]] / 400 * 88).toFixed(1)}%">` : '') + '</div>';

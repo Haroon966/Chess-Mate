@@ -5,12 +5,15 @@
 (function (root) {
   'use strict';
   function mount(el) {
-    const C = root.ClockCore, UI = root.ClockUI, BOTS = root.BOTS || [];
+    const C = root.ClockCore, UI = root.ClockUI, BOTS = root.BOTS || [], PERS = root.PERSONAS || []; // PERSONAS: personality bots (personas.js)
     if (!el || !C || !UI || !BOTS.length) return false;
     const { I, esc, head } = UI;
-    const botOf = (id) => BOTS.find((b) => b.id === id) || null;
+    const AV = (b, c) => (window.avatarHtml ? window.avatarHtml(b, c) : (b && b.avatar) || ''); // bot portrait <img> (bots.js) or the emoji
+    const botOf = (id) => BOTS.find((b) => b.id === id) || PERS.find((b) => b.id === id) || null;
     let selBot = Store.get('chessBot'), selColor = Store.get('chessColor') || 'w';
-    if (!botOf(selBot)) selBot = (BOTS[2] || BOTS[0]).id;
+    // rating.js: your rating and the suggested opponent (the bot whose rating is nearest yours, one small step up)
+    let rt = null, sug = null; try { if (root.Rating) { rt = Rating.state(); sug = rt.n ? Rating.suggest(rt) : null; } } catch (e) {}
+    if (!botOf(selBot)) selBot = (sug || BOTS[2] || BOTS[0]).id;
     if (!['w', 'r', 'b'].includes(selColor)) selColor = 'w';
     const sfx = (k) => { try { if (root.sfx) root.sfx(k); } catch (e) {} };
 
@@ -33,7 +36,7 @@
       if (!(d && d.v === 1 && !d.ana && !d.result && d.mode === 'bot' && Array.isArray(d.moves) && d.moves.length)) return '';
       const b = botOf(d.bot); if (!b) return '';
       const tc = d.tc ? C.fromKey(d.tc) : null;
-      return `<div class="resumebar"><span>${b.avatar} Game in progress vs ${esc(b.name)} · Move ${Math.floor(d.moves.length / 2) + 1} · ${esc(tc ? tc.name : 'No clock')}</span><a href="game.html?mode=bot" id="resumeBtn">Resume</a></div>`;
+      return `<div class="resumebar"><span>${AV(b, 'in')} Game in progress vs ${esc(b.name)} · Move ${Math.floor(d.moves.length / 2) + 1} · ${esc(tc ? tc.name : 'No clock')}</span><a href="game.html?mode=bot" id="resumeBtn">Resume</a></div>`;
     }
     function renderBots(keepFocus) {
       const b = botOf(selBot), tc = U.selected(), key = tc ? C.keyOf(tc) : 'none';
@@ -41,16 +44,19 @@
       const focusName = keepFocus && document.activeElement && document.activeElement.name;
       const href = `game.html?new=bot&bot=${encodeURIComponent(b.id)}&color=${selColor}&tc=${encodeURIComponent(key)}`;
       const botRow = (x) => `<li class="ckrow bkrow${x.id === selBot ? ' on' : ''}"><label><input type="radio" name="bkbot" value="${esc(x.id)}" data-id="${esc(x.id)}"${x.id === selBot ? ' checked' : ''}>` +
-        `<span class="bkav" style="background:${x.color}" aria-hidden="true">${x.avatar}</span><span class="cklab"><b>${esc(x.name)}</b><small>${esc(x.bio)}</small></span>` +
+        `<span class="bkav" style="background:${x.color}" aria-hidden="true">${AV(x)}</span><span class="cklab"><b>${esc(x.name)}${sug && x.id === sug.id ? '<span class="rtbadge">Suggested</span>' : ''}${x.tag ? `<span class="bktag">${esc(x.tag)}</span>` : ''}</b><small>${esc(x.bio)}</small></span>` +
         `<span class="bkelo" aria-label="rating ${x.elo}">${x.elo}</span><i class="ckradio" aria-hidden="true"></i></label></li>`;
       const col = (k, t, ic) => `<label class="bkseg${selColor === k ? ' on' : ''}"><input type="radio" name="bkcol" value="${k}"${selColor === k ? ' checked' : ''}>${ic}<span>${t}</span></label>`;
       el.innerHTML = `<div class="ckscreen ckwide" id="botpage">${head('Play with Bots', '')}
 <div id="resume">${resume()}</div>
-<p class="ckintro">Pick an opponent. Ratings are approximate. Start low and work your way up.</p>
+${rt && rt.n ? `<div class="rtme" id="rtMe">${I('trending-up')}<span><b>${esc(Rating.fmt(rt))}</b> <small>your rating · ${rt.w} won, ${rt.d} drawn, ${rt.l} lost${rt.n < Rating.PROV ? ' · provisional' : ''}</small></span></div>` : ''}
+<p class="ckintro">${rt && rt.n ? 'Every finished bot game moves your rating: beat stronger bots to climb faster.' : 'Pick an opponent. Ratings are approximate. Finish a game to get your own rating.'}</p>
 <div class="bkmodes"><a class="ckpill" href="puzzles.html">${I('puzzle')} Puzzles</a><a class="ckpill" href="two-player.html">${I('users')} Two players</a></div>
 <div class="playwrap bkcols"><div id="botLeft"><div class="ckh2" role="heading" aria-level="2">Opponent</div>
-<ul class="cklist" id="bgrid" role="radiogroup" aria-label="Opponent">${BOTS.map(botRow).join('')}</ul></div>
-<div id="bsetup" class="bkset"><div class="bkcard"><span class="bkav lg" style="background:${b.color}" aria-hidden="true">${b.avatar}</span><div><b>${esc(b.name)}</b><span class="bkr">Rating ≈ ${b.elo}</span></div><p>${esc(b.bio)}</p></div>
+<ul class="cklist" id="bgrid" role="radiogroup" aria-label="Opponent">${BOTS.map(botRow).join('')}</ul>
+${PERS.length ? `<div class="ckh2" role="heading" aria-level="2" id="bkpersh">Personalities</div><p class="bkpersi">Bots with a playing style: attackers, defenders, gambiteers and more.</p>
+<ul class="cklist" id="pgrid" role="radiogroup" aria-labelledby="bkpersh">${PERS.map(botRow).join('')}</ul>` : ''}</div>
+<div id="bsetup" class="bkset"><div class="bkcard"><span class="bkav lg" style="background:${b.color}" aria-hidden="true">${AV(b)}</span><div><b>${esc(b.name)}</b><span class="bkr">Rating ≈ ${b.elo}${b.tag ? ` · ${esc(b.tag)}` : ''}</span></div><p>${esc(b.bio)}</p></div>
 <div class="bkgame"><div class="ckh2" role="heading" aria-level="2">Game</div>
 <ul class="cklist"><li class="bkcolrow"><span class="bklbl" id="bkcoll">Play as</span><div class="bksegs" role="radiogroup" aria-labelledby="bkcoll">${col('w', 'White', '♔')}${col('r', 'Random', I('dices'))}${col('b', 'Black', '♚')}</div></li>
 <li><button type="button" class="bkrowbtn" id="bkTc"><span class="bklbl">Time control</span><span class="bkval">${esc(tc ? tc.name : 'No clock')}</span>${I('chevron-right')}</button></li></ul></div>
