@@ -124,7 +124,7 @@ function rvEvalText(ev) { // ev = {cp (white view), mate (white view signed|null
   const v = ev.cp / 100;
   return (v > 0 ? '+' : '') + v.toFixed(1);
 }
-function rvEvalNow() { if (explore) return exEvalAt(view); if (!rvOn()) return null; const rc = review.rc; return { cp: rc.E[view], mate: rc.mateE[view] }; }
+function rvEvalNow() { if (explore) return cfg.ana ? null : exEvalAt(view); if (!rvOn()) return null; const rc = review.rc; return { cp: rc.E[view], mate: rc.mateE[view] }; } // explore on the analysis board: its own engine owns the eval bar
 function rvLineEval(st, ln) { // engine line (side-to-move view) -> white view
   const w = st.turn === 'w' ? 1 : -1;
   return { cp: Math.max(-1500, Math.min(1500, (ln.score || 0))) * w, mate: ln.mate == null ? null : ln.mate * w };
@@ -530,7 +530,7 @@ function rvRetryHtml() {
 let explore = null, exPumping = null, exMemo = { key: '', out: [] };
 const exCache = new Map(), exInflight = new Map(), exFailed = new Set(); // position key -> engine result (Bot.evaluate shape)
 const EX_AUTO_KEY = 'chessExploreAuto';
-const exAuto = () => rvStore.get(EX_AUTO_KEY) !== '0';
+const exAuto = () => !cfg.ana && rvStore.get(EX_AUTO_KEY) !== '0'; // analysis board: you always move both sides
 const exOn = () => !!explore;
 const exBusy = () => !!(explore && explore.busy);
 const exKey = (s) => Chess.posKey(s) + (s.half >= 100 ? '|50' : '');
@@ -538,7 +538,8 @@ function exCan() { // may a board move start / extend a side line right now?
   try {
     if (retry || typeof ExploreCore === 'undefined') return false; // the retry drill owns the board until it ends
     if (explore) return true;
-    if (!positions || page !== 'game' || lesson() || thinking || cfg.ana) return false;
+    if (!positions || page !== 'game' || lesson() || thinking) return false;
+    if (cfg.ana) return document.body.dataset.page === 'analyze' && !atLatest(); // analysis board: a move at an earlier position starts a side line
     const av = document.body.classList.contains('rv-mode');
     if (!av && !rvOn()) return false;
     if (!av && !over && atLatest()) return false; // a live game under review: a move at the end still continues the game
@@ -645,7 +646,7 @@ function exCancelStale() {
 }
 function exNeeded() { const out = [cur()]; for (let i = positions.length - 1; i >= explore.base; i--) if (positions[i] !== cur()) out.push(positions[i]); return out; }
 function exPump() { // analyse what the panel needs, current position first; one search at a time
-  const x = explore; if (!x || exPumping) return;
+  const x = explore; if (!x || exPumping || cfg.ana) return; // analysis board: its engine lines (app.js analyze) cover the side line
   const need = exNeeded().find((s) => { const k = exKey(s); return !exCache.has(k) && !exFailed.has(k); });
   if (!need) return;
   const k = exKey(need); exPumping = k;
@@ -674,7 +675,7 @@ function exCands() { // the engine's candidate moves for the side to move here: 
 }
 function exShowCands() { return !(exAuto() && explore.me && cur().turn !== explore.me); } // "Engine replies": the engine's own turn needs no suggestions
 function exArrows() {
-  if (!revArrow || !exShowCands() || explore.busy) return [];
+  if (cfg.ana || !revArrow || !exShowCands() || explore.busy) return []; // analysis board: app.js anaArrows
   const C = exCands() || [];
   return C.map((c, i) => ({ from: c.move.from, to: c.move.to, col: i === 0 ? '#3aa655' : '#4aa3df', w: i === 0 ? 16 : 9, op: i === 0 ? 0.85 : 0.5 })).reverse(); // best drawn last (on top), thickest
 }
@@ -684,6 +685,12 @@ function exPanelHtml() {
   let h = `<div class="rvhead exhead"><b>${rvIc('route')} Exploring</b><span class="rvacc">${esc(ExploreCore.branchHead(b, off, x.stash.sans[b - 1]))}</span>` +
     `<span class="rvbtns"><button class="primary exback" data-ex="back" title="Back to the game (Esc)">${rvIc('undo-2')} Back to game</button></span></div>`;
   if (fin) h += `<div class="exres" role="status">${esc(fin.text)}</div>`;
+  if (cfg.ana) { // analysis board: a plain side line (the engine lines above cover it); nothing here is saved unless you use Save analysis
+    h += `<div class="exline" aria-label="Side line">${bs.length ? '' : '<span class="sub">Make any move on the board to start a side line.</span>'}`;
+    bs.forEach((sn, i) => { const k = b + i, num = i === 0 || (k + off) % 2 === 0 ? `<span class="exn">${esc(ExploreCore.plyLabel(k, off, '').trim())}</span>` : '';
+      h += `<button type="button" class="exm${view === k + 1 ? ' cur' : ''}" data-ex="go" data-v="${k + 1}" aria-label="${esc(ExploreCore.plyLabel(k, off, sn))}"${view === k + 1 ? ' aria-current="true"' : ''}>${num}${esc(sn)}</button>`; });
+    return h + `</div><div class="rvnav exctl"><button data-ex="prev" ${view <= b ? 'disabled' : ''} aria-label="Previous move in the side line">${rvIc('chevron-left') || '◀'}</button><button data-ex="next" ${view >= positions.length - 1 ? 'disabled' : ''} aria-label="Next move in the side line">${rvIc('chevron-right') || '▶'}</button></div>`;
+  }
   h += `<div class="exmode" role="group" aria-label="Opponent">${'<span class="exml">Opponent:</span>'}${seg('auto', `${rvIc('cpu')} Engine replies`, auto)}${seg('both', `${rvIc('users')} I move both sides`, !auto)}</div>`;
   h += `<div class="exline" aria-label="Side line">`;
   if (!bs.length) h += '<span class="sub">Make any move on the board to start a side line. Nothing here is saved.</span>';
@@ -743,7 +750,8 @@ let gbWired = false, gbShown = '';
 function gbWire() {
   if (gbWired || !$('gBar')) return; gbWired = true;
   $('gbOpt').onclick = () => { const m = gbMode(); if (m === 'rv') rvmOptions(); else if (m === 'ana') anaOptions(); else gameOptions(); };
-  $('gbMain').onclick = () => { const m = gbMode(); if (m === 'rv') rvmReview(); else if (m === 'ana') anaLinesSet(!document.body.classList.contains('ana-lines')); else { const u = $('undoBtn'); if (u && !u.disabled) u.click(); } };
+  $('gbMain').onclick = () => { const m = gbMode(); if (m === 'rv') rvmReview(); else if (m === 'ana') startReview(); else { const u = $('undoBtn'); if (u && !u.disabled) u.click(); } }; // analyze.html: Review = the review of the moves played (Lines moved to Settings / Options)
+  if ($('gbExp')) $('gbExp').onclick = () => { if (typeof anaExpToggle === 'function') anaExpToggle(); };
   rvmHold($('gbBack'), -1); rvmHold($('gbFwd'), 1);
 }
 function rvmInit() { // app.js enterAnalysisView: the analysis view of a saved / imported game
@@ -822,16 +830,26 @@ function anaOptions() { // analyze.html: engine settings + everything of the des
   const lv = $('anaLv'), eng = $('anaEng'), note = $('anaEngNote');
   const seg = (o, cur, opts, dis) => `<span class="seg" role="radiogroup">${opts.map(([k, t]) => `<button type="button" role="radio" data-o="${o}" data-v="${k}" aria-checked="${k === cur}" class="${k === cur ? 'on' : ''}"${dis ? ' disabled' : ''}>${t}</button>`).join('')}</span>`;
   const segRow = (icon, t, sub, h) => `<div class="uirow uiseg" role="group" aria-label="${t}"><i class="uirow-i">${rvIc(icon)}</i><span class="uirow-t">${t}${sub ? `<span class="uirow-s">${esc(sub)}</span>` : ''}</span>${h}</div>`;
+  const hd = (t) => `<div class="uilist-h">${t}</div>`, X = typeof anaUiAct === 'function'; // ana-ui.js rows: hub, editor, practice, sessions, share, settings
+  const lines = document.body.classList.contains('ana-lines');
   gbList('Analysis options', 'anaopt',
+    (X ? hd('Position') + gbRow({ o: 'x:hub' }, 'microscope', 'New analysis', 'Paste, set up, a game or a saved analysis') + gbRow({ o: 'x:edit' }, 'pencil', 'Edit position', 'Open this position in the editor') +
+      gbRow({ o: 'x:practice' }, 'bot', 'Practice vs computer', 'Play a bot from this position') : '') +
+    gbRow({ o: 'load' }, 'clipboard-paste', 'Load FEN / PGN', 'Paste a position or a game') + gbRow({ b: 'flipBtn' }, 'refresh-cw', 'Flip board') +
+    (X ? hd('Save &amp; share') + gbRow({ o: 'x:save' }, 'save', 'Save analysis', 'Moves, side line and title, on this device') + gbRow({ o: 'x:prev' }, 'book-marked', 'Load previous', 'Your saved analyses') +
+      gbRow({ o: 'x:share' }, 'share-2', 'Share', 'The game as PGN text') + gbRow({ o: 'x:cpgn' }, 'copy', 'Copy PGN') + gbRow({ o: 'x:cfen' }, 'copy', 'Copy FEN', 'The position on the board') : '') +
+    gbRow({ b: 'pgnBtn' }, 'clipboard', 'PGN / FEN', 'Copy, download or load a game') +
+    hd('Engine') + (X ? gbRow({ o: 'x:settings' }, 'settings', 'Settings', 'Sounds, evaluation bar, arrows, engine lines') : '') + gbSwitch('lines', 'activity', 'Engine lines', lines, 'The lines panel under the board') +
     segRow('gauge', 'Strength', '', seg('lvl', lv ? lv.value : 'normal', Object.entries(AnaCore.LEVELS).map(([k, v]) => [k, v.label]))) +
     (eng ? segRow('cpu', 'Engine', note ? note.textContent.replace(/^Engine:\s*/, '') : '', seg('eng', eng.value, [['sf', 'Stockfish'], ['bi', 'Built-in']], eng.disabled)) : '') +
-    gbRow({ o: 'load' }, 'clipboard-paste', 'Load FEN / PGN', 'Paste a position or a game') + gbRow({ b: 'flipBtn' }, 'refresh-cw', 'Flip board') +
-    gbRow({ b: 'pgnBtn' }, 'clipboard', 'Copy PGN / FEN') + gbSwitch('arrows', 'eye', 'Engine arrows', SET.anaArrows !== false) +
-    gbRow({ b: 'undoBtn' }, 'undo-2', 'Take back a move') + gbRow({ b: 'newBtn' }, 'plus', 'New board', 'Reset to the start position') +
+    gbSwitch('arrows', 'eye', 'Suggestion arrows', SET.anaArrows !== false, 'Engine arrows: the best move') +
+    hd('Game') + gbRow({ b: 'undoBtn' }, 'undo-2', 'Take back a move') + gbRow({ b: 'newBtn' }, 'plus', 'New board', 'Reset to the start position') +
     gbRow({ b: 'reviewBtn' }, 'chart-column', 'Review game', 'Label every move (Brilliant … Blunder)') + gbRow({ o: 'moves' }, 'list', 'All moves') +
     gbRow({ b: 'resignBtn' }, 'flag', 'Resign') + gbRow({ b: 'drawBtn' }, 'handshake', 'Draw') + gbSound() +
     gbRow({ o: 'games' }, 'arrow-left', 'Back to My Games'),
     (o, x) => {
+      if (o === 'lines') { anaLinesSet(!document.body.classList.contains('ana-lines')); x.setAttribute('aria-checked', String(document.body.classList.contains('ana-lines'))); return true; }
+      if (o.indexOf('x:') === 0) { closeModal(); anaUiAct(o.slice(2)); return true; }
       if (o === 'lvl' || o === 'eng') {
         const sel = o === 'lvl' ? lv : eng; if (!sel || sel.disabled) return true;
         sel.value = x.dataset.v; sel.dispatchEvent(new Event('change'));
@@ -848,7 +866,7 @@ function anaOptions() { // analyze.html: engine settings + everything of the des
 }
 function anaLoadDialog() { // phones: the desktop "Load FEN / PGN" box as a dialog (same parser: app.js anaLoadText)
   modal({ title: 'Load FEN / PGN', kind: 'anaload', html: '<textarea id="anaTxt2" rows="5" spellcheck="false" placeholder="Paste a FEN or a PGN here" aria-label="FEN or PGN"></textarea><div class="err" id="anaErr2" role="alert"></div>',
-    buttons: [{ text: 'Analyze this', cls: 'primary', close: false, fn: () => { const t = $('anaTxt2'), r = anaLoadText(t ? t.value : ''); if (r.ok) closeModal(); else { const e = $('anaErr2'); if (e) e.textContent = r.error; } } }, { text: 'Cancel' }],
+    buttons: [{ text: 'Analyze this', cls: 'primary', close: false, fn: () => { const t = $('anaTxt2'), r = anaLoadText(t ? t.value : ''); if (r.ok) { closeModal(); if (typeof anaHubClose === 'function') anaHubClose(); } else { const e = $('anaErr2'); if (e) e.textContent = r.error; } } }, { text: 'Cancel' }],
     init(b) { const t = b.querySelector('#anaTxt2'); if (t) setTimeout(() => t.focus(), 50); } });
 }
 function anaLinesSet(on) { // analyze.html: engine-lines panel under the board (phones); the slim line shows the top line while it is hidden
@@ -863,7 +881,7 @@ function rvmSlimHtml() { // one line between the board and your row: the move's 
   return `${rvBadge(c, true)}<b>${esc(rvMoveLabel(k))}</b> <span class="rvl ${c}">${RV_NAME[c]}</span>${best ? ` <span class="sub">· Best was <b>${esc(rc.bestSan[k])}</b></span>` : ''} <span class="rvev">${rvEvalText({ cp: rc.E[view], mate: rc.mateE[view] })}</span>`;
 }
 function anaSlimHtml() { // analyze.html: the engine's top line + evaluation (or the status: who is to move, mate, stalemate)
-  if (rvOn() || explore) return rvmSlimHtml();
+  if (rvOn() || (explore && !cfg.ana)) return rvmSlimHtml();
   const s = positions[view], who = s.turn === 'w' ? 'White' : 'Black', a = typeof anaSt !== 'undefined' ? anaSt : null;
   const ev = typeof anaEval !== 'undefined' && anaEval ? `<span class="rvev">${rvEvalText(anaEval)}</span>` : '';
   if (a && a.s === s && a.rows && a.rows[0]) { const r = a.rows[0]; return `<span class="sub">Best · ${who}</span> <b>${esc(r.san)}</b> <span class="sub">${esc(r.line.slice(1, 5).join(' '))}</span>${ev}`; }
@@ -876,17 +894,18 @@ function gbPaint() { // after every render (app.js) and review-panel repaint: sl
   const m = gbMode(), b = document.body;
   if (gbShown !== m) {
     gbShown = m; ['game', 'rv', 'ana'].forEach((k) => b.classList.toggle('gb-' + k, k === m));
-    const [ic, t, main] = m === 'rv' ? ['sparkles', 'Review', 1] : m === 'ana' ? ['activity', 'Lines', 1] : ['undo-2', 'Takeback', 0];
+    const [ic, t, main] = m === 'rv' || m === 'ana' ? ['sparkles', 'Review', 1] : ['undo-2', 'Takeback', 0];
     const mb = $('gbMain'); mb.innerHTML = `<i>${rvIc(ic)}</i><span>${t}</span>`; mb.classList.toggle('bbar-main', !!main);
-    mb.setAttribute('aria-label', m === 'rv' ? 'Review: engine analysis and summary' : m === 'ana' ? 'Engine lines' : 'Take back a move');
+    mb.setAttribute('aria-label', m === 'rv' ? 'Review: engine analysis and summary' : m === 'ana' ? 'Review the moves played (Brilliant … Blunder)' : 'Take back a move');
     if (m === 'ana') { const p = rvStore.get('chessAnaLines'); b.classList.toggle('ana-lines', p ? p === '1' : innerHeight >= 700); }
   }
   const bk = $('gbBack'), fw = $('gbFwd'), mb = $('gbMain');
   bk.disabled = view === 0; fw.disabled = view >= positions.length - 1;
   if (m === 'game') { const u = $('undoBtn'); mb.disabled = !u || u.disabled; }
-  else { mb.disabled = false; mb.classList.toggle('done', m === 'rv' && rvOK()); }
-  if (m === 'ana') mb.setAttribute('aria-pressed', String(b.classList.contains('ana-lines'))); else mb.removeAttribute('aria-pressed');
+  else { mb.disabled = false; mb.classList.toggle('done', (m === 'rv' || m === 'ana') && rvOK()); }
+  mb.removeAttribute('aria-pressed');
   const s = $('gSlim'); if (s) s.innerHTML = m === 'rv' ? rvmSlimHtml() : m === 'ana' ? anaSlimHtml() : '';
+  if (m === 'ana' && typeof anaUiPaint === 'function') anaUiPaint(); // ana-ui.js: title, opening name, explorer, phone eval bar
 }
 const rvmPaint = gbPaint;
 // [%clk] clock comments of the reviewed PGN (imports are usually cleaned of them: then there is no clock box)

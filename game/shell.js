@@ -119,7 +119,7 @@
   </div>
   ${IS_GAME ? `<button id="mvBtn" type="button" aria-label="All moves" title="All moves">${IC('list')}</button>` : ''}
   ${PAGE === 'learn' ? '' : `<nav id="gBar" class="bbar gbar" aria-label="Board controls">
-    <button type="button" class="bbar-btn" id="gbOpt" aria-haspopup="dialog"><i>${IC('list')}</i><span>Options</span></button><button type="button" class="bbar-btn" id="gbMain"><i>${IC(IS_GAME ? 'undo-2' : 'activity')}</i><span>${IS_GAME ? 'Takeback' : 'Lines'}</span></button><button type="button" class="bbar-btn" id="gbBack" aria-label="Back one move"><i>${IC('chevron-left')}</i><span>Back</span></button><button type="button" class="bbar-btn" id="gbFwd" aria-label="Forward one move"><i>${IC('chevron-right')}</i><span>Forward</span></button>
+    <button type="button" class="bbar-btn" id="gbOpt" aria-haspopup="dialog"><i>${IC('list')}</i><span>Options</span></button>${PAGE === 'analyze' ? `<button type="button" class="bbar-btn" id="gbExp" aria-pressed="false" aria-label="Opening explorer"><i>${IC('book-open')}</i><span>Explorer</span></button>` : ''}<button type="button" class="bbar-btn" id="gbMain"><i>${IC(IS_GAME ? 'undo-2' : 'activity')}</i><span>${IS_GAME ? 'Takeback' : 'Lines'}</span></button><button type="button" class="bbar-btn" id="gbBack" aria-label="Back one move"><i>${IC('chevron-left')}</i><span>Back</span></button><button type="button" class="bbar-btn" id="gbFwd" aria-label="Forward one move"><i>${IC('chevron-right')}</i><span>Forward</span></button>
   </nav>`}
 </div>`;
     // phones (<= 700 px, portrait): one bottom bar (#gBar, review-ui.js gbPaint) on game / analysis / analyze screens; gb-* = which slots it shows

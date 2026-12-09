@@ -1,0 +1,180 @@
+/* ana-ui.css - analyze.html additions (ana-ui.js): title row, opening name, explorer, start hub, position editor, phone layout.
+   Theme tokens only. Loaded before ui-kit.css: the shared classes stay in charge; this file adds layout and the editor's own pieces.
+   The white / draw / black colours of the explorer bars are side colours, defined once here for both themes. */
+:root{ --ax-white:#efede8; --ax-white-fg:#24221f; --ax-black:#2b2926; --ax-black-fg:#ecebe8; --ax-draw:var(--surface-4); }
+:root[data-theme="light"]{ --ax-white:#ffffff; --ax-black:#3a3734; --ax-draw:#b9b4ac; }
+
+/* ---- title row (top of the side panel; its own grid row on phones) ---- */
+#anaHead{ display:flex; align-items:center; gap:2px; padding:4px 6px 4px 8px; border-bottom:1px solid var(--line); order:-1; flex:none; position:relative; min-width:0; }
+#anaHead .ah-title{ flex:1; min-width:0; display:flex; align-items:center; gap:6px; min-height:var(--tap); padding:0 8px; border:0; border-radius:var(--r-md); background:none; color:var(--fg); font:inherit; font-size:16px; font-weight:800; text-align:left; cursor:pointer; }
+#anaHead .ah-title .ah-t{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#anaHead .ah-title .ah-r{ flex:none; color:var(--dim); font-weight:700; }
+#anaHead .ah-title .ah-pen{ flex:none; display:flex; margin-left:auto; color:var(--dim); font-size:18px; font-style:normal; }
+#anaHead .ah-b{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:var(--tap); height:var(--tap); border:0; border-radius:50%; background:none; color:var(--fg); font-size:21px; cursor:pointer; }
+#anaHead .ah-b[aria-pressed="true"]{ background:var(--surface-3); color:var(--accent); }
+@media (hover:hover){ #anaHead .ah-title:hover, #anaHead .ah-b:hover{ background:var(--surface-2); } }
+#anaEvalH{ display:none; }
+#anaBox .adepth{ margin-bottom:-2px; } #anaBox .adepth small{ margin:0; font-size:12px; letter-spacing:.01em; }
+
+/* ---- opening name / side-line line under the board ---- */
+#anaOpen{ display:flex; align-items:center; justify-content:center; gap:8px; min-width:0; min-height:28px; padding:2px 10px; color:var(--dim); font-size:13px; font-weight:700; text-align:center; }
+#anaOpen .ao-t{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#anaOpen .ao-main{ flex:none; display:inline-flex; align-items:center; gap:4px; min-height:32px; padding:0 12px; border:0; border-radius:999px; background:var(--accent); color:var(--on-accent); font:inherit; font-size:13px; font-weight:800; cursor:pointer; }
+#boardCol > #anaOpen{ width:var(--bs); margin-left:36px; }
+body.noeval #boardCol > #anaOpen{ margin-left:0; }
+
+/* ---- opening explorer ---- */
+#anaExp{ display:none; order:2; flex:none; padding:8px 12px 10px; border-top:1px solid var(--line); }
+body.ana-exp #anaExp{ display:block; }
+.ax-head{ display:flex; align-items:center; gap:8px; min-height:36px; }
+.ax-t{ display:flex; align-items:center; gap:6px; font-weight:800; font-size:15px; }
+.ax-src{ margin-left:auto; color:var(--dim); font-size:12px; font-weight:600; white-space:nowrap; }
+#anaExp .ax-x{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:var(--tap); height:var(--tap); margin-right:-8px; border:0; border-radius:50%; background:none; color:var(--dim); font-size:18px; cursor:pointer; }
+.ax-name{ margin:0 0 6px; font-weight:700; font-size:14px; } .ax-name b{ color:var(--dim); font-weight:800; margin-right:2px; }
+.ax-cols, #anaExp .ax-row{ display:grid; grid-template-columns:minmax(52px,.9fr) minmax(40px,.6fr) minmax(0,3fr) minmax(36px,.55fr); align-items:center; column-gap:8px; }
+.ax-cols{ padding:0 6px 2px; color:var(--dim); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; } .ax-cols span:nth-child(2), .ax-cols span:nth-child(4){ text-align:right; }
+.ax-list{ display:flex; flex-direction:column; }
+#anaExp .ax-row{ min-height:44px; width:100%; padding:2px 6px; border:0; border-radius:var(--r-md); background:none; color:var(--fg); font:inherit; font-weight:600; text-align:left; cursor:pointer; touch-action:manipulation; }
+#anaExp .ax-row + .ax-row{ box-shadow:0 -1px 0 var(--line); }
+@media (hover:hover){ #anaExp .ax-row:hover{ background:var(--surface-2); } }
+#anaExp .ax-row:active{ background:var(--surface-3); }
+.ax-san{ font-weight:800; font-size:15px; white-space:nowrap; } .ax-n, .ax-avg{ text-align:right; color:var(--dim); font-size:13px; font-variant-numeric:tabular-nums; }
+.ax-bar{ display:flex; height:22px; border-radius:6px; overflow:hidden; background:var(--ax-draw); font-size:11px; font-weight:800; font-variant-numeric:tabular-nums; }
+.ax-bar i{ display:flex; align-items:center; justify-content:center; min-width:0; font-style:normal; overflow:hidden; }
+.ax-bar i.w{ background:var(--ax-white); color:var(--ax-white-fg); } .ax-bar i.d{ background:var(--ax-draw); color:var(--fg); } .ax-bar i.b{ background:var(--ax-black); color:var(--ax-black-fg); }
+.ax-bar b{ font-weight:800; }
+#anaExp .ax-row.book{ grid-template-columns:minmax(52px,.9fr) minmax(0,4fr); } .ax-book{ display:flex; align-items:center; gap:6px; color:var(--dim); font-size:13px; font-weight:700; }
+.ax-note{ display:flex; align-items:center; gap:6px; padding:6px 2px; font-size:13px; }
+.ax-load{ padding:14px 6px; }
+
+/* ---- full-screen layers: start hub (z 36) and position editor (z 37); dialogs (#modal, z 40) open above them ---- */
+.au-layer{ position:fixed; inset:0; z-index:36; display:flex; flex-direction:column; background:var(--bg); overflow-y:auto; overscroll-behavior:contain; }
+.au-layer[hidden]{ display:none; }
+body.au-hub-open #gBar, body.au-ed-open #gBar{ visibility:hidden; }
+#anaHub{ padding:var(--sat) var(--sar) var(--sab) var(--sal); }
+.ah-card{ width:100%; max-width:560px; margin:0 auto; padding:0 12px 16px; }
+.ah-head h1{ display:flex; align-items:center; gap:10px; }
+.ah-list{ margin:10px 0 0; border-radius:var(--r-lg); background:var(--surface-1); overflow:hidden; }
+.ah-row{ min-height:72px; gap:14px; }
+.ah-row .uirow-t{ font-size:17px; } .ah-row .uirow-s{ font-size:14px; }
+.ah-row .ah-ic{ width:44px; height:44px; border-radius:12px; background:var(--surface-3); color:var(--accent); font-size:24px; }
+.ah-go{ flex:none; display:flex; color:var(--dim); font-size:18px; font-style:normal; }
+.ah-cont .ah-ic{ background:var(--accent); color:var(--on-accent); }
+.ah-foot{ display:flex; align-items:center; justify-content:center; gap:6px; margin:14px 0 0; text-align:center; font-size:13px; }
+@media (min-width:701px){
+  #anaHub{ background:color-mix(in srgb, var(--bg) 70%, transparent); align-items:center; justify-content:center; padding:24px; }
+  .ah-card{ background:var(--panel); border-radius:var(--r-lg); padding:6px 16px 16px; box-shadow:0 16px 50px rgba(0,0,0,.45); }
+  .ah-list{ background:var(--surface-1); }
+}
+
+/* ---- position editor ---- */
+.se{ z-index:37; padding:var(--sat) var(--sar) 0 var(--sal); }
+.se-card{ display:flex; flex-direction:column; width:100%; max-width:1100px; margin:0 auto; min-height:100%; }
+.se-head{ flex:none; padding:0 4px; }
+.se-body{ flex:1 0 auto; display:flex; flex-direction:column; align-items:center; gap:10px; } /* grows with its content so the layer scrolls (error banner under a short screen) */
+.se-bwrap{ width:var(--se-bs); flex:none; }
+.se{ --se-bs:min(100vw, calc(var(--vh100) - var(--sat) - 56px - 2 * 52px - 46px - 56px - var(--bbar-h) - var(--sab) - 20px)); }
+.se-board{ display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr); width:var(--se-bs); height:var(--se-bs); touch-action:none; user-select:none; -webkit-user-select:none; border-radius:4px; overflow:hidden; }
+.se-board.se-off{ outline:3px dashed var(--danger); outline-offset:-3px; }
+.se-sq{ position:relative; min-width:0; min-height:0; cursor:pointer; }
+.se-sq.l{ background:var(--lightsq); } .se-sq.d{ background:var(--darksq); }
+.se-sq img{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); height:84%; width:auto; max-width:94%; pointer-events:none; }
+.se-sq img.se-P{ height:62%; } .se-sq img.se-N, .se-sq img.se-R{ height:76%; } .se-sq img.se-B{ height:80%; }
+.se-sq.sel{ box-shadow:inset 0 0 0 4px var(--sel-ring); } .se-sq.se-over{ box-shadow:inset 0 0 0 4px var(--fg); }
+.se-sq.se-lifted img{ opacity:.3; }
+.se-sq:focus-visible{ outline:3px solid var(--accent); outline-offset:-3px; z-index:2; }
+.se-co{ position:absolute; font-size:11px; font-weight:800; pointer-events:none; } .se-co.r{ left:3px; top:2px; } .se-co.f{ right:3px; bottom:1px; }
+.se-sq.l .se-co{ color:var(--darksq); } .se-sq.d .se-co{ color:var(--lightsq); }
+.se-ghost{ position:fixed; z-index:60; transform:translate(-50%,-50%); pointer-events:none; width:auto; filter:drop-shadow(0 8px 6px rgba(0,0,0,.45)); }
+.se-side{ display:flex; flex-direction:column; gap:8px; width:min(100%, 560px); padding:0 8px 12px; }
+.se-pal{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)) minmax(56px,1.1fr); grid-template-rows:repeat(2,52px); gap:4px; }
+.se-p{ display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:2px; border:2px solid transparent; border-radius:var(--r-md); background:var(--surface-1); color:var(--fg); cursor:pointer; touch-action:none; -webkit-user-select:none; user-select:none; }
+.se-p img{ height:40px; width:auto; max-width:100%; pointer-events:none; }
+.se-p.on{ border-color:var(--accent); background:var(--surface-3); }
+.se-erase{ grid-column:7; grid-row:1 / span 2; flex-direction:column; gap:4px; font:inherit; font-size:12px; font-weight:800; touch-action:manipulation; } .se-erase .lc{ font-size:22px; }
+.se-turn{ display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+.se-turn button{ display:flex; align-items:center; justify-content:center; gap:8px; min-height:var(--tap); border:2px solid transparent; border-radius:var(--r-md); background:var(--surface-1); color:var(--fg); font:inherit; font-size:15px; font-weight:800; cursor:pointer; }
+.se-turn button.on{ border-color:var(--accent); background:var(--surface-3); }
+.se-turn .pc{ display:inline-block; width:14px; height:14px; border-radius:50%; border:1px solid var(--dim); } .se-turn .pc.w{ background:var(--ax-white); } .se-turn .pc.b{ background:var(--ax-black); }
+.se-hint{ margin:0; min-height:1.3em; font-size:13px; text-align:center; }
+.se-err[hidden]{ display:none; }
+#setupEd .se-bar{ grid-template-columns:repeat(3,minmax(0,1fr)); z-index:3; }
+.se-card{ padding-bottom:calc(var(--bbar-h) + var(--sab) + 32px); } /* room for the raised Done button */
+.se-desk{ display:none; }
+.se-opts .se-olist{ border-radius:var(--r-lg); background:var(--surface-1); overflow:hidden; }
+.se-opts .uirow{ min-height:48px; font-size:15px; }
+.se-castle{ display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; }
+.se-ck{ display:flex; align-items:center; gap:8px; min-height:var(--tap); font-weight:700; cursor:pointer; } .se-ck input{ width:20px; height:20px; accent-color:var(--accent); }
+.se-ck.off{ opacity:.45; cursor:default; }
+.se-epl select, .se-fen{ width:100%; min-height:var(--tap); box-sizing:border-box; border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface-1); color:var(--fg); padding:0 10px; font:inherit; }
+.se-fen{ font:13px/1.3 ui-monospace,monospace; }
+.se-fenerr{ min-height:1.2em; font-size:12px; color:var(--danger); }
+.se-osheet .se-opts{ padding:4px 4px 0; } .se-osheet .uilist-h{ margin-top:14px; }
+.se-btn{ display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:var(--tap); padding:0 18px; border:0; border-radius:var(--r-md); background:var(--surface-3); color:var(--fg); font:inherit; font-size:15px; font-weight:800; cursor:pointer; }
+.se-btn.primary{ background:var(--accent); color:var(--on-accent); box-shadow:0 3px 0 var(--accent-shadow); }
+@media (hover:hover){ .se-p:hover, .se-turn button:hover{ background:var(--surface-2); } .se-btn:hover{ filter:brightness(1.08); } }
+/* desktop / tablet: board left, palette + options right; no bottom bar */
+@media (min-width:901px), (orientation:landscape) and (min-width:701px){
+  .se{ padding:var(--sat) var(--sar) var(--sab) var(--sal); --se-bs:min(calc(var(--vh100) - 120px), calc(100vw - 460px), 640px); }
+  .se-card{ padding-bottom:0; }
+  .se-body{ flex-direction:row; align-items:flex-start; justify-content:center; gap:20px; padding:4px 16px 16px; }
+  .se-side{ width:380px; padding:0; max-height:calc(var(--vh100) - 80px); overflow-y:auto; }
+  .se-ph{ display:none !important; } .se-desk{ display:block; }
+  .se-acts.se-desk{ display:flex; justify-content:flex-end; gap:10px; position:sticky; bottom:0; padding:10px 0 2px; background:var(--bg); }
+}
+
+/* ---- phones (<= 700 px portrait): analyze.html grid with the title row, opening line and a 5-slot bar ---- */
+@media (max-width:700px) and (orientation:portrait){
+  html:root body[data-page="analyze"] #gBar{ grid-template-columns:repeat(5,minmax(0,1fr)); }
+  html:root body[data-page="analyze"] #gBar .bbar-btn{ font-size:11px; }
+  html:root body[data-page="analyze"] #gBar .bbar-main i{ width:54px; }
+  #gBar #gbExp[aria-pressed="true"]{ color:var(--accent); }
+  html:root body.gbar.bview[data-page="analyze"]{ --ana-head:46px; --ana-op:28px; --ana-sp:minmax(0,1fr);
+    --bs:max(180px, min(100vw, calc(var(--vh100) - var(--sat) - var(--mv-h) - 2 * var(--bar-h) - var(--bv-slim) - var(--bbar-h) - var(--sab) - var(--bv-panel) - var(--ana-head) - var(--ana-op) - 2px))); }
+  html:root body.gbar.bview[data-page="analyze"].ana-lines, html:root body.gbar.bview[data-page="analyze"].ana-exp{ --ana-sp:0px; }
+  /* lines / explorer open: the panel gets what a full-width board leaves (at least 150 px; more on tall phones via the 1fr row) */
+  html:root body.gbar.bview[data-page="analyze"].ana-lines{ --bv-panel:max(150px, calc(var(--vh100) - var(--sat) - var(--mv-h) - 2 * var(--bar-h) - var(--bv-slim) - var(--bbar-h) - var(--sab) - var(--ana-head) - var(--ana-op) - 100vw - 2px)); }
+  html:root body.gbar.bview[data-page="analyze"].ana-exp{ --bv-slim:38px; --bv-panel:max(150px, calc(var(--vh100) - var(--sat) - var(--mv-h) - 2 * var(--bar-h) - 38px - var(--bbar-h) - var(--sab) - var(--ana-head) - var(--ana-op) - 100vw - 2px)); }
+  html:root body.gbar.bview[data-page="analyze"].exploring:not(.ana-lines):not(.ana-exp){ --bv-slim:38px; --bv-panel:0px; --ana-sp:minmax(0,1fr); }
+  html:root body.gbar.bview[data-page="analyze"][data-page] #main{ grid-template-rows:calc(var(--mv-h) + var(--sat)) var(--ana-head) var(--ana-sp) var(--bar-h) var(--bs) var(--bv-slim) var(--ana-op) var(--bar-h) minmax(0,1fr); }
+  html:root body.gbar.bview[data-page="analyze"] #anaHead{ grid-row:2; grid-column:1; padding:0 2px 0 4px; border-bottom:0; }
+  html:root body.gbar.bview[data-page="analyze"] #anaEvalH{ display:block; position:absolute; left:12px; right:12px; bottom:2px; height:5px; border-radius:3px; overflow:hidden; background:var(--ax-black); }
+  html:root body.gbar.bview[data-page="analyze"] #anaEvalH i{ display:block; height:100%; background:var(--ax-white); transition:width var(--dur); }
+  html:root body.gbar.bview[data-page="analyze"] #anaEvalH.flip{ transform:scaleX(-1); }
+  html:root body.gbar.bview.noeval[data-page="analyze"] #anaEvalH{ display:none; }
+  html:root body.gbar.bview[data-page="analyze"] #anaExpBtn{ display:none; } /* phones: the Explorer bar slot */
+  html:root body.gbar.bview[data-page="analyze"] #topBar{ grid-row:4; }
+  html:root body.gbar.bview[data-page="analyze"] #boardWrap{ grid-row:5; }
+  html:root body.gbar.bview[data-page="analyze"] #gSlim{ grid-row:6; }
+  html:root body.gbar.bview[data-page="analyze"] #boardCol > #anaOpen{ grid-row:7; grid-column:1; width:auto; margin:0; min-height:0; padding:0 10px; background:var(--panel2); }
+  html:root body.gbar.bview[data-page="analyze"] #botBar{ grid-row:8; }
+  html:root body.gbar.bview[data-page="analyze"] #anaBox, html:root body.gbar.bview[data-page="analyze"] #revLine, html:root body.gbar.bview[data-page="analyze"] #anaExp{ grid-row:9; grid-column:1; min-height:0; }
+  html:root body.gbar.bview[data-page="analyze"] #anaExp{ overflow-y:auto; overscroll-behavior:contain; padding:4px 10px 8px; }
+  html:root body.gbar.bview[data-page="analyze"].ana-exp #anaBox, html:root body.gbar.bview[data-page="analyze"].ana-exp #revLine{ display:none !important; }
+  html:root body.gbar.bview[data-page="analyze"].ana-exp #gSlim, html:root body.gbar.bview[data-page="analyze"].exploring:not(.ana-lines) #gSlim{ display:flex; }
+  html:root body.gbar.bview[data-page="analyze"] #revLine.exp{ display:none !important; } /* side line: the line under the board has "Main line"; the move strip shows the game */
+  html:root body.gbar.bview[data-page="analyze"].exploring.ana-lines:not(.ana-exp) #anaBox{ display:flex !important; }
+  html:root body.gbar.bview[data-page="analyze"] .ax-head{ min-height:32px; } html:root body.gbar.bview[data-page="analyze"] .ax-cols{ display:none; }
+  .se-head h1{ font-size:19px; }
+}
+@media (max-width:380px){ .ax-src{ font-size:11px; } .ax-cols, #anaExp .ax-row{ column-gap:6px; } .se-p img{ height:34px; } .se-pal{ grid-template-rows:repeat(2,46px); } }
+@media (min-width:701px), (orientation:landscape){ body[data-page="analyze"].ana-lines-off #anaBox{ display:none !important; } }
+@media (prefers-reduced-motion:reduce){ #anaEvalH i{ transition:none !important; } }
+.ah-card:focus, .se-card:focus{ outline:none; }
+.se-side:has(.se-err:not([hidden])) .se-hint{ display:none; } /* the error replaces the hint */
+.ax-t{ white-space:nowrap; }
+/* short phones: while the explorer is open the player strips step aside so the board keeps a usable size */
+@media (max-width:700px) and (orientation:portrait) and (max-height:700px){
+  html:root body.gbar.bview[data-page="analyze"].ana-exp{ --bar-h:0px; }
+  html:root body.gbar.bview[data-page="analyze"].ana-exp #topBar, html:root body.gbar.bview[data-page="analyze"].ana-exp #botBar{ display:none; }
+}
+/* saved analyses: an open button (title, date) plus a delete button per row */
+.as-row{ padding:0 8px 0 0; gap:4px; }
+#modal .as-open{ flex:1; min-width:0; display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 8px 8px 16px; border:0; border-radius:0; background:none; box-shadow:none; color:var(--fg); font:inherit; font-weight:700; text-align:left; cursor:pointer; }
+#modal .as-open .uirow-t{ flex:1; min-width:0; } #modal .as-open .uirow-s{ display:block; color:var(--dim); font-size:13px; font-weight:500; margin-top:2px; }
+#modal .as-del{ flex:none; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; border-radius:10px; background:none; box-shadow:none; color:var(--dim); cursor:pointer; }
+@media (hover:hover){ #modal .as-del:hover{ background:var(--surface-2); color:var(--fg); } }
+#modal .as-open:focus-visible, #modal .as-del:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.se-side > *{ flex-shrink:0; } /* desktop: the side column scrolls instead of squeezing the hint */
+/* desktop / landscape: the panel (title row, controls, lines, explorer) scrolls when it is taller than the board column */
+@media (min-width:701px), (orientation:landscape){ body[data-page="analyze"] #panel{ overflow-y:auto; overscroll-behavior:contain; } }

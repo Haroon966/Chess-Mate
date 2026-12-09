@@ -4,19 +4,7 @@
 .ur-text, .cb-cap.ur, .lp .ur-text{ font-family:var(--urfont); font-size:1.25rem; line-height:2; }
 bdi[dir="ltr"]{ font-family:"Segoe UI",system-ui,sans-serif; font-size:.82em; unicode-bidi:isolate; }
 
-/* ---------- board overlay (glows + arrows) ---------- */
-#boardWrap{ position:relative; width:var(--bs); height:var(--bs); flex:none; }
-#overlay{ position:absolute; inset:0; pointer-events:none; z-index:6; border-radius:4px; overflow:hidden; }
-#overlay svg{ position:absolute; inset:0; width:100%; height:100%; }
-.hlsq{ position:absolute; width:12.5%; height:12.5%; box-sizing:border-box; border-radius:4px; }
-.hlsq.info{ box-shadow:inset 0 0 0 4px rgba(255,200,60,.95), inset 0 0 18px 6px rgba(255,200,60,.55); }
-.hlsq.lesson{ box-shadow:inset 0 0 0 4px rgba(74,163,223,.95), inset 0 0 20px 8px rgba(74,163,223,.55); animation:hlpulse 1.6s ease-in-out infinite; }
-.hlsq.ok{ background:rgba(129,182,76,.45); box-shadow:inset 0 0 0 4px rgba(129,182,76,1); }
-.hlsq.bad{ background:rgba(224,68,62,.5); box-shadow:inset 0 0 0 4px rgba(224,68,62,1); animation:hlfade .7s ease-out forwards; }
-@keyframes hlpulse{ 50% { opacity:.55; } }
-@keyframes hlfade{ to { opacity:0; } }
-#boardWrap.shake{ animation:shake .38s; }
-@keyframes shake{ 20%,60% { transform:translateX(-6px); } 40%,80% { transform:translateX(6px); } }
+/* board overlay rules (#boardWrap, #overlay, .hlsq, shake) live in app.css: every board page needs them, with or without the coach */
 body.lesson #eval, body.lesson #topBar, body.lesson #botBar{ visibility:hidden; }
 
 /* ---------- coach bubble ---------- */

@@ -87,6 +87,9 @@ function exe() { if (process.env.PW_BUNDLED_CHROMIUM) return undefined; for (con
         const nav = await page.evaluate(() => { const n = document.querySelector('.pz-links'); return n ? [...n.querySelectorAll('a')].map((a) => { const r = a.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }) : null; });
         log(T + name + ': header nav links present and >=44px tall', !!nav && nav.length >= 3 && nav.every((x) => x[1] >= 44), JSON.stringify(nav));
       } else if (PH && name === 'analyze') {
+        // analyze.html without params opens the start hub over the board; its close button shows the board (and the bottom bar)
+        const hub = await R(page, '#anaHub'); log(T + name + ': start hub shown, close button reveals the board', !!hub && hub.vis);
+        if (hub && hub.vis) { await page.tap('#anaHub [data-h="close"]'); await sleep(200); }
         log(T + name + ': phone analysis board: tab bar hidden, bottom bar shown instead', !tb.shown && !!(await R(page, '#gBar')).vis);
       } else {
       log(T + name + ': tab bar visible', tb.shown);

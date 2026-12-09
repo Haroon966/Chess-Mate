@@ -1060,7 +1060,7 @@
       if (want && S.setup) loadLessons().then(() => { if (L.active && allLessons().some((l) => l.id === want && !l.hidden)) startLesson(want); });
       return;
     }
-    if (!S.setup) openSetup(true);
+    if (!S.setup) { if (document.body.dataset.page !== 'analyze') openSetup(true); } // the analysis board opens straight to its own start menu (coach choice stays in Settings)
     else if (!S.off) { if (S.level === 'learn' && !PG && (typeof page === 'undefined' || page === 'game')) enterLessons(); greet(); } // on reload the app lands on Home: don't start lessons on a hidden page
   }
 

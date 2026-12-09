@@ -208,7 +208,7 @@ function startGame(c) {
   cfg = { mode:c.mode, bot:c.bot || null, color:c.color || 'w', tc:c.tc || null, human:null, ana:!!c.ana };
   cfg.human = c.mode === 'two' ? null : c.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : c.color;
   if (cfg.bot) $('level').value = String(levelOf(cfg.bot.elo));
-  showPage('game'); newGame();
+  showPage('game'); newGame(c.fen || undefined);
 }
 
 function newGame(fen) {
@@ -314,6 +314,7 @@ function capturedBy(board, color) { // enemy pieces missing from the board = cap
 const material = (board, c) => board.reduce((a, p) => a + (p && p[0] === c && PVAL[p[1]] ? PVAL[p[1]] : 0), 0);
 
 function nameOf(c) {
+  if (document.body.dataset.page === 'analyze' && typeof auMeta === 'function') { const n = auMeta()[c]; if (n) return `<span class="pname">${esc(n)}</span>`; } // names from the analysis title
   if (cfg.mode === 'two') return `<span class="pname">${c === 'w' ? 'White' : 'Black'}</span>`;
   if (cfg.mode === 'import') { const n = cfg.names && cfg.names[c], e = (cfg.elos && cfg.elos[c]) || (humanColor() && c !== humanColor() && cfg.opp && cfg.opp.elo) || null;
     return `<span class="pname">${esc(n || (c === humanColor() ? 'You' : c === 'w' ? 'White' : 'Black'))}${e ? ` <span class="plevel">${esc(e)}</span>` : ''}</span>`; }
@@ -736,13 +737,14 @@ function maybeBot() {
 // ---------------------------------------------------------------- analysis board (analyze.html)
 // You move the pieces for BOTH colours; after every move the engine works out the best move for the side to move (green arrow)
 // and for the other side as if it were their turn (blue arrow), both with an evaluation from White's point of view.
-const ANA_COL = { mover:'#7fc24b', other:'#4aa3df' };
+const ANA_COL = { mover:'#7fc24b', other:'#e5603f' }; // other = threat: what the side NOT to move would play (red-ish)
 let anaGen = 0, anaKey = '', anaArrows = [], anaEval = null, anaSt = null;
 const anaScore = AnaCore.anaScore;
+const anaLinesN = () => Math.max(1, Math.min(3, +SET.anaN || 3)); // number of engine lines (Settings: 1-3)
 // anaSt = { s (position), rows (top lines for the side to move), sel (previewed row), other: html | null, note: html | null }
 function anaRow(st, row, i, sel) {
   const nm = st.turn === 'w' ? 'White' : 'Black', bar = `<i style="background:${ANA_COL.mover}"></i>`;
-  return `<div class="arow aline${sel === i ? ' sel' : ''}" data-i="${i}" role="button" tabindex="0" title="${sel === i ? 'Tap again to play this move' : 'Tap to preview this move'}">${bar}<span>${i === 0 ? `<b>Best now · ${nm}</b>: ` : `<b>#${i + 1}</b>: `}<b class="abest">${esc(row.san)}</b> <em>${esc(row.score)}</em><small>${esc(row.line.join(' '))}</small></span></div>`;
+  return `<div class="arow aline${sel === i ? ' sel' : ''}" data-i="${i}" role="button" tabindex="0" title="Play ${esc(row.san)}" aria-label="Play ${esc(row.san)}, ${esc(row.score)}: ${esc(row.line.join(' '))}">${bar}<span>${i === 0 ? `<b>Best now · ${nm}</b>: ` : `<b>#${i + 1}</b>: `}<b class="abest">${esc(row.san)}</b> <em>${esc(row.score)}</em><small>${esc(row.line.join(' '))}</small></span></div>`;
 }
 function anaOneLine(st, r, label, col, status) { // single-line row (the other side, or a mate/stalemate note)
   const nm = st.turn === 'w' ? 'White' : 'Black', bar = `<i style="background:${esc(col)}"></i>`;
@@ -753,25 +755,38 @@ function anaOneLine(st, r, label, col, status) { // single-line row (the other s
 }
 function anaPaint() {
   const box = $('anaBox'), a = anaSt; if (!box || !a) return;
-  box.innerHTML = a.rows.map((r, i) => anaRow(a.s, r, i, a.sel)).join('') + (a.note || '') + (a.other || '');
-  anaArrows = [];
-  const pick = a.rows[a.sel != null ? a.sel : 0], on = SET.anaArrows !== false; if (pick && on) anaArrows.push({ from:pick.move.from, to:pick.move.to, col:ANA_COL.mover });
-  if (a.otherMove && on) anaArrows.push({ from:a.otherMove.from, to:a.otherMove.to, col:ANA_COL.other });
-  drawMarks(); if (typeof gbPaint === 'function') gbPaint(); // phones: the slim line shows the top line
+  const head = a.depth ? `<div class="arow adepth"><span><small>Depth ${a.depth}${a.eng ? ' · ' + esc(a.eng) : ''} · tap a line to play it</small></span></div>` : '';
+  box.innerHTML = head + a.rows.map((r, i) => anaRow(a.s, r, i, a.sel)).join('') + (a.note || '') + (a.other || '');
+  anaArrowsPaint();
+  if (typeof gbPaint === 'function') gbPaint(); // phones: the slim line shows the top line
+}
+// suggestion arrow (SET.anaArrows, the best move or the previewed line) + threat arrow (SET.anaThreat: the other side's best move)
+function anaArrowsPaint() {
+  const a = anaSt; anaArrows = []; if (!a) { drawMarks(); return; }
+  const pick = a.rows[a.sel != null ? a.sel : 0]; if (pick && SET.anaArrows !== false) anaArrows.push({ from:pick.move.from, to:pick.move.to, col:ANA_COL.mover });
+  if (a.otherMove && SET.anaThreat !== false) anaArrows.push({ from:a.otherMove.from, to:a.otherMove.to, col:ANA_COL.other, w:12, op:0.75 });
+  drawMarks();
+}
+function anaPreview(i) { // hover / keyboard focus on a line: its arrow, without rebuilding the list (keeps focus)
+  if (!anaSt || anaSt.sel === i) return; anaSt.sel = i;
+  const box = $('anaBox'); if (box) box.querySelectorAll('.aline').forEach((e) => e.classList.toggle('sel', +e.dataset.i === i));
+  anaArrowsPaint();
 }
 function anaArrowsSet(on) { // engine arrows on the analysis board (desktop checkbox #anaArr, phone Options switch)
   SET.anaArrows = !!on; saveSettings(); const c = $('anaArr'); if (c) c.checked = !!on;
   if (anaSt) anaPaint(); else { anaArrows = []; drawMarks(); }
 }
-function anaClick(e) {
+function anaClick(e) { // one tap plays the line's first move, exactly like that move on the board (main line at the end, else a side line)
   const el = e.target.closest && e.target.closest('.aline'); if (!el || !anaSt) return;
-  const i = +el.dataset.i, a = anaSt;
-  if (a.sel === i && a.rows[i]) {
-    if (!atLatest() || a.s !== cur()) return toast('Go to the latest position to play a move');
-    const m = legalNow.find((x) => x.from === a.rows[i].move.from && x.to === a.rows[i].move.to && (x.promo || null) === (a.rows[i].move.promo || null));
-    if (m) play(m); return;
-  }
-  a.sel = i; anaPaint();
+  const row = anaSt.rows[+el.dataset.i]; if (!row || anaSt.s !== cur()) return;
+  anaPlayMove(row.move);
+}
+function anaPlayMove(mv) { // analysis board: play a move given as {from,to,promo} on the viewed position (engine line, explorer row)
+  if (lesson() || thinking || !mv) return false;
+  const m = legalHere().find((x) => x.from === mv.from && x.to === mv.to && (x.promo || null) === (mv.promo || null)); if (!m) return false;
+  if (exCan()) { if (exBusy()) return false; selected = -1; attempt(m); return true; }
+  if (!atLatest() || over) { toast('Go to the latest position to play a move'); return false; }
+  selected = -1; attempt(m); return true;
 }
 // Searches cannot be interrupted inside the worker, and killing it on every move would respawn it each time. Instead stale results are
 // dropped by a generation counter, and at most ONE newer request waits behind the one in flight (intermediate positions are skipped).
@@ -786,18 +801,18 @@ function anaRun(s, gen) {
   if (!mine()) return Promise.resolve();
   const run = (st, n) => ask({ type:'deep', state:st, depth:lv.depth, time:lv.time, multipv:n });
   const oth = AnaCore.anaOther(s), other = oth.ok ? oth.state : null;
-  return run(s, 3).then((d1) => {
+  return run(s, anaLinesN()).then((d1) => {
     if (!mine() || !d1 || d1.cancelled || !d1.deep) return;
     const r1 = d1.deep;
     anaEval = AnaCore.whiteEval(r1, s.turn); renderEval();
-    const rows = AnaCore.fmtLines(s, r1.alts && r1.alts.length ? r1.alts : [r1], 3), who = s.turn === 'w' ? 'Black' : 'White';
-    anaSt = { s, rows, sel:null, other:null, otherMove:null, note:null };
+    const rows = AnaCore.fmtLines(s, r1.alts && r1.alts.length ? r1.alts : [r1], anaLinesN()), who = s.turn === 'w' ? 'Black' : 'White';
+    anaSt = { s, rows, sel:null, other:null, otherMove:null, note:null, depth:r1.depth || 0, eng:r1.engine === 'stockfish' ? 'Stockfish' : 'Built-in engine' };
     if (!other) { anaSt.note = `<div class="arow"><span><small>${who} cannot be analysed ${oth.reason === 'check' ? 'while the king is in check' : 'in this position'}.</small></span></div>`; anaPaint(); return; }
-    if (oth.status === 'checkmate' || oth.status === 'stalemate') { anaSt.other = anaOneLine(other, null, 'If it were their move', ANA_COL.other, oth.status); anaPaint(); return; }
+    if (oth.status === 'checkmate' || oth.status === 'stalemate') { anaSt.other = anaOneLine(other, null, 'Threat · if it were their move', ANA_COL.other, oth.status); anaPaint(); return; }
     anaSt.note = '<div class="arow"><span>…and for the other side…</span></div>'; anaPaint();
     return run(other, 1).then((d2) => {
       if (!mine() || !d2 || d2.cancelled || !d2.deep) return;
-      anaSt.note = null; anaSt.otherMove = d2.deep.move || null; anaSt.other = anaOneLine(other, d2.deep, 'If it were their move', ANA_COL.other); anaPaint();
+      anaSt.note = null; anaSt.otherMove = d2.deep.move || null; anaSt.other = anaOneLine(other, d2.deep, 'Threat · if it were their move', ANA_COL.other); anaPaint();
     });
   });
 }
@@ -805,7 +820,7 @@ function analyze() {
   const box = $('anaBox');
   if (!box || !cfg.ana || document.body.dataset.page !== 'analyze') { if (anaKey) { anaKey = ''; anaGen++; anaPending = null; anaArrows = []; anaEval = null; anaSt = null; } return; }
   anaUI();
-  const s = cur(), key = JSON.stringify([s.board, s.turn, s.castle, s.ep, SET.anaLevel]);
+  const s = cur(), key = JSON.stringify([s.board, s.turn, s.castle, s.ep, SET.anaLevel, anaLinesN()]);
   if (key === anaKey) return; anaKey = key; anaArrows = []; anaEval = null; anaSt = null; const gen = ++anaGen; renderEval();
   if (over || reviewRec) { box.classList.add('hide'); drawMarks(); return; }
   const st = Chess.status(s);
@@ -828,6 +843,8 @@ function anaUI() {
   $('anaClr').onclick = () => { $('anaTxt').value = ''; $('anaErr').textContent = ''; };
   $('anaGo').onclick = () => { const r = anaLoadText($('anaTxt').value); $('anaErr').textContent = r.ok ? '' : r.error; if (r.ok) { $('anaLoad').classList.add('hide'); $('anaLoadT').setAttribute('aria-expanded', 'false'); } };
   box.addEventListener('click', anaClick);
+  box.addEventListener('mouseover', (e) => { const el = e.target.closest && e.target.closest('.aline'); if (el) anaPreview(+el.dataset.i); });
+  box.addEventListener('focusin', (e) => { const el = e.target.closest && e.target.closest('.aline'); if (el) anaPreview(+el.dataset.i); });
   box.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('aline')) { e.preventDefault(); anaClick(e); } });
 }
 // start a fresh analysis game from validated FEN / PGN text; returns AnaCore.parseInput's result
@@ -844,6 +861,7 @@ function anaLoadText(text) {
     evals.push(stt === 'checkmate' ? (nx.turn === 'w' ? -99000 : 99000) : stt === 'stalemate' || stt === 'insufficient' ? 0 : Chess.score(nx, 2));
   }
   view = positions.length - 1; selected = -1; legalNow = Chess.legal(last()); over = false; result = null; anaKey = '';
+  if (typeof anaMetaFromGame === 'function') anaMetaFromGame(g); else window.anaPendingGame = g; // title "White – Black" from the PGN tags (ana-ui.js; at boot it loads after this)
   render(); saveGame();
   toast(r.warn ? r.warn + ' — loaded up to there' : r.kind === 'fen' ? 'Position loaded' : `Loaded ${moves.length} move${moves.length === 1 ? '' : 's'}`);
   return r;
@@ -896,7 +914,8 @@ function currentGame() {
   const tags = { White: cfg.mode === 'two' ? 'White' : human === 'w' ? 'You' : bot.name, Black: cfg.mode === 'two' ? 'Black' : human === 'b' ? 'You' : bot.name };
   if (bot) tags[human === 'w' ? 'BlackElo' : 'WhiteElo'] = String(bot.elo);
   if (cfg.tc) tags.TimeControl = `${cfg.tc.base}+${cfg.tc.inc}`;
-  return { start:positions[0], moves, tags, result:resCode() };
+  const g = { start:positions[0], moves, tags, result:resCode() };
+  return cfg.ana && typeof anaMetaDecorate === 'function' ? anaMetaDecorate(g) : g; // analyze.html: player names + result typed by the user (ana-ui.js)
 }
 function copyText(t, ok) {
   const done = () => toast(ok || 'Copied');
@@ -1043,6 +1062,7 @@ function leaveAnalysisView() {
 //   game.html                  resume the saved game, else an empty two-player board
 //   game.html?mode=bot|two     same (bot with nothing saved -> play.html)
 //   game.html?new=bot&bot=<id>&color=w|b|r&tc=<k>   start a game (the URL is then cleaned so a reload resumes it)
+//                              &fen=<FEN> (optional): start from that position (analysis board "Practice vs computer")
 //   game.html?new=two&tc=<k>   start pass-and-play
 //   game.html?review=<id>      open a finished game from the history list (never overwrites the saved game)
 //   learn.html                 Learn mode (lesson path); the player's saved game is untouched
@@ -1059,7 +1079,9 @@ function bootMulti() {
       if (!r.ok) toast(ho.kind === 'hist' && !txt ? 'That game was not found' : r.error);
       try { history.replaceState(null, '', 'analyze.html'); } catch (e) {}
     }
-    if (!loaded && !(restoreGame(true) && !result)) startGame({ mode:'two', color:'w', tc:null, ana:true });
+    const restored = !loaded && restoreGame(true) && !result;
+    if (!loaded && !restored) startGame({ mode:'two', color:'w', tc:null, ana:true });
+    window.anaBoot = { handoff:!!ho, restored:!!restored }; // ana-ui.js: no handoff -> the start hub ("continue" row when restored)
     handled = true;
   }
   else if (q.get('review')) {
@@ -1086,7 +1108,9 @@ function bootMulti() {
     const tc = tcFrom((q.get('tc') || 'none').replace(/ /g, '+'));
     if (q.get('new') === 'bot') {
       const bot = BOTS.find((b) => b.id === q.get('bot')) || BOTS[2], col = ['w', 'b', 'r'].includes(q.get('color')) ? q.get('color') : 'w';
-      startGame({ mode:'bot', bot, color:col, tc });
+      const pf = q.get('fen') ? AnaCore.parseInput(q.get('fen')) : null; // &fen=: start from a position ("Practice vs computer" on the analysis board)
+      if (pf && !pf.ok) toast(pf.error + ' Starting from the usual position.');
+      startGame({ mode:'bot', bot, color:col, tc, fen:pf && pf.ok && pf.kind === 'fen' ? Chess.toFEN(pf.game.start, 1) : undefined });
     } else startGame({ mode:'two', color:'w', tc });
     history.replaceState(null, '', 'game.html?mode=' + cfg.mode); handled = true;
   }
