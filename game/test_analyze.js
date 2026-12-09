@@ -133,7 +133,7 @@ ok(A.anaKey(true) !== A.anaKey(false), 'keys differ');
 })();
 // source-level guards
 const app = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'), pages = fs.readFileSync(path.join(__dirname, 'pages.js'), 'utf8');
-ok(/Analyze<\/a>/.test(pages) && /analyze\.html\?hist=/.test(pages), 'history items link to analyze.html?hist=');
+ok(/act: 'board', href: 'analyze.html\?hist=/.test(pages), 'history items link to analyze.html?hist= (row "…" sheet: Open on the analysis board)');
 ok(/multipv:n/.test(app) && /parseHandoff/.test(app), 'app uses multipv and the handoff parser');
 ok(/function archiveGame\(\)[^]*?cfg\.ana/.test(app), 'archiveGame skips analysis games');
 ok(/savedGame = .*!d\.ana/.test(pages), 'Home resume ignores analysis saves');

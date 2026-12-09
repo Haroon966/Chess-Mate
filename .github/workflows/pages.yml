@@ -25,7 +25,10 @@ jobs:
           set -e
           for f in game/test_*.js game/coach/test_*.js; do echo "== $f"; node "$f"; done
       - name: Validate lessons
-        run: node game/coach/validate_lessons.js
+        run: |
+          node game/coach/validate_lessons.js
+          node game/coach/validate_lessons.js --extra
+          node game/scripts/build-lessons.js --check
       - name: Check relative URLs, head tags and precache list
         run: node game/scripts/build.js --check
 

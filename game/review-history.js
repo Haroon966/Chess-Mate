@@ -1,6 +1,6 @@
 // review-history.js - last ~20 game-review summaries kept in storage (key 'chessReviews') + the accuracy-trend view.
 // UMD: global `ReviewHistory` (browser) or require('./review-history.js') (node tests; falls back to an in-memory store).
-//   ReviewHistory.add(entry)   entry = {id, t(ms), opp, mode:'bot'|'two', you:'w'|'b'|null, res:'1-0'|'0-1'|'1/2-1/2'|'*',
+//   ReviewHistory.add(entry)   entry = {id, t(ms), opp, mode:'bot'|'two'|'import', you:'w'|'b'|null, gid (history game id, optional), res:'1-0'|'0-1'|'1/2-1/2'|'*',
 //                                       acc (your accuracy, or the mean of both sides in two-player), accOpp, perf, n(moves), lvl}
 //                              upsert by id, newest first, capped at ReviewHistory.MAX (20)
 //   ReviewHistory.list() / clear() / sparkline(values, w, h) -> svg string / html() -> list + sparkline markup for a modal
@@ -38,10 +38,11 @@
     if (!v.length) return '';
     const pad = 8, X = (i) => (v.length > 1 ? pad + i / (v.length - 1) * (w - 2 * pad) : w / 2), Y = (a) => h - pad - (Math.max(0, Math.min(100, a)) / 100) * (h - 2 * pad);
     const pts = v.map((a, i) => X(i).toFixed(1) + ',' + Y(a).toFixed(1));
-    return `<svg class="spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="Accuracy trend"><rect width="${w}" height="${h}" rx="8" fill="#232220"/>` +
-      `<line x1="${pad}" x2="${w - pad}" y1="${Y(50)}" y2="${Y(50)}" stroke="#444" stroke-dasharray="3 4"/>` +
-      (v.length > 1 ? `<polyline points="${pts.join(' ')}" fill="none" stroke="#81b64c" stroke-width="2.5" stroke-linejoin="round"/>` : '') +
-      v.map((a, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(a).toFixed(1)}" r="${i === v.length - 1 ? 4.5 : 3}" fill="${i === v.length - 1 ? '#fff' : '#81b64c'}"/>`).join('') + '</svg>';
+    // theme tokens (style= so CSS variables work in both themes; the fallbacks are the dark values)
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="Accuracy trend"><rect width="${w}" height="${h}" rx="8" style="fill:var(--surface-1,#232220)"/>` +
+      `<line x1="${pad}" x2="${w - pad}" y1="${Y(50)}" y2="${Y(50)}" style="stroke:var(--line,#444)" stroke-dasharray="3 4"/>` +
+      (v.length > 1 ? `<polyline points="${pts.join(' ')}" fill="none" style="stroke:var(--green,#81b64c)" stroke-width="2.5" stroke-linejoin="round"/>` : '') +
+      v.map((a, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(a).toFixed(1)}" r="${i === v.length - 1 ? 4.5 : 3}" style="fill:${i === v.length - 1 ? 'var(--fg,#fff)' : 'var(--green,#81b64c)'}"/>`).join('') + '</svg>';
   }
   function outcome(e) {
     if (!e.you || !e.res || e.res === '*') return e.res && e.res !== '*' ? e.res : '·';
@@ -72,12 +73,17 @@
     const half = Math.floor(vv.length / 2), mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
     return { n: l.length, avg: mean(vv), delta: half ? mean(vv.slice(half)) - mean(vv.slice(0, half)) : null, last: vv[vv.length - 1], accs: vv };
   }
-  // Join finished games (Store.history records: {id,date,moves(plies),mode}) to review summaries. Reviews are keyed by their own
-  // id, not the game id, so match on mode + ply count + "game ended before the review was stored" (latest such game wins).
+  // Join finished games (Store.history records: {id,date,moves(plies),mode}) to review summaries. Newer reviews carry the game id
+  // (gid: the history record they were made from, e.g. an imported chess.com game) and join on it, latest review winning.
+  // Older reviews have no gid, so match on mode + ply count + "game ended before the review was stored" (latest such game wins).
   // Returns {gameId: reviewEntry}.
   function join(games, reviews) {
-    const out = {}, used = {};
-    (reviews || list()).slice().sort((a, b) => (a.t || 0) - (b.t || 0)).forEach((e) => {
+    const out = {}, used = {}, ids = {};
+    (games || []).forEach((g) => { ids[g.id] = 1; });
+    const rs = (reviews || list()).slice().sort((a, b) => (a.t || 0) - (b.t || 0));
+    rs.forEach((e) => { if (e.gid && ids[e.gid]) { out[e.gid] = e; used[e.gid] = 1; } });
+    rs.forEach((e) => {
+      if (e.gid && ids[e.gid]) return;
       const c = (games || []).filter((g) => !used[g.id] && (g.mode || 'bot') === (e.mode || 'bot') && (g.moves | 0) === (e.n | 0) && (g.date || 0) <= (e.t || 0) + 5000)
         .sort((a, b) => (b.date || 0) - (a.date || 0))[0];
       if (c) { out[c.id] = e; used[c.id] = 1; }

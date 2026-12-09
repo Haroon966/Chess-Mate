@@ -7,7 +7,10 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const GAME = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(GAME, p), 'utf8');
-const LESSONS = JSON.parse(read('coach/lessons.json')).lessons;
+// the course as the app builds it: original 17 (lessons.json) + the newer ones (lessons-extra.json), in unit order; hidden lessons (placement quiz) are not on the path
+const BASE_L = JSON.parse(read('coach/lessons.json')).lessons, EXTRA_J = JSON.parse(read('coach/lessons-extra.json'));
+const BY_ID = Object.fromEntries(BASE_L.concat(EXTRA_J.lessons).map((l) => [l.id, l]));
+const LESSONS = EXTRA_J.units.flatMap((u) => u.lessons).map((id) => BY_ID[id]);
 const HTML_IDS = [...new Set([...read('legacy.html').matchAll(/id="([\w-]+)"/g)].map((m) => m[1]))];
 const sqIdx = (n) => (8 - +n[1]) * 8 + (n.charCodeAt(0) - 97);
 let curEnv = null;
@@ -89,7 +92,7 @@ async function makeEnv(o = {}) {
   const ctx = vm.createContext(sb); E.ctx = ctx;
   const run = (code, name) => vm.runInContext(code, ctx, { filename: name || 'x' });
   E.run = run;
-  run(read('engine.js'), 'engine.js'); run(read('coach/coach.js'), 'coach.js');
+  run(read('icons.js'), 'icons.js'); run(read('engine.js'), 'engine.js'); run(read('coach/coach.js'), 'coach.js');
   run(`var positions=[Chess.newGame()], moves=[], sans=[], evals=[0], view=0, selected=-1, legalNow=Chess.legal(positions[0]), flipped=false, over=false, thinking=false;
     function render(){ __h.renders++; if(window.CoachUI&&CoachUI.afterRender) CoachUI.afterRender(); }
     function play(){} function takeback(){} function maybeBot(){} function cancelBot(){} function sfx(n){ __h.sfx.push(n); }
@@ -97,6 +100,7 @@ async function makeEnv(o = {}) {
     function mode(){ return 'bot'; } function humanColor(){ return 'w'; } function botColor(){ return 'b'; }
     function atLatest(){ return view===positions.length-1; } function cur(){ return positions[view]; }
     function askPromo(mv){ __h.promo=mv; }`, 'host.js');
+  run(read('trainer-ui.js'), 'trainer-ui.js'); // shared trainer result card / banner (learn.html loads it before coach-ui.js)
   run(read('coach/coach-ui.js'), 'coach-ui.js');
   const ui = E.ui = sb.CoachUI;
   const flush = E.flush = () => new Promise((r) => setImmediate(r));
@@ -174,11 +178,11 @@ LESSONS.forEach((l, i) => test('a.' + l.id, 'scripted completion of lesson ' + l
   t(evId === (last ? 'lesson.all_done' : 'lesson.done'), 'final event was ' + evId + ' expected ' + (last ? 'lesson.all_done' : 'lesson.done'));
   t(!E.errors.length, 'errors: ' + E.errors[0]); return t.f;
 }));
-test('a.count', 'lessons.json has 17 lessons', async () => { const t = mk(); t(LESSONS.length === 17, 'count=' + LESSONS.length); return t.f; });
+test('a.count', 'course = 17 original + new lessons, all in a unit', async () => { const t = mk(); t(LESSONS.length === 17 + EXTRA_J.lessons.filter((l) => !l.hidden).length, 'count=' + LESSONS.length); t(LESSONS.every(Boolean), 'unit lists an unknown lesson'); return t.f; });
 test('a.last_alone', 'finishing last lesson with others undone is not all_done', async () => {
   const t = mk(), E = await makeEnv(); await E.startLesson(LESSONS[LESSONS.length - 1].id);
   const r = await playLesson(E); t(!r, r);
-  t(E.st().ST.ev.id !== 'lesson.all_done', 'all_done shown with only 1/17 done'); t(!/🏆/.test(E.pane()), 'trophy shown with only 1/17 done'); return t.f;
+  t(E.st().ST.ev.id !== 'lesson.all_done', 'all_done shown with only 1/17 done'); t(!/lc-trophy/.test(E.pane()), 'trophy shown with only 1/17 done'); return t.f;
 });
 
 async function moveStepEnv() { const E = await makeEnv(); await E.startLesson('king'); await E.skipTo(1); return E; }
@@ -244,7 +248,7 @@ test('f.skip_last', 'skipping last lesson fully: no trophy/all_done unless all d
   const lastId = LESSONS[LESSONS.length - 1].id;
   const t = mk(), E = await makeEnv({ ls: { chessCoachProgress: JSON.stringify({ done: { board: true, king: true }, step: {} }) } }); await E.startLesson(lastId);
   for (let g = 0; g < 10 && E.st().L.lesson; g++) { E.press('lpSkip'); await E.adv(10); }
-  t(!E.st().L.lesson, 'lesson did not end'); t(E.st().ST.ev.id !== 'lesson.all_done', 'all_done event'); t(!/🏆/.test(E.pane()), 'trophy shown'); return t.f;
+  t(!E.st().L.lesson, 'lesson did not end'); t(E.st().ST.ev.id !== 'lesson.all_done', 'all_done event'); t(!/lc-trophy/.test(E.pane()), 'trophy shown'); return t.f;
 });
 
 test('g.stale_promo', 'stale promotion pick after leaving step does nothing', async () => {
@@ -293,6 +297,50 @@ test('l.wrong_piece', 'right pawn move, wrong promotion piece: wrong_piece capti
   E.click(e.from); E.click(e.to); const mv = E.h().promo; t(mv && mv.length, 'askPromo not called'); E.h().promo = null;
   E.ui.attempt(mv.find((x) => x.promo === 'Q'));
   t(E.cap() === L.step.wrong_piece.en, 'caption=' + E.cap()); t(L.wrong === 1, 'L.wrong=' + L.wrong); t(!L.done, 'step marked done'); return t.f;
+});
+// ---------------------------------------------------------------- course progress: stars, XP, streak, placement, practice, old saves
+test('p.stars3', 'clean run of a lesson: 3 stars, XP, streak 1, schema v2 saved', async () => {
+  const t = mk(), E = await makeEnv(); await E.startLesson('fork'); const r = await playLesson(E); t(!r, r);
+  const p = E.prog(); t(p.stars && p.stars.fork === 3, 'stars=' + (p.stars && p.stars.fork)); t(p.xp > 0, 'xp=' + p.xp); t(p.streak && p.streak.n === 1, 'streak=' + JSON.stringify(p.streak)); t(p.v === 2, 'v=' + p.v);
+  t((E.pane().match(/lc-star on/g) || []).length === 3, 'no stars on the result card'); t(!E.errors.length, 'errors: ' + E.errors[0]); return t.f;
+});
+test('p.stars2', 'using a hint costs a star', async () => {
+  const t = mk(), E = await makeEnv(); await E.startLesson('fork'); await E.skipTo(1); E.press('lpHint'); await E.adv(10);
+  const r = await playLesson(E); t(!r, r); t(E.prog().stars.fork === 2, 'stars=' + E.prog().stars.fork); return t.f;
+});
+test('p.reset', 'a wrong move followed by Reset still costs a star (no wiping mistakes)', async () => {
+  const t = mk(), E = await makeEnv(); await E.startLesson('fork'); await E.skipTo(1);
+  E.click('a1'); E.click('a2'); await E.adv(10); E.click('e1'); E.click('e2'); await E.adv(10); // junk clicks: a wrong move attempt
+  const e = E.st().L.step.expect[0]; E.click('h2'); E.click('h3'); await E.adv(10);
+  t(E.st().L.wrong >= 1, 'no wrong counted: ' + E.st().L.wrong); E.press('lpReset'); await E.adv(10);
+  const r = await playLesson(E); t(!r, r); t(E.prog().stars.fork < 3, 'stars=' + E.prog().stars.fork); return t.f;
+});
+test('p.legacy', 'old v1 progress ({done, step}) still loads and is upgraded on the next save', async () => {
+  const t = mk(), E = await makeEnv({ ls: { chessCoachProgress: JSON.stringify({ done: { board: true, king: true }, step: {} }) } });
+  t(E.cards().filter((c) => /done/.test(c.className)).length === 2, 'old done lessons not shown as done');
+  await E.startLesson('rook'); const r = await playLesson(E); t(!r, r);
+  const p = E.prog(); t(p.done.board && p.done.king && p.done.rook, 'a done flag was lost'); t(p.v === 2 && p.xp > 0, 'not upgraded: v=' + p.v + ' xp=' + p.xp); return t.f;
+});
+test('p.placement', 'placement quiz: all six clean -> earlier units marked done, last unit is next', async () => {
+  const t = mk(), E = await makeEnv(); E.press('lpPlace'); await E.adv(10); t(E.st().L.lesson && E.st().L.lesson.placement, 'placement did not start');
+  const r = await playLesson(E); t(!r, r);
+  const p = E.prog(), units = EXTRA_J.units, expect = units.slice(0, 6).flatMap((u) => u.lessons);
+  t(expect.every((id) => p.done[id]), 'units 1-6 not all marked done'); t(!units[6].lessons.some((id) => p.done[id]), 'strategy unit wrongly marked done'); t(p.placed === 7, 'placed=' + p.placed);
+  t(!E.errors.length, 'errors: ' + E.errors[0]); return t.f;
+});
+test('p.placement0', 'placement quiz: skipping the first question starts from the very beginning', async () => {
+  const t = mk(), E = await makeEnv(); E.press('lpPlace'); await E.adv(10); E.press('lpSkip'); await E.adv(10);
+  const r = await playLesson(E); t(!r, r); const p = E.prog(); t(Object.keys(p.done).filter((k) => p.done[k]).length === 0, 'lessons marked done: ' + Object.keys(p.done)); t(p.placed === 1, 'placed=' + p.placed); return t.f;
+});
+test('p.practice', 'practice: built from finished lessons, awards XP and schedules the next review', async () => {
+  const t = mk(), E = await makeEnv({ ls: { chessCoachProgress: JSON.stringify({ done: { board: true, king: true, rook: true, fork: true }, step: {}, at: { board: 1, king: 1, rook: 1, fork: 1 }, xp: 10 }) } });
+  E.press('lpPractice'); await E.adv(10); const L = E.st().L; t(L.lesson && L.lesson.practice, 'practice did not start'); t(L.lesson.steps.every((x) => x.type !== 'show'), 'practice has a show step');
+  const r = await playLesson(E); t(!r, r); const p = E.prog();
+  t(p.xp > 10, 'xp=' + p.xp); t(Object.keys(p.rev).length >= 1 && p.rev.board === 1, 'rev=' + JSON.stringify(p.rev)); t(p.at.board > 1, 'review time not updated'); return t.f;
+});
+test('p.nopractice', 'practice button only appears once a lesson is done; placement only on a fresh course', async () => {
+  const t = mk(), E = await makeEnv(); t(/lpPlace/.test(E.pane()) && !/lpPractice/.test(E.pane()), 'fresh course buttons wrong');
+  const E2 = await makeEnv({ ls: { chessCoachProgress: JSON.stringify({ done: { board: true }, step: {} }) } }); t(/lpPractice/.test(E2.pane()) && !/lpPlace/.test(E2.pane()), 'in-progress course buttons wrong'); return t.f;
 });
 // ---------------------------------------------------------------- runner
 (async () => {

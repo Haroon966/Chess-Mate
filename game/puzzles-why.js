@@ -6,6 +6,7 @@
   const PREF = 'chessPuzzlePrefs';
   const $ = (id) => document.getElementById(id);
   const sheet = () => $('pzWhy');
+  const ic = (n, c) => (typeof Icon === 'function' ? Icon(n, c) : ''); // Lucide icon (icons.js); never in spoken text
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tts = () => (window.PuzzleTTS && (typeof PuzzleTTS.supported !== 'function' || PuzzleTTS.supported()) ? window.PuzzleTTS : null);
 
@@ -52,12 +53,12 @@
     const steps = ex.steps.map((s, i) => '<li><button type="button" class="pz-step" data-i="' + i + '" aria-label="' + esc(t('step') + ' ' + (i + 1) + ': ' + (s.san || '')) + '"><span class="n">' + (i + 1) + '</span><span class="tx"><b>' + esc(s.san || '') + '</b> ' + esc(s.text) + '</span></button></li>').join('');
     const pats = (ex.patterns && ex.patterns.length) ? '<div class="pz-pats" aria-label="' + t('patterns') + '">' + ex.patterns.map((x) => '<span>' + esc(x) + '</span>').join('') + '</div>' : '';
     el.querySelector('.pz-sbody').innerHTML =
-      '<div class="pz-whyhead"><h2 id="pzWhyT" tabindex="-1">' + esc(ex.headline || t('why')) + '</h2><button type="button" class="pz-x" data-close aria-label="' + t('close') + '">✕</button></div>' +
+      '<div class="pz-whyhead"><h2 id="pzWhyT" tabindex="-1">' + esc(ex.headline || t('why')) + '</h2><button type="button" class="pz-x" data-close aria-label="' + t('close') + '">' + ic('x') + '</button></div>' +
       '<div class="pz-ctl">' +
-      (sup ? '<button type="button" id="pzWListen" class="pz-pill primary" aria-pressed="false"><span class="ico" aria-hidden="true">▶</span> <span class="lb">' + t('listen') + '</span></button>' +
-        '<button type="button" id="pzWRate" class="pz-pill" aria-label="' + t('speed') + '">' + rate() + 'x</button>' : '<button type="button" id="pzWListen" class="pz-pill primary" aria-pressed="false"><span class="ico" aria-hidden="true">▶</span> <span class="lb">' + (rtl ? 'پلے' : 'Play') + '</span></button>') +
+      (sup ? '<button type="button" id="pzWListen" class="pz-pill primary" aria-pressed="false"><span class="ico" aria-hidden="true">' + ic('play') + '</span> <span class="lb">' + t('listen') + '</span></button>' +
+        '<button type="button" id="pzWRate" class="pz-pill" aria-label="' + t('speed') + '">' + rate() + 'x</button>' : '<button type="button" id="pzWListen" class="pz-pill primary" aria-pressed="false"><span class="ico" aria-hidden="true">' + ic('play') + '</span> <span class="lb">' + (rtl ? 'پلے' : 'Play') + '</span></button>') +
       '<button type="button" id="pzWLang" class="pz-pill" aria-label="Language" title="English / اردو">' + (rtl ? 'اردو' : 'EN') + '</button>' +
-      (sup ? '<button type="button" id="pzWMute" class="pz-pill" aria-pressed="' + (voiceOn() ? 'false' : 'true') + '" aria-label="' + t('mute') + '">' + (voiceOn() ? '🔊' : '🔇') + '</button>' : '') +
+      (sup ? '<button type="button" id="pzWMute" class="pz-pill" aria-pressed="' + (voiceOn() ? 'false' : 'true') + '" aria-label="' + t('mute') + '">' + ic(voiceOn() ? 'volume-2' : 'volume-x') + '</button>' : '') +
       '</div>' +
       '<p id="pzCap" class="pz-cap" aria-live="polite" lang="' + lang() + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"></p>' +
       (sup ? '' : '<p class="pz-note">' + t('noVoice') + '</p>') +
@@ -69,7 +70,7 @@
   function markListen() {
     const b = $('pzWListen'); if (!b) return;
     b.setAttribute('aria-pressed', playing ? 'true' : 'false');
-    b.querySelector('.ico').textContent = playing ? '❚❚' : '▶';
+    b.querySelector('.ico').innerHTML = ic(playing ? 'pause' : 'play');
     b.querySelector('.lb').textContent = playing ? t('pause') : (tts() ? t('listen') : (lang() === 'ur' ? 'پلے' : 'Play'));
   }
   const caption = (txt) => { const c = $('pzCap'); if (c) c.textContent = txt || ''; };
@@ -173,7 +174,7 @@
         case 'pzWListen': toggle(); break;
         case 'pzWRate': { const r = rate() === 1 ? 1.2 : rate() === 1.2 ? 0.8 : 1; setPref('rate', r); b.textContent = r + 'x'; try { if (tts() && PuzzleTTS.setRate) PuzzleTTS.setRate(r); } catch (er) { /* ignore */ } break; }
         case 'pzWLang': { const was = playing, at = cur; pause(); setPref('lang', lang() === 'ur' ? 'en' : 'ur'); ex = getExplain(P); items = queueItems(); render(); showStep(at, false); if (was) { const k = items.findIndex((it) => it.step === at); ptr = k < 0 ? 0 : k; run(); } $('pzWLang').focus(); break; }
-        case 'pzWMute': { const on = !voiceOn(); setPref('voice', on); try { if (PuzzleTTS.setEnabled) PuzzleTTS.setEnabled(on); } catch (er) { /* ignore */ } if (!on) { const w = playing; pause(); if (w) run(); } b.textContent = on ? '🔊' : '🔇'; b.setAttribute('aria-pressed', on ? 'false' : 'true'); break; }
+        case 'pzWMute': { const on = !voiceOn(); setPref('voice', on); try { if (PuzzleTTS.setEnabled) PuzzleTTS.setEnabled(on); } catch (er) { /* ignore */ } if (!on) { const w = playing; pause(); if (w) run(); } b.innerHTML = ic(on ? 'volume-2' : 'volume-x'); b.setAttribute('aria-pressed', on ? 'false' : 'true'); break; }
         case 'pzWResult': close(true); break;
         case 'pzWNext': pause(); close(false); PZ.next(); break;
       }
@@ -183,5 +184,9 @@
     try { if (tts()) { if (PuzzleTTS.setRate) PuzzleTTS.setRate(rate()); if (PuzzleTTS.setEnabled) PuzzleTTS.setEnabled(voiceOn()); } } catch (e) { /* ignore */ }
   });
 
-  window.PZWhy = { open, close, isOpen, toggle, prime, prefs, setPref, lang: lang, hasTTS: () => !!tts() };
+  // one short explanation for the result sheet (the explainer's summary, else its headline); null when unavailable
+  function summary(p) {
+    try { if (!window.PuzzleExplain || !PuzzleExplain.explain) return null; const e = PuzzleExplain.explain(p, { lang: lang() }); const t = e && (e.summary || e.headline); return t ? { text: String(t), lang: lang() } : null; } catch (e) { return null; }
+  }
+  window.PZWhy = { summary, open, close, isOpen, toggle, prime, prefs, setPref, lang: lang, hasTTS: () => !!tts() };
 })();

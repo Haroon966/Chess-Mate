@@ -9,7 +9,10 @@ const err = (m) => errs.push(m);
 const warns = [];
 const warn = (m) => warns.push(m);
 let data;
-try { data = JSON.parse(fs.readFileSync(path.join(__dirname, 'lessons.json'), 'utf8')); }
+// default: the original course (strict: audio coverage, 14-18 lessons, stalemate lesson). --extra: coach/lessons-extra.json (built by scripts/build-lessons.js;
+// audio is optional there because captions work without it, so the audio coverage + count + stalemate checks are skipped and `hidden` lessons need no recap).
+const EXTRA = process.argv.includes('--extra');
+try { data = JSON.parse(fs.readFileSync(path.join(__dirname, EXTRA ? 'lessons-extra.json' : 'lessons.json'), 'utf8')); }
 catch (e) { console.error('JSON invalid:', e.message); process.exit(1); }
 
 const SQ = /^[a-h][1-8]$/;
@@ -41,6 +44,14 @@ const skippedReplies = [];
 let stalematedShown = false, stalemateAvoidStep = 0;
 const report = [];
 
+if (EXTRA) { // units must reference real lessons, every visible lesson belongs to exactly one unit
+  const have = new Set(data.lessons.map((l) => l.id)); let base = new Set();
+  try { base = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, 'lessons.json'), 'utf8')).lessons.map((l) => l.id)); } catch (e) { err('lessons.json unreadable'); }
+  const seen = new Set();
+  for (const u of data.units || []) for (const id of u.lessons) { if (!have.has(id) && !base.has(id)) err(`unit ${u.id}: unknown lesson ${id}`); if (seen.has(id)) err(`lesson ${id} listed in two units`); seen.add(id); }
+  for (const id of base) if (!seen.has(id)) err(`original lesson ${id} is not in any unit`);
+  for (const l of data.lessons) if (!l.hidden && !seen.has(l.id)) err(`lesson ${l.id} is not in any unit`);
+}
 if (!Array.isArray(data.lessons) || data.version !== 1) err('top-level: need version 1 and lessons[]');
 for (const L of data.lessons) {
   const lw = `lesson ${L.id}`;
@@ -51,7 +62,7 @@ for (const L of data.lessons) {
   if (L.unlock_note) textObj(L.unlock_note, `${lw}.unlock_note`);
   if (!Array.isArray(L.steps) || L.steps.length < 3 || L.steps.length > 7) err(`${lw}: needs 3-7 steps (has ${L.steps && L.steps.length})`);
   const last = L.steps[L.steps.length - 1];
-  if (!last || last.id !== 'recap' || last.type !== 'show') err(`${lw}: last step must be recap/show`);
+  if (!L.hidden && (!last || last.id !== 'recap' || last.type !== 'show')) err(`${lw}: last step must be recap/show`);
   const sids = new Set();
   const counts = {};
   for (const S of L.steps) {
@@ -165,7 +176,7 @@ for (const L of data.lessons) {
   if (L.id === 'stalemate') for (const S of L.steps) if (S._info) report.push(`   ${S.id}: ${S._info}`);
 }
 // audio coverage: every spoken lesson clip, every coach, every language
-{
+if (!EXTRA) {
   const AUD = path.join(__dirname, 'audio');
   let manifest = null, coaches = null;
   try { manifest = JSON.parse(fs.readFileSync(path.join(AUD, 'manifest.json'), 'utf8')); } catch (e) { err(`audio manifest unreadable: ${e.message}`); }
@@ -192,12 +203,13 @@ for (const L of data.lessons) {
   }
 }
 const stal = data.lessons.find((l) => l.id === 'stalemate');
-if (!stal) err('stalemate lesson missing');
+if (EXTRA) { /* original course only */ }
+else if (!stal) err('stalemate lesson missing');
 else {
   if (!stalematedShown) err('stalemate lesson: no real stalemated position (status stalemate) shown');
   if (!stalemateAvoidStep) err('stalemate lesson: no avoid-stalemate mate step');
 }
-if (data.lessons.length < 14 || data.lessons.length > 18) err(`lesson count ${data.lessons.length} outside 14-18`);
+if (!EXTRA && (data.lessons.length < 14 || data.lessons.length > 18)) err(`lesson count ${data.lessons.length} outside 14-18`);
 
 console.log(report.join('\n'));
 if (skippedReplies.length) console.log(`info: scripted reply intentionally skipped after alternative moves: ${skippedReplies.join(', ')}`);

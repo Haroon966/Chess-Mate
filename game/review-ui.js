@@ -3,38 +3,41 @@
 // Loaded BEFORE app.js (classic script: shares app.js's global lexical scope, so it reads/assigns positions, moves, view, render() ... at call time).
 // Needs: review-core.js (ReviewCore), review-pool.js (ReviewPool), review-history.js (ReviewHistory), pgn.js, engine.js.
 // Hooks called from app.js: renderReviewPanel, rvEvalNow/rvEvalText, rvBoardArrows, rvMoveMark, invalidateReview, endRetry, retryMove,
+//   explore (free side lines, needs explore-core.js): exCan, exOn, exBusy, exMove, exEnd, exMsg, exMoveList,
 //   reviewPack/restoreReview (saved game), rvPgnToggle/rvBindPgn (export dialog).
 // App state used from app.js: `review` = { sig, states, mv, you, res[], rc (ReviewCore result), lvl, deep, id, t, deepP, deepRun } (set to null on takeback / new game / any move).
-let revShow = false, revSel = 0, revArrow = true, retry = null, revPool = null, rvLastView = -1;
+let revShow = false, revSel = 0, revArrow = true, retry = null, revPool = null, rvLastView = -1, rvBarPct = null, rvBadgeView = -1;
 const RV_NAME = { book: 'Book', brilliant: 'Brilliant', great: 'Great', best: 'Best', excellent: 'Excellent', good: 'Good', inacc: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder', miss: 'Miss' };
-const RV_ICON = { book: '📖', brilliant: '!!', great: '!', best: '★', excellent: '✓', good: '✓', inacc: '?!', mistake: '?', blunder: '??', miss: '✕' };
+// classification badge icons (Lucide names, icons.js); rvIc() renders them, or '' where icons.js is not loaded (node tests)
+const RV_ICON = { book: 'book-open', brilliant: 'sparkles', great: 'zap', best: 'star', excellent: 'thumbs-up', good: 'check', inacc: 'circle-help', mistake: 'triangle-alert', blunder: 'octagon-x', miss: 'crosshair' };
+const rvIc = (name, cls, label) => (typeof window !== 'undefined' && window.Icon ? window.Icon(name, cls, label) : '');
+// 3D badge artwork (icons/moves/<name>.png); the Lucide icon stays inside as the fallback if the image cannot load
+const RV_ART = { book: 'book', brilliant: 'brilliant', great: 'great', best: 'best', excellent: 'excellent', good: 'good', inacc: 'inaccuracy', mistake: 'mistake', blunder: 'blunder', miss: 'miss' };
+const rvArt = (c) => (RV_ART[c] ? `<img src="icons/moves/${RV_ART[c]}.png" alt="" decoding="async" draggable="false" onerror="this.parentNode.classList.remove('art');this.remove()">` : '');
+const rvBadge = (c, small) => (RV_ICON[c] ? `<span class="rvb art${small ? ' s' : ''} ${c}" title="${RV_NAME[c]}">${rvArt(c)}${rvIc(RV_ICON[c])}</span>` : '');
 const RV_ORDER = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inacc', 'mistake', 'blunder', 'miss'];
 const RV_BAD = ['mistake', 'blunder', 'miss'];
 const RV_GLYPH = { brilliant: '!!', great: '!', inacc: '?!', mistake: '?', blunder: '??', miss: '?' };
 const rvSame = (a, b) => !!a && !!b && a.from === b.from && a.to === b.to && (a.promo || null) === (b.promo || null);
 const rvOK = () => !!(review && review.rc && !retry && positions && review.sig === sigOf());
 const rvOn = () => rvOK() && revShow;
-const rvYou = () => (cfg.mode === 'bot' ? cfg.human : null);
+const rvYou = () => (cfg.mode === 'bot' || cfg.mode === 'import' ? cfg.human || null : null);
+// the other side's name: the bot, or the opponent of an imported game ('Opponent' when unknown); short = first word only
+const rvOppName = (short) => {
+  if (cfg.mode === 'import') { const o = cfg.opp || {}; return o.name ? (short ? o.name : o.name + (o.elo ? ` (${o.elo})` : '')) : 'Opponent'; }
+  return cfg.bot ? (short ? cfg.bot.name.split(' ')[0] : `${cfg.bot.name} (${cfg.bot.elo})`) : null;
+};
+// your name: the imported game's player name for your colour, else 'You'
+const rvYouName = () => (cfg.mode === 'import' && cfg.human && cfg.names && cfg.names[cfg.human]) || 'You';
+const rvSrcName = () => (cfg.src === 'lichess' ? 'Lichess' : cfg.src === 'pgn' ? 'PGN' : 'chess.com');
 const rvStore = {
   get(k) { try { return window.Store ? Store.get(k) : localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { if (window.Store) Store.set(k, v); else localStorage.setItem(k, v); } catch (e) {} },
 };
 
-// ---------------------------------------------------------------- compact (de)serialisation of engine results for the saved game
-const RV_PRO = 'QRBN';
-const rvPk = (m) => (m ? (m.from | (m.to << 6) | ((m.promo ? RV_PRO.indexOf(m.promo) + 1 : 0) << 12)) : -1);
-const rvUpk = (v) => { if (v == null || v < 0) return null; const m = { from: v & 63, to: (v >> 6) & 63 }, p = v >> 12; if (p) m.promo = RV_PRO[p - 1]; return m; };
-function rvPackRes(r) {
-  if (!r) return 0;
-  const lines = r.alts && r.alts.length ? r.alts : r.move ? [{ move: r.move, score: r.score, mate: r.mate, pv: r.pv }] : [];
-  return [r.depth | 0, Math.round(r.score || 0), r.mate == null ? null : r.mate,
-    lines.slice(0, 3).map((a) => [rvPk(a.move), Math.round(a.score || 0), a.mate == null ? null : a.mate].concat((a.pv || []).slice(0, 5).map(rvPk)))];
-}
-function rvUnpackRes(a) {
-  if (!a) return { score: 0, mate: null, move: null, depth: 0, pv: [], alts: [] };
-  const alts = a[3].map((l) => ({ move: rvUpk(l[0]), score: l[1], mate: l[2], pv: l.slice(3).map(rvUpk).filter(Boolean) }));
-  return { depth: a[0], score: a[1], mate: a[2], move: alts[0] ? alts[0].move : null, pv: alts[0] ? alts[0].pv : [], alts };
-}
+// ---------------------------------------------------------------- compact (de)serialisation of engine results: AnalysisStore.packRes/unpackRes (analysis-store.js)
+const rvPackRes = (r) => AnalysisStore.packRes(r);
+const rvUnpackRes = (a) => AnalysisStore.unpackRes(a);
 function reviewPack() { // stored inside the saved game (chessGameV1.rv); undefined when there is nothing valid to keep
   try {
     if (!rvOK() || review.res.length !== positions.length) return undefined;
@@ -50,6 +53,35 @@ function restoreReview(d) { // after restoreGame rebuilt positions/moves: rebuil
   } catch (e) { review = null; }
 }
 function rvBuild(R) { R.rc = ReviewCore.build(R.states, R.mv, R.res, { youColor: R.you, sanFull: PGN.sanFull, Chess }); }
+
+// ---------------------------------------------------------------- saved analyses (AnalysisStore, keyed by the Store.history id)
+// the history id of the game on the board: a reviewed history game / import, or the just-finished own game once archiveGame() stored it
+function rvGid() {
+  try {
+    if (typeof reviewRec !== 'undefined' && reviewRec && reviewRec.id) return reviewRec.id;
+    return gameId && window.Store && Store.history.get(gameId) ? gameId : null;
+  } catch (e) { return null; }
+}
+function rvSaveAna(R) {
+  try {
+    const gid = rvGid(); if (!gid || !window.AnalysisStore || !R || !R.rc) return;
+    const rec = Store.history.get(gid);
+    const you = R.you || (rec && rec.mode === 'bot' && (rec.color === 'w' || rec.color === 'b') ? rec.color : null);
+    const e = AnalysisStore.build({ gid, rec, states: R.states, mv: R.mv, res: R.res, rc: R.rc, you, lvl: R.lvl, engine: R.engine, deep: !!R.deep });
+    if (!AnalysisStore.save(e)) return; // save() dispatches 'chess:analysis'
+    if (!R.goalSent) { R.goalSent = true; window.dispatchEvent(new CustomEvent('chess:goal', { detail: { kind: 'analysis' } })); }
+  } catch (e) {}
+}
+// game.html?review=<id>: rebuild the review from a saved analysis without running the engine. true when restored.
+function rvRestoreSaved(gid) {
+  try {
+    const e = window.AnalysisStore && AnalysisStore.get(gid), p = e && e.pack;
+    if (!p || p.n !== moves.length || !Array.isArray(p.r) || p.r.length !== positions.length) return false;
+    const R = { sig: sigOf(), states: positions.slice(), mv: moves.slice(), you: rvYou(), res: p.r.map(rvUnpackRes), lvl: p.l || 'standard', engine: p.e === 'sf' ? 'stockfish' : 'builtin', deep: !!p.d, id: 'sv_' + gid, t: e.t || Date.now(), coachDone: true, saved: true, goalSent: true };
+    rvBuild(R); review = R; revShow = true; revSel = 0; rvLastView = -1;
+    return true;
+  } catch (err) { review = null; return false; }
+}
 
 function rvCancelPool() { if (revPool) { try { revPool.cancel(); } catch (e) {} revPool = null; } }
 function invalidateReview() { review = null; reviewJob++; rvCancelPool(); if (document.body) document.body.classList.remove('reviewing'); }
@@ -92,7 +124,7 @@ function rvEvalText(ev) { // ev = {cp (white view), mate (white view signed|null
   const v = ev.cp / 100;
   return (v > 0 ? '+' : '') + v.toFixed(1);
 }
-function rvEvalNow() { if (!rvOn()) return null; const rc = review.rc; return { cp: rc.E[view], mate: rc.mateE[view] }; }
+function rvEvalNow() { if (explore) return exEvalAt(view); if (!rvOn()) return null; const rc = review.rc; return { cp: rc.E[view], mate: rc.mateE[view] }; }
 function rvLineEval(st, ln) { // engine line (side-to-move view) -> white view
   const w = st.turn === 'w' ? 1 : -1;
   return { cp: Math.max(-1500, Math.min(1500, (ln.score || 0))) * w, mate: ln.mate == null ? null : ln.mate * w };
@@ -118,6 +150,7 @@ function rvLines(k) { // engine lines for the position BEFORE ply k
 function rvArrowOf(k) { const L = rvLines(k), ln = L[revSel] || L[0]; return ln && ln.move ? { ln, idx: L[revSel] ? revSel : 0 } : null; }
 function rvBoardArrows() { // extra arrows drawn by drawMarks()
   try {
+    if (explore) return exArrows();
     if (retry) return retry.showAns && retry.best ? [{ from: retry.best.from, to: retry.best.to, col: '#3aa655' }] : [];
     if (!rvOn() || !revArrow || view < 1) return [];
     const a = rvArrowOf(view - 1); if (!a) return [];
@@ -126,16 +159,36 @@ function rvBoardArrows() { // extra arrows drawn by drawMarks()
   } catch (e) { return []; }
 }
 function rvMoveMark(k) { // move-list mark for ply k (0-based) -> '<span>' or ''
-  if (!rvOn()) return '';
+  if (!rvOn() && !(explore && explore.R && explore.R === review && revShow)) return ''; // exploring: the move list still shows the reviewed game
   const c = review.rc.cls[k], mk = review.rc.mark[c];
-  return c && mk ? `<span class="mk ${c}" title="${RV_NAME[c]}">${mk}</span>` : '';
+  if (!c || (!RV_ART[c] && !mk)) return '';
+  // 3D art first; the Lucide icon (or, without icons.js, the text glyph) is the fallback if the image cannot load
+  return `<span class="mk${RV_ART[c] ? ' art' : ''} ${c}" title="${RV_NAME[c]}" role="img" aria-label="${RV_NAME[c]}">${rvArt(c)}${rvIc(RV_ICON[c]) || (mk ? `<span class="mkg">${mk}</span>` : '')}</span>`;
+}
+function rvSquareBadge() { // classification badge for the on-board destination square of the move being viewed -> {sq, html} or null
+  try {
+    if (explore) { // side line: the badge of the branch move being viewed
+      const e = view - 1 - explore.base, c = e >= 0 ? (exClassNow()[e] || {}).cls : null;
+      if (!c || !RV_ART[c]) { rvBadgeView = -1; return null; }
+      const fresh = rvBadgeView !== view; rvBadgeView = view;
+      return { sq: moves[view - 1].to, label: RV_NAME[c], html: `<span class="rvsq rvb art ${c}${fresh ? ' pop' : ''}" title="${RV_NAME[c]}" role="img" aria-label="${RV_NAME[c]}">${rvArt(c)}${rvIc(RV_ICON[c])}</span>` };
+    }
+    if (retry || !rvOn() || view < 1 || !moves[view - 1]) { rvBadgeView = -1; return null; }
+    const c = review.rc.cls[view - 1]; if (!c || !RV_ART[c]) return null; // every class has art (book/best/good... included); no dependency on icons.js
+    const fresh = rvBadgeView !== view; rvBadgeView = view; // pop only when stepping onto the move, not on every re-render
+    if (fresh && c === 'brilliant') setTimeout(() => rvBurst(0.9), 120);
+    return { sq: moves[view - 1].to, label: RV_NAME[c], html: `<span class="rvsq rvb art ${c}${fresh ? ' pop' : ''}" title="${RV_NAME[c]}" role="img" aria-label="${RV_NAME[c]}">${rvArt(c)}${rvIc(RV_ICON[c])}</span>` };
+  } catch (e) { return null; }
 }
 
 // ---------------------------------------------------------------- eval graph (white view); shows M3 / # where a forced mate appears
 function rvGraph(R, W, H, cur, id) {
-  const rc = R.rc, n = rc.E.length, X = (i) => (n > 1 ? i / (n - 1) * W : 0), Y = (e) => H / 2 - (H / 2 - 8) * Math.tanh(e / 500);
-  const pts = `0,${H / 2} ` + rc.E.map((e, i) => `${X(i).toFixed(1)},${Y(e).toFixed(1)}`).join(' ') + ` ${W},${H / 2}`;
-  const COL = { mistake: '#e58f2a', blunder: '#ca3431', miss: '#ff7769', brilliant: '#26c2a3' };
+  const rc = R.rc, n = rc.E.length, X = (i) => (n > 1 ? i / (n - 1) * W : 0);
+  // y-range fitted to this game's evals (squashed with tanh), at least +-0.3 (about +-1.6 pawns) so a quiet game is not all noise
+  const T = rc.E.map((e) => Math.tanh(e / 500)), hi = Math.max(0.3, ...T), lo = Math.min(-0.3, ...T), pad = 7;
+  const Y = (e) => pad + (hi - Math.tanh(e / 500)) / (hi - lo) * (H - 2 * pad), mid = Y(0);
+  const pts = `0,${mid.toFixed(1)} ` + rc.E.map((e, i) => `${X(i).toFixed(1)},${Y(e).toFixed(1)}`).join(' ') + ` ${W},${mid.toFixed(1)}`;
+  const COL = { mistake: '#f0644a', blunder: '#ff5f8f', miss: '#9fb0c6', brilliant: '#a98bff' }; // = --c-* in app.css
   let dots = '', txt = '';
   rc.cls.forEach((c, k) => { if (COL[c]) dots += `<circle cx="${X(k + 1).toFixed(1)}" cy="${Y(rc.E[k + 1]).toFixed(1)}" r="3.4" fill="${COL[c]}"/>`; });
   for (let i = 0; i < n; i++) {
@@ -144,37 +197,41 @@ function rvGraph(R, W, H, cur, id) {
     const x = Math.max(16, Math.min(W - 16, X(i))), top = rc.E[i] >= 0;
     txt += `<text x="${x.toFixed(1)}" y="${top ? 13 : H - 5}" text-anchor="middle" font-size="12" font-weight="800" fill="${top ? '#81b64c' : '#ff7769'}">${rvEvalText({ cp: rc.E[i], mate: m })}</text>`;
   }
-  return `<svg ${id ? `id="${id}"` : ''} class="evgraph" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#2a2926"/><polygon points="${pts}" fill="#e8e8e8" opacity=".9"/>` +
-    `<line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="#777" stroke-width="1"/>${dots}${txt}` +
+  return `<svg ${id ? `id="${id}"` : ''} class="evgraph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evaluation graph"><rect width="${W}" height="${H}" fill="#2a2926" style="fill:var(--graph-bg,#2a2926)"/><polygon points="${pts}" fill="#e8e8e8" opacity=".9"/>` +
+    `<line x1="0" y1="${mid.toFixed(1)}" x2="${W}" y2="${mid.toFixed(1)}" stroke="#777" stroke-width="1" stroke-dasharray="3 3"/>${dots}${txt}` +
     (cur != null ? `<line class="evcur" x1="${X(cur)}" x2="${X(cur)}" y1="0" y2="${H}" stroke="#81b64c" stroke-width="2"/>` : '') + '</svg>';
 }
 
 // ---------------------------------------------------------------- review panel (right-hand panel, under the status line) + eval bar text
 function rvAccLine() {
   const rc = review.rc, p = (v) => (v == null ? '–' : Math.round(v) + '%');
-  return review.you ? `You ${p(rc.accYou)} · ${cfg.bot ? esc(cfg.bot.name.split(' ')[0]) : 'Opp.'} ${p(rc.accOpp)}` : `White ${p(rc.acc.w)} · Black ${p(rc.acc.b)}`;
+  return review.you ? `${esc(rvYouName())} ${p(rc.accYou)} · ${rvOppName(true) ? esc(rvOppName(true)) : 'Opp.'} ${p(rc.accOpp)}` : `White ${p(rc.acc.w)} · Black ${p(rc.acc.b)}`;
 }
 function renderReviewPanel() {
   const el = $('revLine'); if (!el) return;
-  document.body.classList.toggle('reviewing', rvOn() || !!retry);
+  document.body.classList.toggle('reviewing', rvOn() || !!retry || !!explore);
+  rvmPaint();
+  if (explore) { el.className = 'rvp exp'; el.innerHTML = exPanelHtml(); rvBind(el); exPump(); return; }
   if (retry) { el.className = 'rvp'; el.innerHTML = rvRetryHtml(); rvBind(el); return; }
-  if (!rvOn()) { el.className = ''; el.innerHTML = ''; rvLastView = -1; return; }
+  if (!rvOn()) { el.className = ''; el.innerHTML = ''; rvLastView = -1; rvBarPct = null; return; }
   if (rvLastView !== view) { revSel = 0; rvLastView = view; }
   const R = review, rc = R.rc, k = view - 1;
-  let h = `<div class="rvhead"><b>📊 Game review</b><span class="rvacc">${rvAccLine()}</span><span class="rvbtns"><button data-rv="sum">Summary</button><button data-rv="close" title="Hide review panel (Review button brings it back)" aria-label="Hide review">✕</button></span></div>`;
+  let h = `<div class="rvhead"><b>${rvIc('chart-column')} Game analysis</b><span class="rvacc">${rvAccLine()}</span><span class="rvbtns"><button data-rv="sum">Summary</button><button data-rv="close" title="Hide review panel (Review button brings it back)" aria-label="Hide review">${rvIc('x') || '✕'}</button></span></div>`;
   const ev = { cp: rc.E[view], mate: rc.mateE[view] }, pct = ev.mate != null ? (ev.cp >= 0 ? 100 : 0) : 50 + 50 * Math.tanh(ev.cp / 600);
-  h += `<div class="rvbar" title="Evaluation (White's view)"><i style="width:${pct.toFixed(1)}%"></i><span class="${ev.cp >= 0 ? 'wl' : 'bl'}">${rvEvalText(ev)}</span></div>`;
+  const from = rvBarPct == null ? pct : rvBarPct; rvBarPct = pct;
+  h += `<div class="rvbar" title="Evaluation (White's view)"><i style="width:${from.toFixed(1)}%" data-w="${pct.toFixed(1)}"></i><span class="${ev.cp >= 0 ? 'wl' : 'bl'}">${rvEvalText(ev)}</span></div>`;
   h += `<div class="rvg" data-rv="graph">${rvGraph(R, 300, 54, view)}</div>`;
   if (k >= 0) {
     const c = rc.cls[k], lines = rvLines(k), playedEv = { cp: rc.E[k + 1], mate: rc.mateE[k + 1] };
-    h += `<div class="rvmove"><span class="rvb ${c}">${RV_ICON[c]}</span><div><b>${esc(rvMoveLabel(k))}${rc.mark[c] && c !== 'miss' ? esc(rc.mark[c]) : ''}</b> <span class="rvl ${c}">${RV_NAME[c]}</span> <span class="rvev">${rvEvalText(playedEv)}</span>`;
+    h += `<div class="rvmove">${rvBadge(c)}<div><b>${esc(rvMoveLabel(k))}${rc.mark[c] && c !== 'miss' ? esc(rc.mark[c]) : ''}</b> <span class="rvl ${c}">${RV_NAME[c]}</span> <span class="rvev">${rvEvalText(playedEv)}</span>`;
     const sub = [];
     if (rc.mateMissed[k]) sub.push(`<span class="rvwarn">${esc(rc.mateMissed[k])}</span>`);
-    if (rc.bestSan[k]) sub.push(`Best was <b>${esc(rc.bestSan[k])}</b>${rc.loss[k] > 20 ? ` <span class="sub">(−${(rc.loss[k] / 100).toFixed(1)})</span>` : ''}`);
+    const showBest = rc.bestSan[k] && !['book', 'best', 'brilliant', 'great'].includes(c) && rc.bestSan[k] !== PGN.sanFull(R.mv[k], R.states[k]);
+    if (showBest) sub.push(`Best was <b>${esc(rc.bestSan[k])}</b>${rc.loss[k] > 20 ? ` <span class="sub">(−${(rc.loss[k] / 100).toFixed(1)})</span>` : ''}`);
     else if (c === 'brilliant' || c === 'great') sub.push(c === 'brilliant' ? 'A hard-to-find sacrifice that works.' : 'The only move that keeps your edge.');
     else if (c === 'book') sub.push('Opening theory.');
     if (sub.length) h += `<div class="rvsub">${sub.join(' · ')}</div>`;
-    if (rvIsTactic(R, k)) h += `<div class="rvsub rvtac">🎯 <b>Missed tactic</b>${rc.tactic[k].mate ? ` (mate in ${rc.tactic[k].mate})` : ` (the best move was worth +${(rc.tactic[k].cp / 100).toFixed(1)} more)`} · <a href="./puzzles.html?set=mistakes" style="color:inherit;font-weight:700">Practice this</a></div>`;
+    if (rvIsTactic(R, k)) h += `<div class="rvsub rvtac">${rvIc('target')} <b>Missed tactic</b>${rc.tactic[k].mate ? ` (mate in ${rc.tactic[k].mate})` : ` (the best move was worth +${(rc.tactic[k].cp / 100).toFixed(1)} more)`} · <a href="./puzzles.html?set=mistakes" style="color:inherit;font-weight:700">Practice this</a></div>`;
     h += '</div></div>';
     if (lines.length) {
       h += `<div class="rvlines"><div class="rvlh">Engine lines <label class="rvarr"><input type="checkbox" data-rv="arrow" ${revArrow ? 'checked' : ''}> arrow</label></div>`;
@@ -184,18 +241,20 @@ function renderReviewPanel() {
       });
       h += '</div>';
     }
-  } else h += `<div class="rvsub" style="padding:6px 0">Step through the game with ◀ ▶ (or ← →), or jump straight to your mistakes. ${rc.mistakeIdx.length ? '<b>' + rc.mistakeIdx.length + '</b> to look at.' : 'No mistakes found.'}</div>`;
+  } else h += `<div class="rvsub" style="padding:6px 0">Step through the game with ${rvIc('chevron-left') || '◀'} ${rvIc('chevron-right') || '▶'} (or ← →), or jump straight to your mistakes. ${rc.mistakeIdx.length ? '<b>' + rc.mistakeIdx.length + '</b> to look at.' : 'No mistakes found.'}</div>`;
   const mi = rc.mistakeIdx, prev = mi.slice().reverse().find((x) => x + 1 < view), next = mi.find((x) => x + 1 > view);
   const canRetry = k >= 0 && RV_BAD.includes(rc.cls[k]) && (!R.you || R.states[k].turn === R.you) && !!R.res[k] && !!R.res[k].move;
-  h += `<div class="rvnav"><button data-rv="prevm" ${prev == null ? 'disabled' : ''} title="Previous mistake (P)">◀ Mistake</button><button data-rv="nextm" ${next == null ? 'disabled' : ''} title="Next mistake (N)">Mistake ▶</button>` +
-    (canRetry ? '<button class="primary" data-rv="retry" title="Retry this position (R)">↻ Retry this position</button>' : '') + '</div>';
+  h += `<div class="rvnav"><button data-rv="prevm" ${prev == null ? 'disabled' : ''} title="Previous mistake (P)">${rvIc('chevron-left')} Mistake</button><button data-rv="nextm" ${next == null ? 'disabled' : ''} title="Next mistake (N)">Mistake ${rvIc('chevron-right')}</button>` +
+    (canRetry ? `<button class="primary" data-rv="retry" title="Retry this position (R)">${rvIc('rotate-ccw')} Retry this position</button>` : '') + '</div>';
   if (R.deepRun) h += `<div class="rvdeep"><span>Deeper check of key moments… <b id="rvDeepPct">${Math.round((R.deepP || 0) * 100)}%</b></span><div class="bar2"><i id="rvDeepBar" style="width:${Math.round((R.deepP || 0) * 100)}%"></i></div><button data-rv="stopdeep">Skip</button></div>`;
   else if (!R.deep && R.lvl === 'quick') h += '<div class="rvdeep"><span class="sub">Quick analysis. Re-run as Standard for a deeper check.</span></div>';
   if (rvEngName(R)) h += `<div class="rvsub" style="padding:4px 0;opacity:.7"><small>Engine: ${rvEngName(R)}</small></div>`;
   el.className = 'rvp'; el.innerHTML = h; rvBind(el);
+  const bar = el.querySelector('.rvbar i'); if (bar && bar.style.width !== bar.dataset.w + '%') requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = bar.dataset.w + '%'; }));
 }
 function rvBind(el) {
   el.onclick = (e) => {
+    const x = e.target.closest('[data-ex]'); if (x) { if (!x.disabled) exAct(x.dataset.ex, x); return; }
     const b = e.target.closest('[data-rv]'); if (!b || b.disabled) return;
     const a = b.dataset.rv;
     if (a === 'arrow') { revArrow = b.checked; drawMarks(); return; }
@@ -229,6 +288,7 @@ function rvGotoMistake(dir, fromK) {
 
 // ---------------------------------------------------------------- analyse dialog + analysis (ReviewPool) + deeper pass
 function startReview() {
+  if (explore) exEnd(false); // a review is always of the game, never of a side line
   if (retry) return toast('Finish or exit the retry first');
   if (lesson() || !positions || !moves.length) return toast('Play a move first');
   if (rvOK()) { revShow = true; render(); return showSummary(); }
@@ -260,7 +320,7 @@ function runReview(lvl) {
     if (!Array.isArray(r)) { closeModal(); return toast('Analysis was cancelled or failed'); }
     const R = { sig, states, mv, you, res: r, engine: rvEngOf(r), lvl, deep: false, id: Date.now().toString(36), t: Date.now() };
     rvBuild(R); review = R; revShow = true; revSel = 0; rvLastView = -1;
-    saveGame(); rvRecord(R);
+    saveGame(); rvRecord(R); rvSaveAna(R);
     if (page === 'game') render();
     showSummary();
     if (lvl === 'standard') rvDeepPass(R, job); else rvFinish(R);
@@ -282,7 +342,7 @@ function rvDeepPass(R, job) {
     const out = Array.isArray(r) ? r : r && r.results ? r.results : []; // a cancelled pool still hands back what it finished
     let got = 0;
     out.forEach((x, j) => { if (x && typeof x.score === 'number') { R.res[idx[j]] = x; got++; } });
-    if (got) { R.deep = true; rvBuild(R); saveGame(); rvRecord(R); }
+    if (got) { R.deep = true; rvBuild(R); saveGame(); rvRecord(R); rvSaveAna(R); }
     if (page === 'game' && !retry) render();
     if ($('modal').dataset.kind === 'summary' && !retry) showSummary();
     rvFinish(R);
@@ -309,41 +369,111 @@ function rvRecord(R) {
   try {
     if (!window.ReviewHistory) return;
     const rc = R.rc, two = !R.you;
-    ReviewHistory.add({ id: R.id, t: R.t, opp: cfg.mode === 'bot' && cfg.bot ? `${cfg.bot.name} (${cfg.bot.elo})` : 'Two players', mode: cfg.mode, you: R.you, res: resCode(),
+    ReviewHistory.add({ id: cfg.mode === 'import' && reviewRec ? 'rv_' + reviewRec.id : R.id, t: R.t, opp: cfg.mode === 'import' ? `${R.you ? rvOppName(false) : `${(cfg.names && cfg.names.w) || 'White'} vs ${(cfg.names && cfg.names.b) || 'Black'}`} · ${rvSrcName()}` : cfg.mode === 'bot' && cfg.bot ? `${cfg.bot.name} (${cfg.bot.elo})` : 'Two players', mode: cfg.mode, you: R.you, res: resCode(),
+      gid: typeof reviewRec !== 'undefined' && reviewRec ? reviewRec.id : gameId,
       acc: two ? (rc.acc.w != null && rc.acc.b != null ? (rc.acc.w + rc.acc.b) / 2 : null) : rc.accYou, accOpp: two ? null : rc.accOpp, perf: two ? null : rc.perfYou, n: R.mv.length, lvl: R.lvl + (R.deep ? '+' : '') });
   } catch (e) {}
 }
 function openReviewHistory() {
   if (!window.ReviewHistory) return;
-  modal({ title: '📈 Accuracy trend', cls: 'wide', kind: 'trend', html: ReviewHistory.html(), buttons: [{ text: 'Clear history', cls: 'danger', close: false, fn: () => { if (confirm('Delete all saved review summaries?')) { ReviewHistory.clear(); openReviewHistory(); } } }, { text: 'Close', cls: 'primary' }] });
+  modal({ title: `${rvIc('trending-up')} Accuracy trend`, cls: 'wide', kind: 'trend', html: ReviewHistory.html(), buttons: [{ text: 'Clear history', cls: 'danger', close: false, fn: () => { if (confirm('Delete all saved review summaries?')) { ReviewHistory.clear(); openReviewHistory(); } } }, { text: 'Close', cls: 'primary' }] });
 }
 window.openReviewHistory = openReviewHistory;
 
-// ---------------------------------------------------------------- summary modal
+// ---------------------------------------------------------------- summary (modal on desktop, full-screen sheet on phones <= 700 px: see app.css "summary sheet")
+const rvReduced = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+function rvResult() { // {code, outcome (your view, null without a side)} of the game on the board
+  const code = typeof resCode === 'function' ? resCode() : '*', you = review && review.you;
+  return { code, outcome: !you || code === '*' ? null : code === '1/2-1/2' ? 'draw' : (code === '1-0') === (you === 'w') ? 'win' : 'loss' };
+}
+function rvCountUp(root) { // accuracy numbers count up from 0 (~700 ms, ease-out)
+  const els = [...root.querySelectorAll('[data-count]')]; if (!els.length || rvReduced()) return;
+  const t0 = performance.now(), D = 700;
+  const step = (t) => {
+    const p = Math.max(0, Math.min(1, (t - t0) / D)), k = 1 - Math.pow(1 - p, 3);
+    els.forEach((e) => { e.textContent = Math.round(+e.dataset.count * k) + '%'; });
+    if (p < 1 && document.contains(els[0])) requestAnimationFrame(step);
+  };
+  els.forEach((e) => { e.textContent = '0%'; }); requestAnimationFrame(step);
+}
+function rvBurst(power) { // short confetti burst on a full-screen canvas (< 1 s, no library); nothing under reduced motion
+  try {
+    if (rvReduced() || !document.body) return;
+    const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    cv.className = 'rvburst'; cv.width = W * dpr; cv.height = H * dpr; cv.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(cv);
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const COL = ['#a98bff', '#4cb8f0', '#81b64c', '#f7c045', '#ff7769', '#ffffff'], N = Math.round(70 * (power || 1));
+    const ps = Array.from({ length: N }, () => {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.9, v = 7 + Math.random() * 8;
+      return { x: W / 2 + (Math.random() - 0.5) * W * 0.25, y: H * 0.62, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.5, w: 5 + Math.random() * 5, h: 3 + Math.random() * 4, c: COL[(Math.random() * COL.length) | 0] };
+    });
+    const t0 = performance.now(), D = 950;
+    const frame = (t) => {
+      const p = (t - t0) / D; g.clearRect(0, 0, W, H);
+      if (p >= 1) { cv.remove(); return; }
+      g.globalAlpha = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
+      for (const q of ps) {
+        q.x += q.vx; q.y += q.vy; q.vy += 0.42; q.vx *= 0.985; q.r += q.vr;
+        g.save(); g.translate(q.x, q.y); g.rotate(q.r); g.fillStyle = q.c; g.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); g.restore();
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  } catch (e) {}
+}
+function rvShareData() { // Contract C payload (your side; White's side when nobody is "you")
+  const R = review, rc = R.rc, me = R.you || 'w', ot = opp(me), res = rvResult();
+  const names = cfg.mode === 'import' ? { w: (cfg.names && cfg.names.w) || 'White', b: (cfg.names && cfg.names.b) || 'Black' }
+    : cfg.mode === 'bot' && cfg.bot ? { [cfg.human]: 'You', [opp(cfg.human)]: cfg.bot.name } : { w: 'White', b: 'Black' };
+  let best = null;
+  for (const kind of ['brilliant', 'great']) {
+    const k = rc.cls.findIndex((c, i) => c === kind && R.states[i].turn === me);
+    if (k >= 0) { best = { san: PGN.sanFull(R.mv[k], R.states[k]), kind }; break; }
+  }
+  const rec = typeof reviewRec !== 'undefined' && reviewRec ? reviewRec : null;
+  return { title: 'Game analysis', white: names.w, black: names.b, result: res.code, outcome: res.outcome, accYou: rc.acc[me], accOpp: rc.acc[ot],
+    counts: Object.assign({}, rc.count[me]), best, date: rec && rec.date ? rec.date : Date.now(), src: cfg.mode === 'import' ? cfg.src || 'pgn' : 'local' };
+}
+function rvReanalyse() { closeModal(); if (thinking) return toast('Wait for the bot to move'); rvLoadSf().then(() => startReviewDialog()); } // the current review stays until the new run finishes
 function showSummary() {
   const R = review; if (!R || !R.rc) return;
   const rc = R.rc, n = rc.E.length, you = R.you, sides = you ? [you, opp(you)] : ['w', 'b'];
-  const nm = (c) => (you ? (c === you ? 'You' : cfg.bot ? esc(cfg.bot.name.split(' ')[0]) : 'Opponent') : c === 'w' ? 'White' : 'Black');
+  const nm = (c) => (you ? (c === you ? esc(rvYouName()) : rvOppName(true) ? esc(rvOppName(true)) : 'Opponent') : c === 'w' ? 'White' : 'Black');
   const pct = (v) => (v == null ? '–' : Math.round(v) + '%');
-  const cards = sides.map((c) => `<div class="acc${you && c === you ? ' you' : ''}"><b>${pct(rc.acc[c])}</b><span>${nm(c)} accuracy</span>${rc.perf[c] ? `<small>≈ ${rc.perf[c]} performance</small>` : ''}</div>`).join('');
-  const ph = ['opening', 'middlegame', 'endgame'].map((p) => `<tr><td>${p[0].toUpperCase() + p.slice(1)}</td>${sides.map((c) => `<td>${pct(rc.phase[c][p])}</td>`).join('')}</tr>`).join('');
-  const rows = RV_ORDER.map((k) => `<tr class="${sides.every((c) => !rc.count[c][k]) ? 'zero' : ''}"><td><span class="rvb s ${k}">${RV_ICON[k]}</span> ${RV_NAME[k]}</td>${sides.map((c) => `<td>${rc.count[c][k]}</td>`).join('')}</tr>`).join('');
+  const res = rvResult();
+  const head = res.code !== '*' ? `<div class="rvsres ${res.outcome || ''}">${res.outcome === 'win' ? `${esc(rvYouName())} won` : res.outcome === 'loss' ? `${esc(rvYouName())} lost` : res.outcome === 'draw' ? 'Draw' : 'Result'} · ${esc(res.code)}</div>` : '';
+  const cards = sides.map((c) => `<div class="acc${you && c === you ? ' you' : ''}"><span class="accn"><i class="pc ${c}"></i>${nm(c)}</span><b ${rc.acc[c] != null ? `data-count="${Math.round(rc.acc[c])}"` : ''}>${pct(rc.acc[c])}</b><span>accuracy</span>${rc.perf[c] ? `<small>≈ ${rc.perf[c]} performance</small>` : ''}</div>`).join('');
+  const seg = (v) => `<span class="rvph${v == null ? ' na' : v >= 80 ? ' hi' : v >= 60 ? ' mid' : ' lo'}">${pct(v)}</span>`;
+  const phase = `<div class="rvphase"><div class="rvphh"><span></span><span>Opening</span><span>Middle</span><span>End</span></div>` +
+    sides.map((c) => `<div class="rvphr"><span class="rvphn">${nm(c)}</span>${['opening', 'middlegame', 'endgame'].map((p) => seg(rc.phase[c][p])).join('')}</div>`).join('') + '</div>';
+  const hn = you ? (cfg.mode === 'import' ? [esc(rvYouName().slice(0, 10)), esc(rvOppName(true).slice(0, 10))] : ['You', 'Opp']) : ['W', 'B'], hcell = `<div class="rvci"><span></span><span></span><span>${hn[0]}</span><span>${hn[1]}</span></div>`;
+  const counts = `<div class="rvcnt rvcnth" aria-hidden="true">${hcell}${hcell}</div><div class="rvcnt">` +
+    RV_ORDER.map((k) => `<div class="rvci${sides.every((c) => !rc.count[c][k]) ? ' zero' : ''}">${rvBadge(k, true)}<span class="rvcn">${RV_NAME[k]}</span><b class="rvl ${k}">${rc.count[sides[0]][k]}</b><b class="o">${rc.count[sides[1]][k]}</b></div>`).join('') + '</div>';
   const km = rc.keyMoments.map((m) => {
-    const mover = R.states[m.i].turn, who = you ? (mover === you ? 'You' : nm(mover)) : mover === 'w' ? 'White' : 'Black';
+    const mover = R.states[m.i].turn, who = you ? nm(mover) : mover === 'w' ? 'White' : 'Black';
     const best = rc.mateMissed[m.i] || (rc.bestSan[m.i] ? 'best was ' + rc.bestSan[m.i] : '');
-    return `<button data-i="${m.i}"><span class="rvb s ${m.kind}">${RV_ICON[m.kind]}</span> <b>${esc(rvMoveLabel(m.i))}</b> <span class="rvl ${m.kind}">${RV_NAME[m.kind]}</span> <span class="sub">${who}${best ? ' — ' + esc(best) : ''}${RV_BAD.includes(m.kind) ? ` (−${(m.loss / 100).toFixed(1)})` : ''}</span></button>`;
+    return `<button data-i="${m.i}">${rvBadge(m.kind, true)} <b>${esc(rvMoveLabel(m.i))}</b> <span class="rvl ${m.kind}">${RV_NAME[m.kind]}</span> <span class="sub">${who}${best ? ' — ' + esc(best) : ''}${RV_BAD.includes(m.kind) ? ` (−${(m.loss / 100).toFixed(1)})` : ''}</span></button>`;
   }).join('');
   const note = R.deepRun ? `<span id="rvSumDeep">Deeper check of key moments… ${Math.round((R.deepP || 0) * 100)}%</span>` : R.deep ? 'Key moments re-checked at greater depth.' : R.lvl === 'quick' ? 'Quick analysis.' : '';
-  const mi = rc.mistakeIdx;
-  modal({ title: 'Game review', cls: 'wide', kind: 'summary', html:
-    `<div class="accrow">${cards}</div>${rvGraph(R, 560, 110, view, 'evgraph')}<div class="sub" style="margin:4px 0 8px">${note}${rvEngName(R) ? ` <small>Engine: ${rvEngName(R)}.</small>` : ''}</div>` +
-    `<div class="rvcols"><table class="rtab"><tr><td></td>${sides.map((c) => `<td>${nm(c)}</td>`).join('')}</tr>${rows}</table>` +
-    `<table class="rtab"><tr><td>Accuracy by phase</td>${sides.map((c) => `<td>${nm(c)}</td>`).join('')}</tr>${ph}</table></div>` +
-    `<label>Key moments</label><div class="kmoves">${km || '<span class="sub">No mistakes or blunders. Clean game!</span>'}</div>`,
-    buttons: [{ text: mi.length ? 'Go to first mistake' : 'Review moves', cls: 'primary', fn: () => { revShow = true; goto(mi.length ? mi[0] + 1 : 0); } }].concat(R.rc.tactic && R.rc.tactic.some((t, i) => t && rvIsTactic(R, i)) ? [{ text: 'Practice missed tactics', fn: () => { location.href = './puzzles.html?set=mistakes'; } }] : [], [{ text: 'Trend', fn: openReviewHistory }, { text: 'Close' }]),
+  const mi = rc.mistakeIdx, tac = R.rc.tactic && R.rc.tactic.some((t, i) => t && rvIsTactic(R, i));
+  const more = `<div class="rvmore">${tac ? `<button class="chip" data-x="tac">${rvIc('target')} Practice missed tactics</button>` : ''}<button class="chip" data-x="trend">${rvIc('trending-up')} Trend</button><button class="chip" data-x="re">${rvIc('rotate-ccw')} Re-analyse</button></div>`;
+  const canShare = !!(window.ShareCard && typeof ShareCard.open === 'function');
+  modal({ title: `<span>Game analysis</span><button class="rvx" data-x="close" aria-label="Close">${rvIc('x') || '✕'}</button>`, cls: 'wide rvsum', kind: 'summary', html:
+    `${head}<div class="accrow">${cards}</div>${rvGraph(R, 560, Math.round(Math.max(80, Math.min(130, 50 + n))), view, 'evgraph')}` +
+    `<div class="sub rvnote">${note}${R.saved ? ' Saved analysis.' : ''}${rvEngName(R) ? ` <small>Engine: ${rvEngName(R)}.</small>` : ''}</div>` +
+    `<label>Moves</label>${counts}<label>Accuracy by phase</label>${phase}` +
+    `<label>Key moments</label><div class="kmoves">${km || '<span class="sub">No mistakes or blunders. Clean game!</span>'}</div>${more}`,
+    buttons: [{ text: 'Start review', icon: 'play', cls: 'primary', fn: () => { revShow = true; goto(mi.length ? mi[0] + 1 : 1); } }]
+      .concat(canShare ? [{ text: 'Share', icon: 'share-2', close: false, fn: () => { try { ShareCard.open(rvShareData()); } catch (e) { toast('Could not make the share card'); } } }] : [], [{ text: 'Close' }]),
     init(b) {
+      const card = b.parentNode, x = card.querySelector('.mtitle [data-x="close"]'); if (x) x.onclick = closeModal;
       b.querySelector('#evgraph').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); closeModal(); revShow = true; goto(Math.round((e.clientX - r.left) / r.width * (n - 1))); };
-      b.querySelectorAll('.kmoves button').forEach((x) => (x.onclick = () => { closeModal(); revShow = true; goto(+x.dataset.i + 1); }));
+      b.querySelectorAll('.kmoves button').forEach((y) => (y.onclick = () => { closeModal(); revShow = true; goto(+y.dataset.i + 1); }));
+      b.querySelectorAll('.rvmore [data-x]').forEach((y) => (y.onclick = () => { const a = y.dataset.x; if (a === 'tac') location.href = './puzzles.html?set=mistakes'; else if (a === 'trend') openReviewHistory(); else if (a === 're') rvReanalyse(); }));
+      rvCountUp(b);
+      const accMe = you ? rc.acc[you] : null;
+      if (res.outcome === 'win' && accMe != null && accMe >= 80 && !R.celebrated) { R.celebrated = true; setTimeout(() => rvBurst(1), 250); }
     } });
 }
 
@@ -386,11 +516,400 @@ function retryMove(m) { // called from app.js attempt() instead of play() while 
 }
 function rvRetryHtml() {
   const r = retry, mover = positions[0].turn === 'w' ? 'White' : 'Black';
-  let h = `<div class="rvhead"><b>↻ Retry position</b><span class="rvacc">${mover} to move</span></div>`;
+  let h = `<div class="rvhead"><b>${rvIc('rotate-ccw')} Retry position</b><span class="rvacc">${mover} to move</span></div>`;
   h += `<div class="rvretry ${r.done ? 'ok' : r.tries ? 'bad' : ''}">${esc(r.msg)}</div>`;
-  h += '<div class="rvnav">' + (r.done ? '<button class="primary" data-rv="nextretry">Next mistake ▶</button><button data-rv="exitretry">Back to review</button>'
+  h += '<div class="rvnav">' + (r.done ? '<button class="primary" data-rv="nextretry">Next mistake ' + rvIc('chevron-right') + '</button><button data-rv="exitretry">Back to review</button>'
     : '<button data-rv="ans">Show answer</button><button data-rv="exitretry">Exit retry</button>') + '</div>';
   return h;
+}
+
+// ---------------------------------------------------------------- explore: free side lines from any position of an analysed game (never stored)
+// Like retry, the game arrays are stashed and the board shows the game up to the branch point + the side line; exEnd() puts the game back
+// untouched. Branch moves go through exMove() (from attempt() in app.js), never play(): no save, no archive, no clock, no coach, no goal events.
+// explore = { base (branch point = position index in the game), stash {...game state}, R (review at the start), eng 'sf'|'bi', off, gen, busy, me }
+let explore = null, exPumping = null, exMemo = { key: '', out: [] };
+const exCache = new Map(), exInflight = new Map(), exFailed = new Set(); // position key -> engine result (Bot.evaluate shape)
+const EX_AUTO_KEY = 'chessExploreAuto';
+const exAuto = () => rvStore.get(EX_AUTO_KEY) !== '0';
+const exOn = () => !!explore;
+const exBusy = () => !!(explore && explore.busy);
+const exKey = (s) => Chess.posKey(s) + (s.half >= 100 ? '|50' : '');
+function exCan() { // may a board move start / extend a side line right now?
+  try {
+    if (retry || typeof ExploreCore === 'undefined') return false; // the retry drill owns the board until it ends
+    if (explore) return true;
+    if (!positions || page !== 'game' || lesson() || thinking || cfg.ana) return false;
+    const av = document.body.classList.contains('rv-mode');
+    if (!av && !rvOn()) return false;
+    if (!av && !over && atLatest()) return false; // a live game under review: a move at the end still continues the game
+    return true;
+  } catch (e) { return false; }
+}
+function exStart() {
+  const R = rvOK() ? review : null;
+  if (exCache.size > 600) { exCache.clear(); exFailed.clear(); }
+  if (R) R.states.forEach((s, i) => { const r = R.res[i]; if (r && (r.move || r.mate === 0)) exCache.set(exKey(s), r); });
+  explore = { base: view, R, eng: R && R.engine === 'stockfish' ? 'sf' : 'bi', off: positions[0].turn === 'b' ? 1 : 0, gen: 0, busy: false, t0: Date.now(),
+    stash: { positions, moves, sans, evals, legalNow, over, result, clk, clkSnap } };
+  positions = positions.slice(0, view + 1); moves = moves.slice(0, view); sans = sans.slice(0, view); evals = evals.slice(0, view + 1);
+  over = false; result = null; premove = null; clk = null; clkSnap = positions.map(() => null);
+  document.body.classList.add('exploring');
+}
+function exEnd(replacing, toView) { // replacing = true: the caller is about to overwrite the game state
+  const x = explore; if (!x) return; explore = null; x.gen = -1;
+  document.body.classList.remove('exploring');
+  if (replacing) return;
+  const s = x.stash;
+  positions = s.positions; moves = s.moves; sans = s.sans; evals = s.evals; legalNow = s.legalNow; over = s.over; result = s.result; premove = null; clkSnap = s.clkSnap;
+  clk = s.clk; if (clk) clk.t0 += Date.now() - x.t0;
+  view = Math.max(0, Math.min(positions.length - 1, toView == null ? x.base : toView)); selected = -1; rvLastView = -1; marks.arrows = []; marks.squares = [];
+  exSay('Back to the game');
+  if (page === 'game') render();
+}
+function exMoveList() { return explore ? { sans: explore.stash.sans, cur: explore.base } : null; } // app.js: the move list keeps showing the game
+function exSay(t) { // polite screen-reader announcement (persistent live region outside the re-rendered panel)
+  try { let e = document.getElementById('exLive'); if (!e) { e = document.createElement('div'); e.id = 'exLive'; e.className = 'sr-only'; e.setAttribute('aria-live', 'polite'); document.body.appendChild(e); } e.textContent = t; } catch (err) {}
+}
+function exMove(m, byEngine) {
+  if (!explore) { if (!exCan()) return; exStart(); }
+  const x = explore, before = cur(), keep = ExploreCore.cut(positions.length, view);
+  positions.length = keep; moves.length = keep - 1; sans.length = keep - 1; evals.length = keep; clkSnap.length = keep; // a new move replaces the rest of the line
+  const next = Chess.apply(before, m), st = Chess.status(next), cap = !!(before.board[m.to] || m.flag === 'ep'), txt = PGN.sanFull(m, before);
+  positions.push(next); moves.push(m); sans.push(txt); clkSnap.push(null);
+  evals.push(st === 'checkmate' ? (next.turn === 'w' ? -99000 : 99000) : st === 'stalemate' || st === 'insufficient' ? 0 : Chess.score(next, 2));
+  view = positions.length - 1; selected = -1; legalNow = Chess.legal(next); x.gen++;
+  if (!noAnimNext) pendingAnim = { m, rev: false };
+  marks.arrows = []; marks.squares = [];
+  if (!byEngine) x.me = before.turn;
+  buzz(cap ? 14 : 8);
+  const res = ExploreCore.resultOf(next, Chess);
+  if (st === 'checkmate') sfx('win'); else if (res) sfx('draw');
+  else if (st === 'check') { sfx(cap ? 'capture' : 'move'); setTimeout(() => sfx('check'), 220); }
+  else sfx(m.promo ? 'promote' : m.flag === 'castleK' || m.flag === 'castleQ' ? 'castle' : cap ? 'capture' : 'move');
+  exSay((byEngine ? 'Engine plays ' : '') + ExploreCore.plyLabel(view - 1, x.off, txt) + (res ? '. ' + res.text : ''));
+  exCancelStale();
+  render();
+  if (!byEngine && exAuto() && !res) exReply(true);
+}
+function exReply(auto) { // the engine plays its best move here (auto-reply after your move, or "Show reply")
+  const x = explore; if (!x || x.busy) return;
+  const s = cur(), g = x.gen; if (ExploreCore.resultOf(s, Chess)) return;
+  x.busy = true; x.wait = auto ? 'reply' : 'show'; renderReviewPanel(); exStatus();
+  const t0 = Date.now();
+  exGet(s).then((r) => r || exGet(s)).then((r) => {
+    const fin = () => {
+      if (explore !== x) return;
+      x.busy = false; x.wait = null;
+      if (x.gen !== g || cur() !== s) { renderReviewPanel(); exStatus(); return; } // you stepped away meanwhile
+      const m = r && r.move && Chess.legal(s).find((y) => rvSame(y, r.move));
+      if (m) exMove(m, true); else { toast('The engine has no move here'); render(); }
+    };
+    const w = Math.max(0, 450 - (Date.now() - t0)); // never instant: a short "think" so the reply reads as a move
+    if (w) setTimeout(fin, w); else fin();
+  });
+}
+function exStatus() { const s = $('status'); if (s && explore) { s.textContent = exMsg(); const ab = $('abTitle'); if (ab) ab.textContent = s.textContent; } }
+function exMsg() { // status line while exploring (app.js render)
+  const r = ExploreCore.resultOf(cur(), Chess);
+  if (explore.busy) return 'Engine is thinking…';
+  if (r) return 'Exploring: ' + r.text;
+  return `Exploring — ${cur().turn === 'w' ? 'White' : 'Black'} to move`;
+}
+function exTerminal(s) {
+  if (!Chess.legal(s).length) { const m = Chess.inCheck(s); return { move: null, score: m ? -100000 : 0, mate: m ? 0 : null, pv: [], alts: [], depth: 0 }; }
+  if (Chess.insufficient(s.board) || (s.half || 0) >= 100) return { move: null, score: 0, mate: null, pv: [], alts: [], depth: 0 };
+  return null;
+}
+// quick engine: Stockfish when the review used it and it is available, else the built-in engine in the bot worker (app.js ask)
+function exGet(s) {
+  const k = exKey(s);
+  if (exCache.has(k)) return Promise.resolve(exCache.get(k));
+  if (exInflight.has(k)) return exInflight.get(k).p;
+  const t = exTerminal(s); if (t) { exCache.set(k, t); return Promise.resolve(t); }
+  const sf = !!(explore && explore.eng === 'sf' && rvSfOn()), ses = revPool ? 3 : 0, job = { sf, ses };
+  job.p = (sf ? SfEngine.evaluate(s, { depth: 12, time: 600, multipv: 4, session: ses }).catch(() => null) : Promise.resolve(null))
+    .then((r) => (r && !r.cancelled ? r : job.dead ? null : ask({ type: 'deep', state: s, depth: 4, time: 500, multipv: 3 }).then((d) => (d && d.deep) || null)))
+    .catch(() => null)
+    .then((r) => { if (exInflight.get(k) === job) exInflight.delete(k); if (r && !job.dead) exCache.set(k, r); return job.dead ? null : r; });
+  exInflight.set(k, job); return job.p;
+}
+// the user moved on quickly: stop searches of positions that are no longer on screen or in the line
+function exCancelStale() {
+  if (!explore || !exInflight.size) return;
+  const want = new Set(exNeeded().map(exKey));
+  let kill = false;
+  exInflight.forEach((j, k) => { if (!want.has(k) && !j.sf) kill = true; });
+  if (kill) exInflight.forEach((j, k) => { if (!j.sf) { j.dead = true; exInflight.delete(k); } }); // the restart drops every built-in search: wanted ones are asked again
+  if (kill) exPumping = null; // a Stockfish search is short: let it finish (its result is cached)
+  if (kill) { try { killWorker(); } catch (e) {} } // the built-in search cannot be interrupted inside the worker: restart it (no bot runs while exploring)
+}
+function exNeeded() { const out = [cur()]; for (let i = positions.length - 1; i >= explore.base; i--) if (positions[i] !== cur()) out.push(positions[i]); return out; }
+function exPump() { // analyse what the panel needs, current position first; one search at a time
+  const x = explore; if (!x || exPumping) return;
+  const need = exNeeded().find((s) => { const k = exKey(s); return !exCache.has(k) && !exFailed.has(k); });
+  if (!need) return;
+  const k = exKey(need); exPumping = k;
+  exGet(need).then((r) => {
+    const mine = exPumping === k; if (mine) exPumping = null; // not mine: dropped as stale by exCancelStale
+    if (!r && mine && !exCache.has(k)) exFailed.add(k);
+    if (explore !== x) return;
+    if (typeof drag !== 'undefined' && drag) renderReviewPanel(); else render(); // eval bar, arrows, square badge, panel
+  });
+}
+function exRes(i) { const s = positions[i]; return s ? exCache.get(exKey(s)) : undefined; }
+function exEvalAt(i) { const r = exRes(i); return r ? rvLineEval(positions[i], r) : null; }
+function exClassNow() { // per branch move {k, cls, cp, mate, best}; memoised on the line + what has been analysed
+  const x = explore, key = sigOf() + '#' + exCache.size;
+  if (exMemo.key === key) return exMemo.out;
+  const res = positions.map((s, i) => (i >= x.base ? exCache.get(exKey(s)) : undefined));
+  exMemo = { key, out: ExploreCore.classify(positions, moves, res, x.base, { sanFull: PGN.sanFull, Chess }) };
+  return exMemo.out;
+}
+function exCands() { // the engine's candidate moves for the side to move here: [{move, san, ev, cp, cls, pv}]
+  const s = cur(), r = exRes(view); if (!r) return null;
+  const raw = (r.alts && r.alts.length ? r.alts : r.move ? [{ move: r.move, score: r.score, mate: r.mate, pv: r.pv || [] }] : []).filter((l) => l && l.move).slice(0, 4);
+  const L = Chess.legal(s), best = raw.length ? ExploreCore.moverCp(raw[0]) : 0;
+  return raw.map((ln, i) => { const mm = L.find((x) => rvSame(x, ln.move)); if (!mm) return null;
+    return { move: mm, san: PGN.sanFull(mm, s), ev: rvLineEval(s, ln), cp: ExploreCore.moverCp(ln), cls: ExploreCore.candLabel(best, ExploreCore.moverCp(ln), i), pv: rvPv(s, ln.pv, 5).slice(1).join(' ') }; }).filter(Boolean);
+}
+function exShowCands() { return !(exAuto() && explore.me && cur().turn !== explore.me); } // "Engine replies": the engine's own turn needs no suggestions
+function exArrows() {
+  if (!revArrow || !exShowCands() || explore.busy) return [];
+  const C = exCands() || [];
+  return C.map((c, i) => ({ from: c.move.from, to: c.move.to, col: i === 0 ? '#3aa655' : '#4aa3df', w: i === 0 ? 16 : 9, op: i === 0 ? 0.85 : 0.5 })).reverse(); // best drawn last (on top), thickest
+}
+function exPanelHtml() {
+  const x = explore, b = x.base, off = x.off, bs = sans.slice(b), cls = exClassNow(), here = cur(), fin = ExploreCore.resultOf(here, Chess);
+  const auto = exAuto(), seg = (v, t, on) => `<button type="button" data-ex="mode" data-v="${v}" aria-pressed="${on}" class="${on ? 'on' : ''}">${t}</button>`;
+  let h = `<div class="rvhead exhead"><b>${rvIc('route')} Exploring</b><span class="rvacc">${esc(ExploreCore.branchHead(b, off, x.stash.sans[b - 1]))}</span>` +
+    `<span class="rvbtns"><button class="primary exback" data-ex="back" title="Back to the game (Esc)">${rvIc('undo-2')} Back to game</button></span></div>`;
+  if (fin) h += `<div class="exres" role="status">${esc(fin.text)}</div>`;
+  h += `<div class="exmode" role="group" aria-label="Opponent">${'<span class="exml">Opponent:</span>'}${seg('auto', `${rvIc('cpu')} Engine replies`, auto)}${seg('both', `${rvIc('users')} I move both sides`, !auto)}</div>`;
+  h += `<div class="exline" aria-label="Side line">`;
+  if (!bs.length) h += '<span class="sub">Make any move on the board to start a side line. Nothing here is saved.</span>';
+  bs.forEach((sn, i) => {
+    const k = b + i, c = cls[i] && cls[i].cls, num = i === 0 || (k + off) % 2 === 0 ? `<span class="exn">${esc(ExploreCore.plyLabel(k, off, '').trim())}</span>` : '';
+    h += `<button type="button" class="exm${view === k + 1 ? ' cur' : ''}" data-ex="go" data-v="${k + 1}" aria-label="${esc(ExploreCore.plyLabel(k, off, sn))}${c ? ', ' + RV_NAME[c] : ''}"${view === k + 1 ? ' aria-current="true"' : ''}>${num}${esc(sn)}${c ? rvBadge(c, true) : ''}</button>`;
+  });
+  h += '</div>';
+  const busy = x.busy || (exPumping && !exRes(view));
+  h += `<div class="rvnav exctl"><button data-ex="prev" ${view <= b ? 'disabled' : ''} aria-label="Previous move in the side line">${rvIc('chevron-left') || '◀'}</button><button data-ex="next" ${view >= positions.length - 1 ? 'disabled' : ''} aria-label="Next move in the side line">${rvIc('chevron-right') || '▶'}</button>` +
+    `<button data-ex="reply" ${x.busy || fin ? 'disabled' : ''} title="The engine plays its best move once">${rvIc('cpu')} Show reply</button></div>`;
+  const ev = exEvalAt(view);
+  if (ev) { const pct = ev.mate != null ? (ev.cp >= 0 ? 100 : 0) : 50 + 50 * Math.tanh(ev.cp / 600); h += `<div class="rvbar" title="Evaluation (White's view)"><i style="width:${pct.toFixed(1)}%"></i><span class="${ev.cp >= 0 ? 'wl' : 'bl'}">${rvEvalText(ev)}</span></div>`; }
+  const k = view - 1;
+  if (k >= b) {
+    const c = cls[k - b] || {}, sn = sans[k];
+    h += `<div class="rvmove">${c.cls ? rvBadge(c.cls) : '<span class="rvb exwait" aria-hidden="true"></span>'}<div><b>${esc(ExploreCore.plyLabel(k, off, sn))}</b> ${c.cls ? `<span class="rvl ${c.cls}">${RV_NAME[c.cls]}</span>` : '<span class="sub">checking…</span>'}${c.cp != null ? ` <span class="rvev">${rvEvalText({ cp: c.cp, mate: c.mate })}</span>` : ''}`;
+    if (c.cls && c.best && !['best', 'brilliant', 'great', 'book'].includes(c.cls)) h += `<div class="rvsub">Best was <b>${esc(c.best)}</b></div>`;
+    h += '</div></div>';
+  }
+  if (!fin) {
+    const C = exCands(), show = exShowCands(), side = here.turn === 'w' ? 'White' : 'Black';
+    h += `<div class="rvlines exsug"><div class="rvlh"><span>${x.busy ? 'Engine is thinking…' : show ? `Suggested moves · ${side}` : `${side} (engine) to move`}${busy ? ' <i class="exspin" aria-label="Thinking"></i>' : ''}</span><label class="rvarr"><input type="checkbox" data-ex="arrow" ${revArrow ? 'checked' : ''}> arrows</label></div>`;
+    if (show && C) C.forEach((c, i) => {
+      h += `<button class="rvline exc" data-ex="cand" data-i="${i}" aria-label="Play ${esc(c.san)}, ${RV_NAME[c.cls]}, evaluation ${rvEvalText(c.ev)}"><span class="rvev">${rvEvalText(c.ev)}</span><b>${esc(c.san)}</b><span class="rvl ${c.cls}">${i === 0 ? 'Best' : RV_NAME[c.cls]}</span><span class="rvpv">${esc(c.pv)}</span></button>`;
+    });
+    else if (show && !C) h += '<div class="sub exwaitln">Looking for the best moves…</div>';
+    h += '</div>';
+  }
+  h += `<div class="rvsub" style="padding:4px 0;opacity:.7"><small>Quick engine: ${x.eng === 'sf' && rvSfOn() ? 'Stockfish' : 'Built-in'} · side lines are not saved</small></div>`;
+  return h;
+}
+function exAct(a, el) {
+  const x = explore; if (!x) return;
+  if (a === 'back') exEnd(false);
+  else if (a === 'go') goto(+el.dataset.v);
+  else if (a === 'prev') goto(view - 1);
+  else if (a === 'next') goto(view + 1);
+  else if (a === 'reply') exReply(false);
+  else if (a === 'mode') { rvStore.set(EX_AUTO_KEY, el.dataset.v === 'auto' ? '1' : '0'); render(); }
+  else if (a === 'arrow') { revArrow = el.checked; drawMarks(); }
+  else if (a === 'cand') {
+    if (x.busy) return;
+    const c = (exCands() || [])[+el.dataset.i]; if (!c) return;
+    exMove(c.move);
+  }
+}
+
+// ---------------------------------------------------------------- phone board screens: ONE bottom bar (shell.js #gBar, ui-kit .bbar; app.css "board bottom bar")
+// Shown at <= 700 px (portrait) on every board screen; desktop keeps #ctl / #navrow / #acts. Slots by screen (body class gb-*):
+//   gb-game  bot / friend game   Options | Takeback          | Back | Forward   (Options = everything of #acts + Hint, All moves, Sound)
+//   gb-rv    analysis view       Options | REVIEW (main)     | Back | Forward   (body.rv-mode: a saved / imported game)
+//   gb-ana   analyze.html        Options | LINES (main)      | Back | Forward   (LINES shows / hides the engine-lines panel)
+// The analysis view and analyze.html also get body.bview: move strip on top, player rows, board, one slim info line (#gSlim).
+const gbMode = () => (document.body.dataset.page === 'analyze' ? 'ana' : document.body.classList.contains('rv-mode') ? 'rv' : 'game');
+let gbWired = false, gbShown = '';
+function gbWire() {
+  if (gbWired || !$('gBar')) return; gbWired = true;
+  $('gbOpt').onclick = () => { const m = gbMode(); if (m === 'rv') rvmOptions(); else if (m === 'ana') anaOptions(); else gameOptions(); };
+  $('gbMain').onclick = () => { const m = gbMode(); if (m === 'rv') rvmReview(); else if (m === 'ana') anaLinesSet(!document.body.classList.contains('ana-lines')); else { const u = $('undoBtn'); if (u && !u.disabled) u.click(); } };
+  rvmHold($('gbBack'), -1); rvmHold($('gbFwd'), 1);
+}
+function rvmInit() { // app.js enterAnalysisView: the analysis view of a saved / imported game
+  document.body.classList.add('rvm', 'bview'); gbPaint();
+}
+function rvmHold(el, dir) { // tap = one step; press and hold = repeat (after 380 ms, every 110 ms)
+  let t1 = 0, t2 = 0;
+  const stop = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = 0; };
+  const step = () => { if (el.disabled) return stop(); goto(view + dir); };
+  el.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); stop(); step(); t1 = setTimeout(() => { t2 = setInterval(step, 110); }, 380); });
+  ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((k) => el.addEventListener(k, stop));
+  el.addEventListener('click', (e) => { if (e.detail === 0) step(); }); // keyboard (Enter / Space); pointer taps were handled on pointerdown
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+function rvmReview() { // no analysis yet: run it; otherwise the summary (a saved analysis loads without an engine run)
+  if (explore) exEnd(false);
+  if (rvOK()) { revShow = true; render(); return showSummary(); }
+  const gid = rvGid();
+  if (gid && window.AnalysisStore && AnalysisStore.get(gid) && rvRestoreSaved(gid)) { render(); return showSummary(); }
+  startReview();
+}
+// ---- Options lists (ui-kit .uilist / .uirow inside the shared modal). A row with data-b clicks that desktop button (hidden on phones), so both share one code path
+const gbMuted = () => (window.getMuted ? getMuted() : !!(window.Store && Store.get('chessMuted') === '1'));
+function gbRow(o, icon, t, sub) { // o = {b: button id} | {o: action key}; disabled mirrors the desktop button; a hidden desktop button = no row
+  const btn = o.b ? $(o.b) : null; if (o.b && (!btn || btn.hidden)) return '';
+  const off = !!(btn && btn.disabled);
+  return `<button type="button" class="uirow" ${o.b ? `data-b="${o.b}"` : `data-o="${o.o}"`}${off ? ' disabled' : ''}><i class="uirow-i">${rvIc(icon)}</i><span class="uirow-t">${t}${sub ? `<span class="uirow-s">${sub}</span>` : ''}</span></button>`;
+}
+function gbSwitch(o, icon, t, on, sub) { return `<button type="button" class="uirow" role="switch" data-o="${o}" aria-checked="${on}"><i class="uirow-i">${rvIc(icon)}</i><span class="uirow-t">${t}${sub ? `<span class="uirow-s">${sub}</span>` : ''}</span><span class="uiswitch"></span></button>`; }
+const gbSound = () => gbSwitch('sound', gbMuted() ? 'volume-x' : 'volume-2', 'Sound', !gbMuted());
+// act(o, el) handles data-o rows (return true when it handled the row; the list then stays as it is); data-b rows close the list and click the desktop button
+function gbList(title, kind, html, act) {
+  modal({ title, cls: 'optsheet', kind, html: `<div class="uilist">${html}</div>`, buttons: [{ text: 'Close' }],
+    init(bd) {
+      bd.onclick = (e) => {
+        const x = e.target.closest('[data-b], [data-o]'); if (!x || x.disabled) return;
+        if (x.dataset.o === 'sound') { const b = $('muteBtn2'); if (b) b.click(); x.setAttribute('aria-checked', String(!gbMuted())); const i = x.querySelector('.uirow-i'); if (i) i.innerHTML = rvIc(gbMuted() ? 'volume-x' : 'volume-2'); return; }
+        if (x.dataset.o && act && act(x.dataset.o, x) === true) return;
+        closeModal();
+        if (x.dataset.b) { const b = $(x.dataset.b); if (b && !b.disabled) b.click(); }
+      };
+    } });
+}
+function gameOptions() { // bot / friend game: everything of the desktop #acts menu + Hint + All moves + Sound
+  const two = cfg.mode !== 'bot';
+  gbList('Game options', 'gopt',
+    gbRow({ b: 'hintBtn' }, 'lightbulb', 'Hint', 'The coach points at a good move') + gbRow({ b: 'newBtn' }, 'plus', 'New game') + gbRow({ b: 'flipBtn' }, 'refresh-cw', 'Flip board') +
+    gbRow({ b: 'resignBtn' }, 'flag', 'Resign', two ? 'Choose who resigns' : '') + gbRow({ b: 'drawBtn' }, 'handshake', two ? 'Draw' : 'Offer a draw') +
+    gbRow({ b: 'reviewBtn' }, 'chart-column', 'Review game', 'Engine analysis of every move') + gbRow({ o: 'moves' }, 'list', 'All moves') +
+    gbRow({ b: 'pgnBtn' }, 'clipboard', 'PGN / FEN', 'Copy, download or load a game') + gbSound(),
+    (o) => { if (o === 'moves') { closeModal(); if (window.openMoveList) openMoveList(); return true; } });
+}
+function rvmOptions() { // analysis view of a saved / imported game
+  const auto = exAuto(), ok = rvOK(), canShare = ok && window.ShareCard && typeof ShareCard.open === 'function';
+  const list = cfg.mode === 'import' ? 'import.html' : 'history.html';
+  const seg = `<div class="uirow uiseg" role="group" aria-label="Explore opponent"><i class="uirow-i">${rvIc('route')}</i><span class="uirow-t">Explore: opponent<span class="uirow-s">Who answers your side-line moves</span></span><span class="seg"><button type="button" data-o="auto" aria-pressed="${auto}" class="${auto ? 'on' : ''}">${rvIc('cpu')} Engine</button><button type="button" data-o="both" aria-pressed="${!auto}" class="${!auto ? 'on' : ''}">${rvIc('users')} Me</button></span></div>`;
+  gbList('Options', 'rvmopt',
+    gbRow({ o: 'flip' }, 'refresh-cw', 'Flip board') + gbRow({ o: 'pgn' }, 'clipboard', 'Copy PGN / FEN') + seg +
+    gbSwitch('arrows', 'eye', 'Engine arrows', revArrow) +
+    (canShare ? gbRow({ o: 'share' }, 'share-2', 'Share') : '') + (ok ? gbRow({ o: 're' }, 'rotate-ccw', 'Re-analyse') : '') +
+    gbRow({ b: 'newBtn' }, 'plus', 'New game', 'Leaves the analysis: an empty board') + gbSound() +
+    gbRow({ o: 'list' }, 'arrow-left', cfg.mode === 'import' ? 'Back to imported games' : 'Back to game list'),
+    (o, x) => {
+      if (o === 'auto' || o === 'both') { rvStore.set(EX_AUTO_KEY, o === 'auto' ? '1' : '0'); x.parentNode.querySelectorAll('button').forEach((y) => { const on = y === x; y.classList.toggle('on', on); y.setAttribute('aria-pressed', String(on)); }); if (page === 'game') render(); return true; }
+      if (o === 'arrows') { revArrow = !revArrow; x.setAttribute('aria-checked', String(revArrow)); render(); return true; }
+      closeModal();
+      if (o === 'flip') { flipped = !flipped; render(); }
+      else if (o === 'pgn') openShare();
+      else if (o === 'share') { try { ShareCard.open(rvShareData()); } catch (err) { toast('Could not make the share card'); } }
+      else if (o === 're') rvReanalyse();
+      else if (o === 'list') location.href = list;
+      return true;
+    });
+}
+function anaOptions() { // analyze.html: engine settings + everything of the desktop panel (#anaCtl, #acts)
+  const lv = $('anaLv'), eng = $('anaEng'), note = $('anaEngNote');
+  const seg = (o, cur, opts, dis) => `<span class="seg" role="radiogroup">${opts.map(([k, t]) => `<button type="button" role="radio" data-o="${o}" data-v="${k}" aria-checked="${k === cur}" class="${k === cur ? 'on' : ''}"${dis ? ' disabled' : ''}>${t}</button>`).join('')}</span>`;
+  const segRow = (icon, t, sub, h) => `<div class="uirow uiseg" role="group" aria-label="${t}"><i class="uirow-i">${rvIc(icon)}</i><span class="uirow-t">${t}${sub ? `<span class="uirow-s">${esc(sub)}</span>` : ''}</span>${h}</div>`;
+  gbList('Analysis options', 'anaopt',
+    segRow('gauge', 'Strength', '', seg('lvl', lv ? lv.value : 'normal', Object.entries(AnaCore.LEVELS).map(([k, v]) => [k, v.label]))) +
+    (eng ? segRow('cpu', 'Engine', note ? note.textContent.replace(/^Engine:\s*/, '') : '', seg('eng', eng.value, [['sf', 'Stockfish'], ['bi', 'Built-in']], eng.disabled)) : '') +
+    gbRow({ o: 'load' }, 'clipboard-paste', 'Load FEN / PGN', 'Paste a position or a game') + gbRow({ b: 'flipBtn' }, 'refresh-cw', 'Flip board') +
+    gbRow({ b: 'pgnBtn' }, 'clipboard', 'Copy PGN / FEN') + gbSwitch('arrows', 'eye', 'Engine arrows', SET.anaArrows !== false) +
+    gbRow({ b: 'undoBtn' }, 'undo-2', 'Take back a move') + gbRow({ b: 'newBtn' }, 'plus', 'New board', 'Reset to the start position') +
+    gbRow({ b: 'reviewBtn' }, 'chart-column', 'Review game', 'Label every move (Brilliant … Blunder)') + gbRow({ o: 'moves' }, 'list', 'All moves') +
+    gbRow({ b: 'resignBtn' }, 'flag', 'Resign') + gbRow({ b: 'drawBtn' }, 'handshake', 'Draw') + gbSound() +
+    gbRow({ o: 'games' }, 'arrow-left', 'Back to My Games'),
+    (o, x) => {
+      if (o === 'lvl' || o === 'eng') {
+        const sel = o === 'lvl' ? lv : eng; if (!sel || sel.disabled) return true;
+        sel.value = x.dataset.v; sel.dispatchEvent(new Event('change'));
+        x.parentNode.querySelectorAll('button').forEach((y) => { const on = y === x; y.classList.toggle('on', on); y.setAttribute('aria-checked', String(on)); });
+        return true;
+      }
+      if (o === 'arrows') { anaArrowsSet(SET.anaArrows === false); x.setAttribute('aria-checked', String(SET.anaArrows !== false)); return true; }
+      closeModal();
+      if (o === 'load') anaLoadDialog();
+      else if (o === 'moves') { if (window.openMoveList) openMoveList(); }
+      else if (o === 'games') location.href = 'history.html';
+      return true;
+    });
+}
+function anaLoadDialog() { // phones: the desktop "Load FEN / PGN" box as a dialog (same parser: app.js anaLoadText)
+  modal({ title: 'Load FEN / PGN', kind: 'anaload', html: '<textarea id="anaTxt2" rows="5" spellcheck="false" placeholder="Paste a FEN or a PGN here" aria-label="FEN or PGN"></textarea><div class="err" id="anaErr2" role="alert"></div>',
+    buttons: [{ text: 'Analyze this', cls: 'primary', close: false, fn: () => { const t = $('anaTxt2'), r = anaLoadText(t ? t.value : ''); if (r.ok) closeModal(); else { const e = $('anaErr2'); if (e) e.textContent = r.error; } } }, { text: 'Cancel' }],
+    init(b) { const t = b.querySelector('#anaTxt2'); if (t) setTimeout(() => t.focus(), 50); } });
+}
+function anaLinesSet(on) { // analyze.html: engine-lines panel under the board (phones); the slim line shows the top line while it is hidden
+  document.body.classList.toggle('ana-lines', on); rvStore.set('chessAnaLines', on ? '1' : '0'); gbPaint();
+}
+function rvmSlimHtml() { // one line between the board and your row: the move's class badge + "Best was ..."
+  if (explore) return '';
+  if (!rvOK()) return `<span class="sub">${rvIc('sparkles')} Tap <b>Review</b> for the engine analysis</span>`;
+  const k = view - 1, R = review, rc = R.rc;
+  if (k < 0) return `<span class="sub">Start position · ${rc.mistakeIdx.length ? `<b>${rc.mistakeIdx.length}</b> mistake${rc.mistakeIdx.length === 1 ? '' : 's'} to look at` : 'no mistakes found'}</span>`;
+  const c = rc.cls[k], best = rc.bestSan[k] && !['book', 'best', 'brilliant', 'great'].includes(c) && rc.bestSan[k] !== PGN.sanFull(R.mv[k], R.states[k]);
+  return `${rvBadge(c, true)}<b>${esc(rvMoveLabel(k))}</b> <span class="rvl ${c}">${RV_NAME[c]}</span>${best ? ` <span class="sub">· Best was <b>${esc(rc.bestSan[k])}</b></span>` : ''} <span class="rvev">${rvEvalText({ cp: rc.E[view], mate: rc.mateE[view] })}</span>`;
+}
+function anaSlimHtml() { // analyze.html: the engine's top line + evaluation (or the status: who is to move, mate, stalemate)
+  if (rvOn() || explore) return rvmSlimHtml();
+  const s = positions[view], who = s.turn === 'w' ? 'White' : 'Black', a = typeof anaSt !== 'undefined' ? anaSt : null;
+  const ev = typeof anaEval !== 'undefined' && anaEval ? `<span class="rvev">${rvEvalText(anaEval)}</span>` : '';
+  if (a && a.s === s && a.rows && a.rows[0]) { const r = a.rows[0]; return `<span class="sub">Best · ${who}</span> <b>${esc(r.san)}</b> <span class="sub">${esc(r.line.slice(1, 5).join(' '))}</span>${ev}`; }
+  const box = $('anaBox'), t = box && !box.classList.contains('hide') ? box.textContent.trim() : '', st = $('status');
+  return `<span class="sub">${esc(t && /checkmate|stalemate|no legal|calculating/i.test(t) ? t : st && st.textContent ? st.textContent : who + ' to move')}</span>${ev}`;
+}
+function gbPaint() { // after every render (app.js) and review-panel repaint: slot label / disabled states + the slim line
+  const bar = $('gBar'); if (!bar || !positions) return;
+  gbWire();
+  const m = gbMode(), b = document.body;
+  if (gbShown !== m) {
+    gbShown = m; ['game', 'rv', 'ana'].forEach((k) => b.classList.toggle('gb-' + k, k === m));
+    const [ic, t, main] = m === 'rv' ? ['sparkles', 'Review', 1] : m === 'ana' ? ['activity', 'Lines', 1] : ['undo-2', 'Takeback', 0];
+    const mb = $('gbMain'); mb.innerHTML = `<i>${rvIc(ic)}</i><span>${t}</span>`; mb.classList.toggle('bbar-main', !!main);
+    mb.setAttribute('aria-label', m === 'rv' ? 'Review: engine analysis and summary' : m === 'ana' ? 'Engine lines' : 'Take back a move');
+    if (m === 'ana') { const p = rvStore.get('chessAnaLines'); b.classList.toggle('ana-lines', p ? p === '1' : innerHeight >= 700); }
+  }
+  const bk = $('gbBack'), fw = $('gbFwd'), mb = $('gbMain');
+  bk.disabled = view === 0; fw.disabled = view >= positions.length - 1;
+  if (m === 'game') { const u = $('undoBtn'); mb.disabled = !u || u.disabled; }
+  else { mb.disabled = false; mb.classList.toggle('done', m === 'rv' && rvOK()); }
+  if (m === 'ana') mb.setAttribute('aria-pressed', String(b.classList.contains('ana-lines'))); else mb.removeAttribute('aria-pressed');
+  const s = $('gSlim'); if (s) s.innerHTML = m === 'rv' ? rvmSlimHtml() : m === 'ana' ? anaSlimHtml() : '';
+}
+const rvmPaint = gbPaint;
+// [%clk] clock comments of the reviewed PGN (imports are usually cleaned of them: then there is no clock box)
+let rvClkMemo = { id: null, clk: null };
+function rvClocks() {
+  const rec = typeof reviewRec !== 'undefined' ? reviewRec : null; if (!rec || typeof rec.pgn !== 'string') return null;
+  if (rvClkMemo.id === rec.id) return rvClkMemo.clk;
+  let ck = null;
+  try {
+    const all = [...rec.pgn.replace(/^\[.*\]\s*$/gm, '').matchAll(/\[%clk\s+(\d+):(\d{1,2}):(\d{1,2}(?:\.\d+)?)\]/g)].map((m) => (+m[1] * 3600 + +m[2] * 60 + +m[3]) * 1000);
+    if (all.length && all.length >= moves.length - 1) ck = all;
+  } catch (e) { ck = null; }
+  rvClkMemo = { id: rec.id, clk: ck }; return ck;
+}
+function rvPlyClock(c) { // app.js renderBar: the clock box of colour c at the viewed ply ('' without clock data)
+  try {
+    if (clk || explore) return '';
+    const C = rvClocks(); if (!C) return '';
+    const off = positions[0].turn === 'b' ? 1 : 0; let ms = null;
+    for (let k = Math.min(view, C.length) - 1; k >= 0; k--) if (((k + off) % 2 === 0 ? 'w' : 'b') === c) { ms = C[k]; break; }
+    if (ms == null) { const k0 = (c === 'w') === !off ? 0 : 1; if (C[k0] == null) return ''; ms = C[k0]; } // before its first move: its clock after that move (close to the start)
+    return `<div class="clock pclk${positions[view].turn === c ? ' on' : ''}" aria-label="${c === 'w' ? 'White' : 'Black'} clock">${fmtClock(ms)}</div>`;
+  } catch (e) { return ''; }
 }
 
 // ---------------------------------------------------------------- PGN export with analysis ([%eval] comments + ?! ? ?? ! !! glyphs)
@@ -419,6 +938,7 @@ document.addEventListener('keydown', (e) => {
   if ($('modal').style.display === 'flex') return;
   const k = e.key.toLowerCase();
   if (retry) { if (k === 'escape') endRetry(false); return; }
+  if (explore) { const pr = $('promo'); if (k === 'escape' && !(pr && pr.style.display === 'flex')) exEnd(false); return; }
   if (!rvOn()) return;
   if (k === 'n') rvGotoMistake(1); else if (k === 'p') rvGotoMistake(-1);
   else if (k === 'r') { if (view > 0 && RV_BAD.includes(review.rc.cls[view - 1]) && (!review.you || review.states[view - 1].turn === review.you)) startRetry(view - 1); }
@@ -426,4 +946,4 @@ document.addEventListener('keydown', (e) => {
 });
 
 // bots page: a link to the accuracy trend (legacy single-page layout has #botLeft)
-(function () { const bl = document.getElementById('botLeft'); if (bl && !document.getElementById('rvTrendLink')) { const b = document.createElement('button'); b.id = 'rvTrendLink'; b.className = 'chip'; b.style.marginTop = '14px'; b.textContent = '📈 Accuracy trend'; b.onclick = openReviewHistory; bl.appendChild(b); } })();
+(function () { const bl = document.getElementById('botLeft'); if (bl && !document.getElementById('rvTrendLink')) { const b = document.createElement('button'); b.id = 'rvTrendLink'; b.className = 'chip'; b.style.marginTop = '14px'; b.innerHTML = rvIc('trending-up') + ' Accuracy trend'; b.onclick = openReviewHistory; bl.appendChild(b); } })();

@@ -39,7 +39,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const keep = new Set([STATIC_CACHE, AUDIO_CACHE, FONT_CACHE, RUNTIME_CACHE]);
+    const keep = new Set(CACHE_VERSION === '__BUILD__' ? [AUDIO_CACHE, FONT_CACHE] : [STATIC_CACHE, AUDIO_CACHE, FONT_CACHE, RUNTIME_CACHE]); // dev: drop cached app files
     for (const k of await caches.keys()) if (k.startsWith('chess-') && !keep.has(k)) await caches.delete(k);
     if (self.registration.navigationPreload) { try { await self.registration.navigationPreload.disable(); } catch (e) {} }
     await self.clients.claim();
@@ -72,6 +72,9 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+  // Unbuilt source tree (local dev server: CACHE_VERSION was never stamped by scripts/build.js): never serve cached copies,
+  // otherwise a half-updated mix of old and new files is shown while files are being edited. Deployed builds are unaffected.
+  if (CACHE_VERSION === '__BUILD__') return;
   const url = new URL(req.url);
   if (isFont(url)) return event.respondWith(staleWhileRevalidate(req, FONT_CACHE));
   if (url.origin !== self.location.origin) return;

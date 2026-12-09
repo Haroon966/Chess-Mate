@@ -31,17 +31,29 @@
   const persistent = () => !broken && !!ls();
 
   // ---------- history of finished games ----------
+  const HIST_EXTRA = ['src', 'url', 'white', 'black', 'wElo', 'bElo', 'opp', 'oppElo', 'tcText', 'timeClass'];
+  // l is sorted newest first; drop the oldest imported games, then the oldest of any kind, until l.length <= max.
+  // The record just added (keep) always survives, so its review can open; a just-imported game may sit on top of `max` own games
+  // (max + 1) rather than push one of them out - the next own game or import evicts it.
+  function trim(l, max, keep) {
+    for (let i = l.length - 1; i >= 0 && l.length > max; i--) if (l[i].mode === 'import' && l[i].id !== keep) l.splice(i, 1);
+    const k = l.find((x) => x.id === keep), lim = k && k.mode === 'import' ? max + 1 : max;
+    for (let i = l.length - 1; i >= 0 && l.length > lim; i--) if (l[i].id !== keep) l.splice(i, 1);
+  }
   const history = {
     list() { const l = getJSON(HIST_KEY, []); return Array.isArray(l) ? l : []; },
     get(id) { return history.list().find((g) => g.id === id) || null; },
-    // upsert by id; newest first; capped
+    // upsert by id; newest first; capped. Imported games (mode 'import') carry extra fields and are evicted first when over the cap,
+    // so imports never push the player's own games out while any import is left.
     add(g) {
       if (!g || !g.id) return;
       const l = history.list().filter((x) => x.id !== g.id);
-      l.unshift({ id: g.id, date: g.date || Date.now(), pgn: g.pgn || '', result: g.result || '*', bot: g.bot || null, color: g.color || null, moves: g.moves | 0, mode: g.mode || 'bot', tc: g.tc || null, reason: g.reason || '' });
+      const rec = { id: g.id, date: g.date || Date.now(), pgn: g.pgn || '', result: g.result || '*', bot: g.bot || null, color: g.color || null, moves: g.moves | 0, mode: g.mode || 'bot', tc: g.tc || null, reason: g.reason || '' };
+      HIST_EXTRA.forEach((k) => { if (g[k] != null && g[k] !== '') rec[k] = g[k]; });
+      l.unshift(rec);
       l.sort((a, b) => b.date - a.date);
-      if (l.length > HIST_MAX) l.length = HIST_MAX;
-      if (!setJSON(HIST_KEY, l)) { l.length = Math.min(l.length, 30); setJSON(HIST_KEY, l); } // quota: keep fewer
+      trim(l, HIST_MAX, rec.id);
+      if (!setJSON(HIST_KEY, l)) { trim(l, 30, rec.id); setJSON(HIST_KEY, l); } // quota: keep fewer
     },
     remove(id) { setJSON(HIST_KEY, history.list().filter((g) => g.id !== id)); },
     clear() { remove(HIST_KEY); },

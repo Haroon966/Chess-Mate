@@ -1,0 +1,63 @@
+/* ui-kit.css - shared UI building blocks for every page (loaded last, after the page's own CSS).
+ * Theme tokens only (works in dark + light). Mobile first. See IMPROVEMENTS-PLAN.md "Contract D".
+ *   .bbar            fixed bottom action bar of a board screen: 4 equal slots  <nav class="bbar"><button class="bbar-btn"><i>ICON</i><span>Label</span></button>…</nav>
+ *   .bbar-main       the raised centre/primary slot (Review / Hint …)            (each page reserves room for the fixed bar itself)
+ *   .uilist/.uirow   list rows (settings, time controls, pickers): label left, value/switch/radio right
+ *   .uihead          page header: back arrow, title, up to two icon buttons
+ *   .uiempty         empty state: icon, one line, one button       .uispin  spinner
+ *   .uibanner        trainer status banner (.ok / .bad / .info)
+ *   .uisheet         bottom sheet card (phones); centred card on desktop
+ *   .uistart         big primary Start bar pinned to the bottom of a setup page
+ */
+:root{ --bbar-h:64px; }
+.bbar{ display:grid; position:fixed; left:0; right:0; bottom:0; z-index:30; grid-template-columns:repeat(4,minmax(0,1fr));
+  height:calc(var(--bbar-h) + var(--sab,0px)); padding:0 var(--sar,0px) var(--sab,0px) var(--sal,0px); background:var(--side); border-top:1px solid var(--line); }
+.bbar-btn{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:var(--tap,44px); border:0; border-radius:0; background:none;
+  color:var(--fg); font:inherit; font-size:var(--fs-xs,12px); font-weight:700; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; text-decoration:none; }
+.bbar-btn i{ display:flex; align-items:center; justify-content:center; font-size:24px; line-height:0; font-style:normal; }
+.bbar-btn:disabled, .bbar-btn[aria-disabled="true"]{ opacity:.35; cursor:default; }
+.bbar-btn:active:not(:disabled){ background:var(--surface-2); }
+.bbar-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:-4px; }
+.bbar-main i{ width:58px; height:48px; margin-top:-24px; border-radius:16px; background:var(--accent); color:var(--on-accent); font-size:26px;
+  box-shadow:0 4px 0 var(--accent-shadow), 0 8px 20px rgba(0,0,0,.35); }
+.bbar-main:active:not(:disabled){ background:none; } .bbar-main:active i{ transform:translateY(2px); box-shadow:0 2px 0 var(--accent-shadow); }
+@media (min-width:1001px){ .bbar.phone-only{ display:none; } }
+
+.uilist{ display:flex; flex-direction:column; margin:0; padding:0; list-style:none; }
+.uilist-h{ margin:18px 0 6px; padding:0 4px; color:var(--dim); font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.uirow{ display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 16px; border:0; border-bottom:1px solid var(--line); background:none; color:var(--fg);
+  font:inherit; font-size:16px; font-weight:700; text-align:left; width:100%; cursor:pointer; text-decoration:none; }
+.uirow:last-child{ border-bottom:0; }
+.uirow .uirow-t{ flex:1; min-width:0; } .uirow .uirow-s{ display:block; color:var(--dim); font-size:13px; font-weight:500; margin-top:2px; }
+.uirow .uirow-v{ color:var(--dim); font-weight:600; }
+@media (hover:hover){ .uirow:hover{ background:var(--surface-2); } }
+.uirow:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.uiradio{ flex:none; width:24px; height:24px; border-radius:50%; border:2px solid var(--dim); position:relative; }
+.uirow[aria-checked="true"] .uiradio, .uirow.on .uiradio{ border-color:var(--accent); background:var(--accent); box-shadow:inset 0 0 0 5px var(--surface-1, var(--side)); }
+.uiswitch{ flex:none; width:44px; height:26px; border-radius:99px; background:var(--surface-4); position:relative; transition:background var(--dur-fast,.12s); }
+.uiswitch::after{ content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--fg); transition:transform var(--dur-fast,.12s); }
+.uirow[aria-checked="true"] .uiswitch, .uiswitch.on{ background:var(--accent); } .uirow[aria-checked="true"] .uiswitch::after, .uiswitch.on::after{ transform:translateX(18px); background:var(--on-accent); }
+
+.uihead{ display:flex; align-items:center; gap:8px; min-height:56px; padding:0 4px; }
+.uihead h1{ flex:1; min-width:0; margin:0; font-size:22px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.uihead .uihead-b{ flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; border:0; border-radius:50%; background:none; color:var(--fg); font-size:22px; cursor:pointer; text-decoration:none; }
+@media (hover:hover){ .uihead .uihead-b:hover{ background:var(--surface-2); } }
+
+.uiempty{ display:flex; flex-direction:column; align-items:center; gap:10px; padding:36px 16px; text-align:center; color:var(--dim); }
+.uiempty > i, .uiempty > .lc:first-child{ font-size:40px; color:var(--dim); font-style:normal; }
+.uiempty p{ margin:0; font-size:15px; color:var(--fg); font-weight:600; }
+.uispin{ display:inline-block; width:22px; height:22px; border-radius:50%; border:3px solid var(--surface-4); border-top-color:var(--accent); animation:uispin .8s linear infinite; vertical-align:middle; }
+@keyframes uispin{ to{ transform:rotate(360deg); } }
+
+.uibanner{ display:flex; align-items:center; gap:10px; min-height:48px; padding:8px 14px; border-radius:12px; background:var(--surface-2); color:var(--fg); font-weight:700; }
+.uibanner.ok{ background:color-mix(in srgb, var(--accent) 22%, transparent); } .uibanner.bad{ background:color-mix(in srgb, var(--danger, #d9534f) 22%, transparent); }
+.uibanner > i, .uibanner > .lc{ font-size:20px; flex:none; font-style:normal; }
+
+.uisheet{ background:var(--panel, var(--side)); color:var(--fg); border-radius:18px 18px 0 0; padding:8px 16px calc(16px + var(--sab,0px)); box-shadow:0 -8px 30px rgba(0,0,0,.35); }
+.uisheet::before{ content:""; display:block; width:40px; height:4px; margin:0 auto 10px; border-radius:99px; background:var(--surface-4); }
+@media (min-width:701px){ .uisheet{ border-radius:16px; max-width:480px; margin:auto; } .uisheet::before{ display:none; } }
+
+.uistart{ position:sticky; bottom:calc(var(--tabbar-h, 0px) + 8px); display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:56px; margin:12px 0;
+  border:0; border-radius:14px; background:var(--accent); color:var(--on-accent); font:inherit; font-size:20px; font-weight:800; cursor:pointer; text-decoration:none; box-shadow:0 4px 0 var(--accent-shadow); }
+.uistart:active{ transform:translateY(2px); box-shadow:0 2px 0 var(--accent-shadow); }
+@media (prefers-reduced-motion:reduce){ .uispin{ animation-duration:2s; } }

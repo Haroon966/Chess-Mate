@@ -1,0 +1,66 @@
+// bot-page.js: Play -> Bots setup (play.html), in the same list style as the clock / Friend time-control screens (clock-ui.js):
+// resume card, opponents as radio rows, "You play" (White / Random / Black) and "Time control" rows, one big Start button.
+// The time-control row opens the shared time-control list (presets + custom times saved in 'chessClockV2', selection S.selBot).
+// Stored as before: chessBot, chessColor, chessTc (the game key, e.g. '5+0' or a custom 'x:...').
+(function (root) {
+  'use strict';
+  function mount(el) {
+    const C = root.ClockCore, UI = root.ClockUI, BOTS = root.BOTS || [];
+    if (!el || !C || !UI || !BOTS.length) return false;
+    const { I, esc, head } = UI;
+    const botOf = (id) => BOTS.find((b) => b.id === id) || null;
+    let selBot = Store.get('chessBot'), selColor = Store.get('chessColor') || 'w';
+    if (!botOf(selBot)) selBot = (BOTS[2] || BOTS[0]).id;
+    if (!['w', 'r', 'b'].includes(selColor)) selColor = 'w';
+    const sfx = (k) => { try { if (root.sfx) root.sfx(k); } catch (e) {} };
+
+    const U = UI.mount({
+      root: el, selKey: 'selBot', title: 'Time control', back: 'bots', noClock: true, startLabel: 'Done',
+      onStart: () => U.show('bots'),
+      onShow: (v) => { if (v === 'bots') { renderBots(); return false; } return true; },
+      onAction: (t) => { if (t.dataset.act === 'bots') { U.show('bots'); return true; } if (t.id === 'bkTc') { U.show('list'); return true; } return false; },
+      onChange: (t) => {
+        if (t.name === 'bkbot') { selBot = t.value; Store.set('chessBot', selBot); sfx('pick'); renderBots(true); return true; }
+        if (t.name === 'bkcol') { selColor = t.value; Store.set('chessColor', selColor); renderBots(true); return true; }
+        return false;
+      },
+    });
+    // first visit since bots shared the time-control list: carry over the old chip choice (chessTc, default 5 min)
+    if (U.S.selBot === undefined) { const old = Store.get('chessTc') || '5+0'; U.S.selBot = old === 'none' ? 'none' : C.idOfKey(U.S, old) || 'p5'; U.save(); }
+
+    function resume() {
+      const d = Store.getJSON('chessGameV1', null);
+      if (!(d && d.v === 1 && !d.ana && !d.result && d.mode === 'bot' && Array.isArray(d.moves) && d.moves.length)) return '';
+      const b = botOf(d.bot); if (!b) return '';
+      const tc = d.tc ? C.fromKey(d.tc) : null;
+      return `<div class="resumebar"><span>${b.avatar} Game in progress vs ${esc(b.name)} · Move ${Math.floor(d.moves.length / 2) + 1} · ${esc(tc ? tc.name : 'No clock')}</span><a href="game.html?mode=bot" id="resumeBtn">Resume</a></div>`;
+    }
+    function renderBots(keepFocus) {
+      const b = botOf(selBot), tc = U.selected(), key = tc ? C.keyOf(tc) : 'none';
+      Store.set('chessTc', key);
+      const focusName = keepFocus && document.activeElement && document.activeElement.name;
+      const href = `game.html?new=bot&bot=${encodeURIComponent(b.id)}&color=${selColor}&tc=${encodeURIComponent(key)}`;
+      const botRow = (x) => `<li class="ckrow bkrow${x.id === selBot ? ' on' : ''}"><label><input type="radio" name="bkbot" value="${esc(x.id)}" data-id="${esc(x.id)}"${x.id === selBot ? ' checked' : ''}>` +
+        `<span class="bkav" style="background:${x.color}" aria-hidden="true">${x.avatar}</span><span class="cklab"><b>${esc(x.name)}</b><small>${esc(x.bio)}</small></span>` +
+        `<span class="bkelo" aria-label="rating ${x.elo}">${x.elo}</span><i class="ckradio" aria-hidden="true"></i></label></li>`;
+      const col = (k, t, ic) => `<label class="bkseg${selColor === k ? ' on' : ''}"><input type="radio" name="bkcol" value="${k}"${selColor === k ? ' checked' : ''}>${ic}<span>${t}</span></label>`;
+      el.innerHTML = `<div class="ckscreen ckwide" id="botpage">${head('Play with Bots', '')}
+<div id="resume">${resume()}</div>
+<p class="ckintro">Pick an opponent. Ratings are approximate. Start low and work your way up.</p>
+<div class="bkmodes"><a class="ckpill" href="puzzles.html">${I('puzzle')} Puzzles</a><a class="ckpill" href="two-player.html">${I('users')} Two players</a></div>
+<div class="playwrap bkcols"><div id="botLeft"><div class="ckh2" role="heading" aria-level="2">Opponent</div>
+<ul class="cklist" id="bgrid" role="radiogroup" aria-label="Opponent">${BOTS.map(botRow).join('')}</ul></div>
+<div id="bsetup" class="bkset"><div class="bkcard"><span class="bkav lg" style="background:${b.color}" aria-hidden="true">${b.avatar}</span><div><b>${esc(b.name)}</b><span class="bkr">Rating ≈ ${b.elo}</span></div><p>${esc(b.bio)}</p></div>
+<div class="bkgame"><div class="ckh2" role="heading" aria-level="2">Game</div>
+<ul class="cklist"><li class="bkcolrow"><span class="bklbl" id="bkcoll">Play as</span><div class="bksegs" role="radiogroup" aria-labelledby="bkcoll">${col('w', 'White', '♔')}${col('r', 'Random', I('dices'))}${col('b', 'Black', '♚')}</div></li>
+<li><button type="button" class="bkrowbtn" id="bkTc"><span class="bklbl">Time control</span><span class="bkval">${esc(tc ? tc.name : 'No clock')}</span>${I('chevron-right')}</button></li></ul></div>
+<div class="ckfoot"><a class="ckgo" id="goBtn" href="${href}">${I('play')} Play ${esc(b.name.split(' ')[0])}</a></div></div></div></div>`;
+      if (focusName) { const f = el.querySelector(`input[name="${focusName}"]:checked`); if (f) f.focus(); }
+      else if (!keepFocus) { scrollTo(0, 0); }
+    }
+    el.addEventListener('click', (e) => { if (e.target.closest('#goBtn')) sfx('start'); });
+    U.show('bots');
+    return true;
+  }
+  root.BotPage = { mount };
+})(window);

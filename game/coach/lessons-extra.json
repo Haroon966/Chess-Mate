@@ -1,0 +1,3349 @@
+{
+ "version": 1,
+ "units": [
+  {
+   "id": "pieces",
+   "title": {
+    "en": "Meet the pieces",
+    "ur": "مہروں سے ملاقات",
+    "say_ur": "مہروں سے ملاقات"
+   },
+   "color": "#2fb5a5",
+   "lessons": [
+    "board",
+    "king",
+    "rook",
+    "bishop",
+    "knight",
+    "queen",
+    "pawn",
+    "promotion"
+   ]
+  },
+  {
+   "id": "rules",
+   "title": {
+    "en": "Rules of the game",
+    "ur": "کھیل کے اصول",
+    "say_ur": "کھیل کے اصول"
+   },
+   "color": "#457b9d",
+   "lessons": [
+    "check",
+    "mate",
+    "stalemate",
+    "castling",
+    "enpassant",
+    "draws"
+   ]
+  },
+  {
+   "id": "mates",
+   "title": {
+    "en": "Checkmate patterns",
+    "ur": "Checkmate کے طریقے",
+    "say_ur": "چیک میٹ کے طریقے"
+   },
+   "color": "#e76f51",
+   "lessons": [
+    "backrank",
+    "ladder",
+    "queenmate",
+    "smothered"
+   ]
+  },
+  {
+   "id": "tactics",
+   "title": {
+    "en": "Tactics",
+    "ur": "Tactics",
+    "say_ur": "ٹیکٹکس"
+   },
+   "color": "#e9c46a",
+   "lessons": [
+    "values",
+    "hanging",
+    "tactics",
+    "fork",
+    "pin",
+    "skewer",
+    "discovered"
+   ]
+  },
+  {
+   "id": "openings",
+   "title": {
+    "en": "Openings",
+    "ur": "Openings",
+    "say_ur": "اوپننگز"
+   },
+   "color": "#6a4c93",
+   "lessons": [
+    "opening",
+    "italian",
+    "london",
+    "sicilian",
+    "scholars"
+   ]
+  },
+  {
+   "id": "endgames",
+   "title": {
+    "en": "Endgames",
+    "ur": "Endgames",
+    "say_ur": "اینڈ گیمز"
+   },
+   "color": "#2d6a4f",
+   "lessons": [
+    "opposition",
+    "squarerule",
+    "rookmate"
+   ]
+  },
+  {
+   "id": "strategy",
+   "title": {
+    "en": "Strategy",
+    "ur": "حکمتِ عملی",
+    "say_ur": "حکمتِ عملی"
+   },
+   "color": "#c1121f",
+   "lessons": [
+    "openfile",
+    "kingsafety",
+    "pawnstructure"
+   ]
+  }
+ ],
+ "lessons": [
+  {
+   "id": "backrank",
+   "unit": "mates",
+   "title": {
+    "en": "Back-rank mate",
+    "ur": "Back-rank Mate",
+    "say_ur": "بیک رینک میٹ"
+   },
+   "summary": {
+    "en": "A Rook or Queen on the back rank mates a King that is trapped behind its own pawns.",
+    "ur": "Back rank پر Rook یا Queen اس King کو Mate کر دیتی ہے جو اپنے ہی Pawns کے پیچھے پھنسا ہو۔",
+    "say_ur": "بیک رینک پر رُک یا کوئین اس کنگ کو میٹ کر دیتی ہے جو اپنے ہی پانز کے پیچھے پھنسا ہو۔"
+   },
+   "icon": "♜#",
+   "theme": [
+    "backRankMate"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "a8",
+      "f7",
+      "g7",
+      "h7"
+     ],
+     "intro": {
+      "en": "The Black King is boxed in by its own pawns. A Rook landing on the back rank gives Checkmate.",
+      "ur": "Black King اپنے ہی Pawns میں گھرا ہوا ہے۔ Rook آخری Rank پر پہنچے تو Checkmate ہو جاتا ہے۔",
+      "say_ur": "بلیک کنگ اپنے ہی پانز میں گھرا ہوا ہے۔ رُک آخری رینک پر پہنچے تو چیک میٹ ہو جاتا ہے۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "mate1",
+     "fen": "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Deliver the back-rank mate with the Rook.",
+      "ur": "Rook سے Back-rank Mate دیں۔",
+      "say_ur": "رُک سے بیک رینک میٹ دیں۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "a1",
+       "to": "a8"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look for a move that gives Check and leaves the King no escape.",
+      "ur": "ایسی Move ڈھونڈیں جو Check دے اور King کے لیے کوئی راستہ نہ چھوڑے۔",
+      "say_ur": "ایسی موو ڈھونڈیں جو چیک دے اور کنگ کے لیے کوئی راستہ نہ چھوڑے۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "mate1",
+     "fen": "3r2k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Trade Rooks on d8. Your Rook ends up giving Checkmate.",
+      "ur": "d8 پر Rooks کا Trade کریں۔ آپ کا Rook Checkmate دے گا۔",
+      "say_ur": "ڈی ایٹ پر رُکس کا ٹریڈ کریں۔ آپ کا رُک چیک میٹ دے گا۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "d1",
+       "to": "d8"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look for a move that gives Check and leaves the King no escape.",
+      "ur": "ایسی Move ڈھونڈیں جو Check دے اور King کے لیے کوئی راستہ نہ چھوڑے۔",
+      "say_ur": "ایسی موو ڈھونڈیں جو چیک دے اور کنگ کے لیے کوئی راستہ نہ چھوڑے۔"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "move",
+     "fen": "3r2k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Now defend. Black threatens Rd1 mate. Give your King air with a pawn move.",
+      "ur": "اب دفاع کریں۔ Black کا Rd1 پر Mate کا خطرہ ہے۔ Pawn چل کر King کو راستہ دیں۔",
+      "say_ur": "اب دفاع کریں۔ بلیک کا رُک ڈی ون پر میٹ کا خطرہ ہے۔ پان چل کر کنگ کو راستہ دیں۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "h2",
+       "to": "h3"
+      },
+      {
+       "from": "g2",
+       "to": "g3"
+      },
+      {
+       "from": "f2",
+       "to": "f3"
+      },
+      {
+       "from": "h2",
+       "to": "h4"
+      },
+      {
+       "from": "g2",
+       "to": "g4"
+      },
+      {
+       "from": "f2",
+       "to": "f4"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Move any pawn in front of your King, like h3.",
+      "ur": "King کے سامنے کوئی Pawn آگے بڑھائیں، جیسے h3۔",
+      "say_ur": "کنگ کے سامنے کوئی پان آگے بڑھائیں، جیسے ایچ تھری۔"
+     }
+    },
+    {
+     "id": "s5",
+     "type": "tap",
+     "fen": "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Tap the three pawns that trap the Black King.",
+      "ur": "ان تین Pawns پر ٹیپ کریں جو Black King کو پھنسا رہے ہیں۔",
+      "say_ur": "ان تین پانز پر ٹیپ کریں جو بلیک کنگ کو پھنسا رہے ہیں۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "tap": [
+      "f7",
+      "g7",
+      "h7"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "a8"
+     ],
+     "intro": {
+      "en": "Remember: pawns in front of a castled King can become a cage. Always make air for your own King.",
+      "ur": "یاد رکھیں: Castle کیے ہوئے King کے سامنے Pawns پنجرہ بن سکتے ہیں۔ اپنے King کے لیے جگہ ضرور بنائیں۔",
+      "say_ur": "یاد رکھیں: کاسل کیے ہوئے کنگ کے سامنے پانز پنجرہ بن سکتے ہیں۔ اپنے کنگ کے لیے جگہ ضرور بنائیں۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Back-rank mate learned. Next: the Rook ladder.",
+    "ur": "Back-rank Mate سیکھ لیا۔ اگلا سبق: Rook ladder۔",
+    "say_ur": "بیک رینک میٹ سیکھ لیا۔ اگلا سبق: رُک لیڈر۔"
+   }
+  },
+  {
+   "id": "ladder",
+   "unit": "mates",
+   "title": {
+    "en": "The Rook ladder",
+    "ur": "Rook ladder",
+    "say_ur": "رُک لیڈر"
+   },
+   "summary": {
+    "en": "Two Rooks take turns checking, pushing the King to the edge one rank at a time.",
+    "ur": "دو Rooks باری باری Check دے کر King کو ایک ایک Rank کر کے کنارے تک دھکیلتے ہیں۔",
+    "say_ur": "دو رُکس باری باری چیک دے کر کنگ کو ایک ایک رینک کر کے کنارے تک دھکیلتے ہیں۔"
+   },
+   "icon": "♜♜",
+   "theme": [
+    "mate",
+    "mateIn2"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "6k1/8/8/8/8/8/1R6/R5K1 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "b2",
+      "a1"
+     ],
+     "intro": {
+      "en": "Two Rooks work as a ladder. One cuts off a rank, the other gives Check on the next.",
+      "ur": "دو Rooks سیڑھی کی طرح کام کرتے ہیں۔ ایک Rank بند کرتا ہے، دوسرا اگلی Rank پر Check دیتا ہے۔",
+      "say_ur": "دو رُکس سیڑھی کی طرح کام کرتے ہیں۔ ایک رینک بند کرتا ہے، دوسرا اگلی رینک پر چیک دیتا ہے۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "6k1/8/8/8/8/8/1R6/R5K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Build the ladder: put a Rook on the 7th rank, so the King cannot step back.",
+      "ur": "سیڑھی بنائیں: ساتویں Rank پر Rook رکھیں تاکہ King پیچھے نہ ہٹ سکے۔",
+      "say_ur": "سیڑھی بنائیں: ساتویں رینک پر رُک رکھیں تاکہ کنگ پیچھے نہ ہٹ سکے۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "b2",
+       "to": "b7"
+      },
+      {
+       "from": "a1",
+       "to": "a7"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Move the Rook from b2 to b7.",
+      "ur": "b2 سے b7 پر Rook لے جائیں۔",
+      "say_ur": "بی ٹو سے بی سیون پر رُک لے جائیں۔"
+     },
+     "reply": {
+      "from": "g8",
+      "to": "h8"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "mate1",
+     "fen": "7k/1R6/8/8/8/8/8/R5K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "The other Rook gives the final Check on the back rank.",
+      "ur": "دوسرا Rook آخری Rank پر Check دے کر Mate کرے۔",
+      "say_ur": "دوسرا رُک آخری رینک پر چیک دے کر میٹ کرے۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "a1",
+       "to": "a8"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look for a move that gives Check and leaves the King no escape.",
+      "ur": "ایسی Move ڈھونڈیں جو Check دے اور King کے لیے کوئی راستہ نہ چھوڑے۔",
+      "say_ur": "ایسی موو ڈھونڈیں جو چیک دے اور کنگ کے لیے کوئی راستہ نہ چھوڑے۔"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "mate1",
+     "fen": "3k4/R7/8/8/8/8/8/1R4K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Same ladder from the other side. Find the Checkmate.",
+      "ur": "دوسری طرف سے وہی سیڑھی۔ Checkmate تلاش کریں۔",
+      "say_ur": "دوسری طرف سے وہی سیڑھی۔ چیک میٹ تلاش کریں۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "b1",
+       "to": "b8"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look for a move that gives Check and leaves the King no escape.",
+      "ur": "ایسی Move ڈھونڈیں جو Check دے اور King کے لیے کوئی راستہ نہ چھوڑے۔",
+      "say_ur": "ایسی موو ڈھونڈیں جو چیک دے اور کنگ کے لیے کوئی راستہ نہ چھوڑے۔"
+     }
+    },
+    {
+     "id": "s5",
+     "type": "tap",
+     "fen": "3k4/R7/8/8/8/8/8/1R4K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Tap the two Rooks that make the ladder.",
+      "ur": "سیڑھی بنانے والے دونوں Rooks پر ٹیپ کریں۔",
+      "say_ur": "سیڑھی بنانے والے دونوں رُکس پر ٹیپ کریں۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "tap": [
+      "a7",
+      "b1"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "3k4/R7/8/8/8/8/8/1R4K1 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "a7",
+      "b1"
+     ],
+     "intro": {
+      "en": "Two Rooks side by side always win. Keep them on different ranks, never in front of each other.",
+      "ur": "ساتھ ساتھ دو Rooks ہمیشہ جیتتے ہیں۔ انہیں الگ الگ Rank پر رکھیں، ایک دوسرے کے سامنے نہیں۔",
+      "say_ur": "ساتھ ساتھ دو رُکس ہمیشہ جیتتے ہیں۔ انہیں الگ الگ رینک پر رکھیں، ایک دوسرے کے سامنے نہیں۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Rook ladder learned. Next: Queen and King.",
+    "ur": "Rook ladder سیکھ لیا۔ اگلا سبق: Queen اور King۔",
+    "say_ur": "رُک لیڈر سیکھ لیا۔ اگلا سبق: کوئین اور کنگ۔"
+   }
+  },
+  {
+   "id": "queenmate",
+   "unit": "mates",
+   "title": {
+    "en": "Queen and King mate",
+    "ur": "Queen اور King کا Mate",
+    "say_ur": "کوئین اور کنگ کا میٹ"
+   },
+   "summary": {
+    "en": "The Queen delivers Checkmate when your own King guards the squares next to it.",
+    "ur": "جب آپ کا King قریبی Squares کی حفاظت کرے تو Queen Checkmate دیتی ہے۔",
+    "say_ur": "جب آپ کا کنگ قریبی اسکوائرز کی حفاظت کرے تو کوئین چیک میٹ دیتی ہے۔"
+   },
+   "icon": "♛#",
+   "theme": [
+    "mate",
+    "mateIn1"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "7k/8/6K1/8/8/8/Q7/8 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "g7",
+      "h7",
+      "a8"
+     ],
+     "intro": {
+      "en": "Your King covers g7 and h7. The Queen checks on the back rank and the Black King has nowhere to go.",
+      "ur": "آپ کا King g7 اور h7 کو روکتا ہے۔ Queen آخری Rank پر Check دیتی ہے اور Black King کے پاس جگہ نہیں بچتی۔",
+      "say_ur": "آپ کا کنگ جی سیون اور ایچ سیون کو روکتا ہے۔ کوئین آخری رینک پر چیک دیتی ہے اور بلیک کنگ کے پاس جگہ نہیں بچتی۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "mate1",
+     "fen": "7k/8/6K1/8/8/8/Q7/8 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Give Checkmate with the Queen.",
+      "ur": "Queen سے Checkmate دیں۔",
+      "say_ur": "کوئین سے چیک میٹ دیں۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "a2",
+       "to": "a8"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look for a move that gives Check and leaves the King no escape.",
+      "ur": "ایسی Move ڈھونڈیں جو Check دے اور King کے لیے کوئی راستہ نہ چھوڑے۔",
+      "say_ur": "ایسی موو ڈھونڈیں جو چیک دے اور کنگ کے لیے کوئی راستہ نہ چھوڑے۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "mate1",
+     "fen": "k7/2K5/8/8/8/8/8/6Q1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "The King guards b7 and b8. Which Queen move closes the a-file?",
+      "ur": "King b7 اور b8 کو روک رہا ہے۔ کون سی Queen Move a-file بند کرتی ہے؟",
+      "say_ur": "کنگ بی سیون اور بی ایٹ کو روک رہا ہے۔ کون سی کوئین موو اے فائل بند کرتی ہے؟"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "g1",
+       "to": "a1"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look for a move that gives Check and leaves the King no escape.",
+      "ur": "ایسی Move ڈھونڈیں جو Check دے اور King کے لیے کوئی راستہ نہ چھوڑے۔",
+      "say_ur": "ایسی موو ڈھونڈیں جو چیک دے اور کنگ کے لیے کوئی راستہ نہ چھوڑے۔"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "mate1",
+     "fen": "6k1/8/5QK1/8/8/8/8/8 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "The kiss of death: the Queen steps next to the King, protected by your own King.",
+      "ur": "Queen، King کے ساتھ جڑ کر بیٹھتی ہے، اور آپ کا King اسے بچاتا ہے۔",
+      "say_ur": "کوئین، کنگ کے ساتھ جڑ کر بیٹھتی ہے، اور آپ کا کنگ اسے بچاتا ہے۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "f6",
+       "to": "g7"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look for a move that gives Check and leaves the King no escape.",
+      "ur": "ایسی Move ڈھونڈیں جو Check دے اور King کے لیے کوئی راستہ نہ چھوڑے۔",
+      "say_ur": "ایسی موو ڈھونڈیں جو چیک دے اور کنگ کے لیے کوئی راستہ نہ چھوڑے۔"
+     }
+    },
+    {
+     "id": "s5",
+     "type": "tap",
+     "fen": "7k/8/6K1/8/8/8/Q7/8 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Tap the two squares that your King guards.",
+      "ur": "ان دو Squares پر ٹیپ کریں جنہیں آپ کا King روکتا ہے۔",
+      "say_ur": "ان دو اسکوائرز پر ٹیپ کریں جنہیں آپ کا کنگ روکتا ہے۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "tap": [
+      "g7",
+      "h7"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "6k1/8/5QK1/8/8/8/8/8 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "g7"
+     ],
+     "intro": {
+      "en": "Queen plus King mates by teamwork. Beware: no Check and no legal move is Stalemate.",
+      "ur": "Queen اور King مل کر Mate کرتے ہیں۔ دھیان رہے: Check نہ ہو اور Move بھی نہ ہو تو Stalemate ہے۔",
+      "say_ur": "کوئین اور کنگ مل کر میٹ کرتے ہیں۔ دھیان رہے: چیک نہ ہو اور موو بھی نہ ہو تو اسٹیل میٹ ہے۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Queen and King mate learned. Next: smothered mate.",
+    "ur": "Queen اور King کا Mate سیکھ لیا۔ اگلا سبق: Smothered mate۔",
+    "say_ur": "کوئین اور کنگ کا میٹ سیکھ لیا۔ اگلا سبق: اسموتھرڈ میٹ۔"
+   }
+  },
+  {
+   "id": "smothered",
+   "unit": "mates",
+   "title": {
+    "en": "Smothered mate",
+    "ur": "Smothered mate",
+    "say_ur": "اسموتھرڈ میٹ"
+   },
+   "summary": {
+    "en": "A Knight checks a King that is smothered by its own pieces.",
+    "ur": "Knight اس King کو Check دیتا ہے جو اپنے ہی مہروں میں دبا ہوا ہو۔",
+    "say_ur": "نائٹ اس کنگ کو چیک دیتا ہے جو اپنے ہی مہروں میں دبا ہوا ہو۔"
+   },
+   "icon": "♞#",
+   "theme": [
+    "smotheredMate"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "f7",
+      "g8",
+      "g7",
+      "h7"
+     ],
+     "intro": {
+      "en": "The King is smothered by its own Rook and pawns. Only a Knight can check it, because a Knight jumps.",
+      "ur": "King اپنے ہی Rook اور Pawns میں دبا ہوا ہے۔ صرف Knight Check دے سکتا ہے کیونکہ وہ چھلانگ لگاتا ہے۔",
+      "say_ur": "کنگ اپنے ہی رُک اور پانز میں دبا ہوا ہے۔ صرف نائٹ چیک دے سکتا ہے کیونکہ وہ چھلانگ لگاتا ہے۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "mate1",
+     "fen": "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Jump the Knight to f7 for Checkmate.",
+      "ur": "Knight کو f7 پر لے جا کر Checkmate دیں۔",
+      "say_ur": "نائٹ کو ایف سیون پر لے جا کر چیک میٹ دیں۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "g5",
+       "to": "f7"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look for a move that gives Check and leaves the King no escape.",
+      "ur": "ایسی Move ڈھونڈیں جو Check دے اور King کے لیے کوئی راستہ نہ چھوڑے۔",
+      "say_ur": "ایسی موو ڈھونڈیں جو چیک دے اور کنگ کے لیے کوئی راستہ نہ چھوڑے۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "mate1",
+     "fen": "kr6/pp6/8/1N6/8/8/8/6K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "The same idea in the other corner.",
+      "ur": "دوسرے کونے میں وہی خیال۔",
+      "say_ur": "دوسرے کونے میں وہی خیال۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "b5",
+       "to": "c7"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look for a move that gives Check and leaves the King no escape.",
+      "ur": "ایسی Move ڈھونڈیں جو Check دے اور King کے لیے کوئی راستہ نہ چھوڑے۔",
+      "say_ur": "ایسی موو ڈھونڈیں جو چیک دے اور کنگ کے لیے کوئی راستہ نہ چھوڑے۔"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "tap",
+     "fen": "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Tap the three Black pieces that smother the King.",
+      "ur": "ان تین Black مہروں پر ٹیپ کریں جو King کو دبائے ہوئے ہیں۔",
+      "say_ur": "ان تین بلیک مہروں پر ٹیپ کریں جو کنگ کو دبائے ہوئے ہیں۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "tap": [
+      "g8",
+      "g7",
+      "h7"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "kr6/pp6/8/1N6/8/8/8/6K1 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "c7"
+     ],
+     "intro": {
+      "en": "A King in a corner, blocked by its own pieces, is in danger of a Knight check.",
+      "ur": "کونے میں اپنے ہی مہروں سے گھرا King، Knight کے Check سے خطرے میں ہوتا ہے۔",
+      "say_ur": "کونے میں اپنے ہی مہروں سے گھرا کنگ، نائٹ کے چیک سے خطرے میں ہوتا ہے۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Smothered mate learned. Next: Tactics.",
+    "ur": "Smothered mate سیکھ لیا۔ اگلا سبق: Tactics۔",
+    "say_ur": "اسموتھرڈ میٹ سیکھ لیا۔ اگلا سبق: ٹیکٹکس۔"
+   }
+  },
+  {
+   "id": "hanging",
+   "unit": "tactics",
+   "title": {
+    "en": "Free pieces",
+    "ur": "مفت کے مہرے",
+    "say_ur": "مفت کے مہرے"
+   },
+   "summary": {
+    "en": "A piece that nothing protects is hanging. Look for them before every move.",
+    "ur": "جس مہرے کی کوئی حفاظت نہ کر رہا ہو وہ Hanging ہوتا ہے۔ ہر Move سے پہلے انہیں ڈھونڈیں۔",
+    "say_ur": "جس مہرے کی کوئی حفاظت نہ کر رہا ہو وہ ہینگنگ ہوتا ہے۔ ہر موو سے پہلے انہیں ڈھونڈیں۔"
+   },
+   "icon": "🎁",
+   "theme": [
+    "hangingPiece"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "4k3/8/8/3n4/8/8/8/3QK3 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "d1",
+      "d5"
+     ],
+     "intro": {
+      "en": "The Black Knight on d5 is attacked by your Queen and nothing protects it. It is hanging.",
+      "ur": "d5 پر Black Knight پر آپ کی Queen حملہ کر رہی ہے اور اسے کوئی نہیں بچا رہا۔ یہ Hanging ہے۔",
+      "say_ur": "ڈی فائیو پر بلیک نائٹ پر آپ کی کوئین حملہ کر رہی ہے اور اسے کوئی نہیں بچا رہا۔ یہ ہینگنگ ہے۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "4k3/8/8/3n4/8/8/8/3QK3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Take the free Knight.",
+      "ur": "مفت Knight اٹھا لیں۔",
+      "say_ur": "مفت نائٹ اٹھا لیں۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "d1",
+       "to": "d5"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Queen on d1.",
+      "ur": "d1 پر موجود Queen کو دیکھیں۔",
+      "say_ur": "ڈی ون پر موجود کوئین کو دیکھیں۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "move",
+     "fen": "4k3/8/8/3q4/8/2N5/8/4K3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Even better: a free Queen. Capture it with the Knight.",
+      "ur": "اس سے بھی بہتر: مفت Queen۔ Knight سے اسے Capture کریں۔",
+      "say_ur": "اس سے بھی بہتر: مفت کوئین۔ نائٹ سے اسے کیپچر کریں۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "c3",
+       "to": "d5"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Knight on c3.",
+      "ur": "c3 پر موجود Knight کو دیکھیں۔",
+      "say_ur": "سی تھری پر موجود نائٹ کو دیکھیں۔"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "tap",
+     "fen": "r3k3/8/8/3b4/8/8/8/3QK3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Tap the Black piece that is attacked and not protected.",
+      "ur": "اس Black مہرے پر ٹیپ کریں جس پر حملہ ہے اور جس کی حفاظت نہیں۔",
+      "say_ur": "اس بلیک مہرے پر ٹیپ کریں جس پر حملہ ہے اور جس کی حفاظت نہیں۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "tap": [
+      "d5"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "4k3/8/8/3n4/8/8/8/3QK3 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "d5"
+     ],
+     "intro": {
+      "en": "Before every move ask two questions: what can you take for free, and which of your pieces is hanging?",
+      "ur": "ہر Move سے پہلے دو سوال پوچھیں: کون سا مہرہ مفت مل سکتا ہے، اور آپ کا کون سا مہرہ Hanging ہے؟",
+      "say_ur": "ہر موو سے پہلے دو سوال پوچھیں: کون سا مہرہ مفت مل سکتا ہے، اور آپ کا کون سا مہرہ ہینگنگ ہے؟"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Free pieces learned. Next: Tactics.",
+    "ur": "مفت کے مہرے سیکھ لیے۔ اگلا سبق: Tactics۔",
+    "say_ur": "مفت کے مہرے سیکھ لیے۔ اگلا سبق: ٹیکٹکس۔"
+   }
+  },
+  {
+   "id": "fork",
+   "unit": "tactics",
+   "title": {
+    "en": "The Fork",
+    "ur": "Fork",
+    "say_ur": "فورک"
+   },
+   "summary": {
+    "en": "One piece attacks two targets at once. The opponent can save only one.",
+    "ur": "ایک مہرہ ایک ہی وقت میں دو نشانوں پر حملہ کرتا ہے۔ مخالف صرف ایک بچا سکتا ہے۔",
+    "say_ur": "ایک مہرہ ایک ہی وقت میں دو نشانوں پر حملہ کرتا ہے۔ مخالف صرف ایک بچا سکتا ہے۔"
+   },
+   "icon": "🍴",
+   "theme": [
+    "fork"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "r3k3/8/3P4/3N4/8/8/8/4K3 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "c7",
+      "a8",
+      "e8"
+     ],
+     "intro": {
+      "en": "From c7 the Knight attacks the King and the Rook at the same time. That is a Fork.",
+      "ur": "c7 سے Knight ایک ہی وقت میں King اور Rook پر حملہ کرتا ہے۔ اسے Fork کہتے ہیں۔",
+      "say_ur": "سی سیون سے نائٹ ایک ہی وقت میں کنگ اور رُک پر حملہ کرتا ہے۔ اسے فورک کہتے ہیں۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "r3k3/8/3P4/3N4/8/8/8/4K3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Play the forking move with your Knight.",
+      "ur": "Knight سے Fork والی Move چلیں۔",
+      "say_ur": "نائٹ سے فورک والی موو چلیں۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "d5",
+       "to": "c7"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Knight on d5.",
+      "ur": "d5 پر موجود Knight کو دیکھیں۔",
+      "say_ur": "ڈی فائیو پر موجود نائٹ کو دیکھیں۔"
+     },
+     "reply": {
+      "from": "e8",
+      "to": "d7"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "move",
+     "fen": "q3k3/8/3P4/3N4/8/8/8/4K3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Fork the King and the Queen. The King must move and you take the Queen.",
+      "ur": "King اور Queen پر Fork کریں۔ King ہٹے گا اور آپ Queen لے لیں گے۔",
+      "say_ur": "کنگ اور کوئین پر فورک کریں۔ کنگ ہٹے گا اور آپ کوئین لے لیں گے۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "d5",
+       "to": "c7"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Knight on d5.",
+      "ur": "d5 پر موجود Knight کو دیکھیں۔",
+      "say_ur": "ڈی فائیو پر موجود نائٹ کو دیکھیں۔"
+     },
+     "reply": {
+      "from": "e8",
+      "to": "d8"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "tap",
+     "fen": "r3k3/2N5/3P4/8/8/8/8/4K3 b - - 0 1",
+     "orientation": "b",
+     "intro": {
+      "en": "Tap the two Black pieces forked by the Knight.",
+      "ur": "Knight کے Fork میں آئے دونوں Black مہروں پر ٹیپ کریں۔",
+      "say_ur": "نائٹ کے فورک میں آئے دونوں بلیک مہروں پر ٹیپ کریں۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "tap": [
+      "a8",
+      "e8"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "r3k3/2N5/3P4/8/8/8/8/4K3 b - - 0 1",
+     "orientation": "b",
+     "highlight": [
+      "c7",
+      "a8",
+      "e8"
+     ],
+     "intro": {
+      "en": "Knights are the best forkers, but Queens, Bishops and even pawns can fork too. Check that the forking piece is safe.",
+      "ur": "Forks میں Knight سب سے اچھا ہے، مگر Queen، Bishop اور Pawn بھی Fork کر سکتے ہیں۔ دیکھ لیں کہ Fork کرنے والا مہرہ محفوظ ہو۔",
+      "say_ur": "فورکس میں نائٹ سب سے اچھا ہے، مگر کوئین، بشپ اور پان بھی فورک کر سکتے ہیں۔ دیکھ لیں کہ فورک کرنے والا مہرہ محفوظ ہو۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Fork learned. Next: the Pin.",
+    "ur": "Fork سیکھ لیا۔ اگلا سبق: Pin۔",
+    "say_ur": "فورک سیکھ لیا۔ اگلا سبق: پن۔"
+   }
+  },
+  {
+   "id": "pin",
+   "unit": "tactics",
+   "title": {
+    "en": "The Pin",
+    "ur": "Pin",
+    "say_ur": "پن"
+   },
+   "summary": {
+    "en": "A pinned piece cannot move because a more valuable piece stands behind it.",
+    "ur": "Pin کیا ہوا مہرہ ہل نہیں سکتا کیونکہ اس کے پیچھے زیادہ قیمتی مہرہ ہے۔",
+    "say_ur": "پن کیا ہوا مہرہ ہل نہیں سکتا کیونکہ اس کے پیچھے زیادہ قیمتی مہرہ ہے۔"
+   },
+   "icon": "📌",
+   "theme": [
+    "pin"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "4k3/4n3/8/8/8/8/8/4RK2 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "e1",
+      "e7",
+      "e8"
+     ],
+     "intro": {
+      "en": "The Black Knight is pinned to its King by the Rook. If it moves, its King would be in Check, so it cannot.",
+      "ur": "Black Knight، Rook کی وجہ سے اپنے King کے ساتھ Pin ہے۔ ہلا تو King Check میں آئے گا، اس لیے وہ ہل نہیں سکتا۔",
+      "say_ur": "بلیک نائٹ، رُک کی وجہ سے اپنے کنگ کے ساتھ پن ہے۔ ہلا تو کنگ چیک میں آئے گا، اس لیے وہ ہل نہیں سکتا۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "4k3/3q4/8/8/P7/8/8/4KB2 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Pin the Queen to the King with your Bishop. The pawn on a4 protects it.",
+      "ur": "اپنے Bishop سے Queen کو King کے ساتھ Pin کریں۔ a4 کا Pawn اسے بچاتا ہے۔",
+      "say_ur": "اپنے بشپ سے کوئین کو کنگ کے ساتھ پن کریں۔ اے فور کا پان اسے بچاتا ہے۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "f1",
+       "to": "b5"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Move the Bishop from f1 to b5.",
+      "ur": "f1 سے b5 پر Bishop لے جائیں۔",
+      "say_ur": "ایف ون سے بی فائیو پر بشپ لے جائیں۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "tap",
+     "fen": "4k3/4n3/8/8/8/8/8/4RK2 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Tap the pinned piece.",
+      "ur": "Pin ہوئے مہرے پر ٹیپ کریں۔",
+      "say_ur": "پن ہوئے مہرے پر ٹیپ کریں۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "tap": [
+      "e7"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "move",
+     "fen": "4k3/4n3/5P2/8/8/8/8/4RK2 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "The Knight cannot run away. Win it.",
+      "ur": "Knight بھاگ نہیں سکتا۔ اسے جیت لیں۔",
+      "say_ur": "نائٹ بھاگ نہیں سکتا۔ اسے جیت لیں۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "f6",
+       "to": "e7"
+      },
+      {
+       "from": "e1",
+       "to": "e7"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Pawn on f6.",
+      "ur": "f6 پر موجود Pawn کو دیکھیں۔",
+      "say_ur": "ایف سکس پر موجود پان کو دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "4k3/4n3/5P2/8/8/8/8/4RK2 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "e7"
+     ],
+     "intro": {
+      "en": "A pin freezes a piece. Attack the pinned piece again and again until you win it.",
+      "ur": "Pin مہرے کو جما دیتا ہے۔ Pin ہوئے مہرے پر بار بار حملہ کریں یہاں تک کہ اسے جیت لیں۔",
+      "say_ur": "پن مہرے کو جما دیتا ہے۔ پن ہوئے مہرے پر بار بار حملہ کریں یہاں تک کہ اسے جیت لیں۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Pin learned. Next: the Skewer.",
+    "ur": "Pin سیکھ لیا۔ اگلا سبق: Skewer۔",
+    "say_ur": "پن سیکھ لیا۔ اگلا سبق: اسکیور۔"
+   }
+  },
+  {
+   "id": "skewer",
+   "unit": "tactics",
+   "title": {
+    "en": "The Skewer",
+    "ur": "Skewer",
+    "say_ur": "اسکیور"
+   },
+   "summary": {
+    "en": "Attack a valuable piece so it must move, then capture the piece behind it.",
+    "ur": "قیمتی مہرے پر حملہ کریں تاکہ وہ ہٹے، پھر اس کے پیچھے والا مہرہ لے لیں۔",
+    "say_ur": "قیمتی مہرے پر حملہ کریں تاکہ وہ ہٹے، پھر اس کے پیچھے والا مہرہ لے لیں۔"
+   },
+   "icon": "🍢",
+   "theme": [
+    "skewer"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "r7/8/8/8/k7/8/8/1R2K3 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "a1",
+      "a4",
+      "a8"
+     ],
+     "intro": {
+      "en": "A skewer is a pin in reverse. The Rook checks the King, and when it moves the Rook on a8 is lost.",
+      "ur": "Skewer الٹا Pin ہے۔ Rook، King کو Check دیتا ہے، اور King ہٹے تو a8 کا Rook ہاتھ سے جاتا ہے۔",
+      "say_ur": "اسکیور الٹا پن ہے۔ رُک، کنگ کو چیک دیتا ہے، اور کنگ ہٹے تو اے ایٹ کا رُک ہاتھ سے جاتا ہے۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "r7/8/8/8/k7/8/8/1R2K3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Skewer the King and the Rook with Ra1.",
+      "ur": "Ra1 سے King اور Rook پر Skewer کریں۔",
+      "say_ur": "رُک اے ون سے کنگ اور رُک پر اسکیور کریں۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "b1",
+       "to": "a1"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Rook on b1.",
+      "ur": "b1 پر موجود Rook کو دیکھیں۔",
+      "say_ur": "بی ون پر موجود رُک کو دیکھیں۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "move",
+     "fen": "q7/8/8/3k4/8/7B/8/4K3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Bishops skewer on diagonals. Check the King and win the Queen behind it.",
+      "ur": "Bishop ترچھی لکیروں پر Skewer کرتا ہے۔ King کو Check دیں اور پیچھے والی Queen جیت لیں۔",
+      "say_ur": "بشپ ترچھی لکیروں پر اسکیور کرتا ہے۔ کنگ کو چیک دیں اور پیچھے والی کوئین جیت لیں۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "h3",
+       "to": "g2"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Bishop on h3.",
+      "ur": "h3 پر موجود Bishop کو دیکھیں۔",
+      "say_ur": "ایچ تھری پر موجود بشپ کو دیکھیں۔"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "tap",
+     "fen": "q7/8/8/3k4/8/8/6B1/4K3 b - - 0 1",
+     "orientation": "b",
+     "intro": {
+      "en": "Tap the King and the piece behind it.",
+      "ur": "King اور اس کے پیچھے والے مہرے پر ٹیپ کریں۔",
+      "say_ur": "کنگ اور اس کے پیچھے والے مہرے پر ٹیپ کریں۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "tap": [
+      "d5",
+      "a8"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "q7/8/8/3k4/8/8/6B1/4K3 b - - 0 1",
+     "orientation": "b",
+     "highlight": [
+      "d5",
+      "a8"
+     ],
+     "intro": {
+      "en": "Pin: the cheaper piece is in front. Skewer: the more valuable piece is in front. Both use Rooks, Bishops and Queens.",
+      "ur": "Pin میں سستا مہرہ آگے ہوتا ہے۔ Skewer میں قیمتی مہرہ آگے ہوتا ہے۔ دونوں Rooks، Bishops اور Queens سے بنتے ہیں۔",
+      "say_ur": "پن میں سستا مہرہ آگے ہوتا ہے۔ اسکیور میں قیمتی مہرہ آگے ہوتا ہے۔ دونوں رُکس، بشپس اور کوئینز سے بنتے ہیں۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Skewer learned. Next: discovered attacks.",
+    "ur": "Skewer سیکھ لیا۔ اگلا سبق: Discovered attacks۔",
+    "say_ur": "اسکیور سیکھ لیا۔ اگلا سبق: ڈسکورڈ اٹیکس۔"
+   }
+  },
+  {
+   "id": "discovered",
+   "unit": "tactics",
+   "title": {
+    "en": "Discovered attack",
+    "ur": "Discovered attack",
+    "say_ur": "ڈسکورڈ اٹیک"
+   },
+   "summary": {
+    "en": "Move one piece out of the way and let the piece behind it attack.",
+    "ur": "ایک مہرہ ہٹائیں اور اس کے پیچھے والا مہرہ حملہ کرے۔",
+    "say_ur": "ایک مہرہ ہٹائیں اور اس کے پیچھے والا مہرہ حملہ کرے۔"
+   },
+   "icon": "💥",
+   "theme": [
+    "discoveredAttack",
+    "doubleCheck"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "4k3/8/8/8/8/8/4B3/4R1K1 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "e1",
+      "e2",
+      "e8"
+     ],
+     "intro": {
+      "en": "Your Bishop blocks your Rook. When the Bishop moves, the Rook suddenly gives Check. That is a discovered attack.",
+      "ur": "آپ کا Bishop آپ کے Rook کا راستہ روک رہا ہے۔ Bishop ہٹے تو Rook اچانک Check دیتا ہے۔ یہ Discovered attack ہے۔",
+      "say_ur": "آپ کا بشپ آپ کے رُک کا راستہ روک رہا ہے۔ بشپ ہٹے تو رُک اچانک چیک دیتا ہے۔ یہ ڈسکورڈ اٹیک ہے۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "4k3/8/8/7q/8/8/4B3/4R1K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Capture the Queen with the Bishop. The Rook gives Check at the same time, so Black cannot save the Queen.",
+      "ur": "Bishop سے Queen لیں۔ ساتھ ہی Rook Check دیتا ہے، اس لیے Black Queen نہیں بچا سکتا۔",
+      "say_ur": "بشپ سے کوئین لیں۔ ساتھ ہی رُک چیک دیتا ہے، اس لیے بلیک کوئین نہیں بچا سکتا۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "e2",
+       "to": "h5"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Bishop on e2.",
+      "ur": "e2 پر موجود Bishop کو دیکھیں۔",
+      "say_ur": "ای ٹو پر موجود بشپ کو دیکھیں۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "move",
+     "fen": "4k3/8/8/8/8/8/4B3/4R1K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Move the Bishop so that it also gives Check. Two Checks at once is a double check, and only the King can move.",
+      "ur": "Bishop ایسے چلیں کہ وہ بھی Check دے۔ ایک ساتھ دو Check، Double check کہلاتا ہے، اور صرف King چل سکتا ہے۔",
+      "say_ur": "بشپ ایسے چلیں کہ وہ بھی چیک دے۔ ایک ساتھ دو چیک، ڈبل چیک کہلاتا ہے، اور صرف کنگ چل سکتا ہے۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "e2",
+       "to": "b5"
+      },
+      {
+       "from": "e2",
+       "to": "h5"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Bishop on e2.",
+      "ur": "e2 پر موجود Bishop کو دیکھیں۔",
+      "say_ur": "ای ٹو پر موجود بشپ کو دیکھیں۔"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "tap",
+     "fen": "4k3/8/8/8/8/8/4B3/4R1K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Tap the Rook and the piece that blocks it.",
+      "ur": "Rook اور اسے روکنے والے مہرے پر ٹیپ کریں۔",
+      "say_ur": "رُک اور اسے روکنے والے مہرے پر ٹیپ کریں۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "tap": [
+      "e1",
+      "e2"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "4k3/8/8/8/8/8/4B3/4R1K1 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "e2",
+      "e1"
+     ],
+     "intro": {
+      "en": "The moving piece can do anything while the other piece attacks. That is why discovered attacks win so much.",
+      "ur": "ہٹنے والا مہرہ کچھ بھی کر سکتا ہے جب کہ دوسرا مہرہ حملہ کرتا ہے۔ اسی لیے Discovered attacks اتنا فائدہ دیتے ہیں۔",
+      "say_ur": "ہٹنے والا مہرہ کچھ بھی کر سکتا ہے جب کہ دوسرا مہرہ حملہ کرتا ہے۔ اسی لیے ڈسکورڈ اٹیکس اتنا فائدہ دیتے ہیں۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Discovered attacks learned. Next: Openings.",
+    "ur": "Discovered attacks سیکھ لیے۔ اگلا سبق: Openings۔",
+    "say_ur": "ڈسکورڈ اٹیکس سیکھ لیے۔ اگلا سبق: اوپننگز۔"
+   }
+  },
+  {
+   "id": "italian",
+   "unit": "openings",
+   "title": {
+    "en": "The Italian Game",
+    "ur": "Italian Game",
+    "say_ur": "اطالوی گیم"
+   },
+   "summary": {
+    "en": "A friendly first opening: control the center, develop quickly, aim at f7.",
+    "ur": "ایک آسان پہلی Opening: Center پر قبضہ، مہروں کی جلدی Development، اور f7 پر نشانہ۔",
+    "say_ur": "ایک آسان پہلی اوپننگ: سینٹر پر قبضہ، مہروں کی جلدی ڈیولپمنٹ، اور ایف سیون پر نشانہ۔"
+   },
+   "icon": "🇮🇹",
+   "theme": [
+    "opening"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "move",
+     "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Start by taking the center. Play the King pawn two squares: e4.",
+      "ur": "Center پر قبضے سے شروع کریں۔ King کا Pawn دو Squares آگے بڑھائیں: e4۔",
+      "say_ur": "سینٹر پر قبضے سے شروع کریں۔ کنگ کا پان دو اسکوائرز آگے بڑھائیں: ای فور۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "e2",
+       "to": "e4"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Pawn on e2.",
+      "ur": "e2 پر موجود Pawn کو دیکھیں۔",
+      "say_ur": "ای ٹو پر موجود پان کو دیکھیں۔"
+     },
+     "reply": {
+      "from": "e7",
+      "to": "e5"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Develop the Knight with Nf3. It attacks the e5 pawn.",
+      "ur": "Nf3 سے Knight کو Develop کریں۔ یہ e5 کے Pawn پر حملہ کرتا ہے۔",
+      "say_ur": "نائٹ ایف تھری سے نائٹ کو ڈیولپ کریں۔ یہ ای فائیو کے پان پر حملہ کرتا ہے۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "g1",
+       "to": "f3"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Knight on g1.",
+      "ur": "g1 پر موجود Knight کو دیکھیں۔",
+      "say_ur": "جی ون پر موجود نائٹ کو دیکھیں۔"
+     },
+     "reply": {
+      "from": "b8",
+      "to": "c6"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "move",
+     "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Develop the Bishop to c4. It points at f7, the weakest Black square.",
+      "ur": "Bishop کو c4 پر لائیں۔ یہ f7 کی طرف دیکھتا ہے، جو Black کا سب سے کمزور Square ہے۔",
+      "say_ur": "بشپ کو سی فور پر لائیں۔ یہ ایف سیون کی طرف دیکھتا ہے، جو بلیک کا سب سے کمزور اسکوائر ہے۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "f1",
+       "to": "c4"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Bishop on f1.",
+      "ur": "f1 پر موجود Bishop کو دیکھیں۔",
+      "say_ur": "ایف ون پر موجود بشپ کو دیکھیں۔"
+     },
+     "reply": {
+      "from": "f8",
+      "to": "c5"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "move",
+     "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Prepare d4 with c3. Then your pawns can take the whole center.",
+      "ur": "c3 سے d4 کی تیاری کریں۔ پھر آپ کے Pawns پورے Center پر قبضہ کر سکیں گے۔",
+      "say_ur": "سی تھری سے ڈی فور کی تیاری کریں۔ پھر آپ کے پانز پورے سینٹر پر قبضہ کر سکیں گے۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "c2",
+       "to": "c3"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Pawn on c2.",
+      "ur": "c2 پر موجود Pawn کو دیکھیں۔",
+      "say_ur": "سی ٹو پر موجود پان کو دیکھیں۔"
+     },
+     "reply": {
+      "from": "g8",
+      "to": "f6"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 1",
+     "orientation": "w",
+     "highlight": [
+      "e4",
+      "f3",
+      "c4",
+      "c3"
+     ],
+     "intro": {
+      "en": "Center pawn, Knight, Bishop, then d4. Develop, take the center, and castle soon.",
+      "ur": "Center کا Pawn، Knight، Bishop، پھر d4۔ Development کریں، Center لیں، اور جلد Castle کریں۔",
+      "say_ur": "سینٹر کا پان، نائٹ، بشپ، پھر ڈی فور۔ ڈیولپمنٹ کریں، سینٹر لیں، اور جلد کاسل کریں۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Italian Game learned. Next: the London System.",
+    "ur": "Italian Game سیکھ لی۔ اگلا سبق: London System۔",
+    "say_ur": "اطالوی گیم سیکھ لی۔ اگلا سبق: لندن سسٹم۔"
+   }
+  },
+  {
+   "id": "london",
+   "unit": "openings",
+   "title": {
+    "en": "The London System",
+    "ur": "London System",
+    "say_ur": "لندن سسٹم"
+   },
+   "summary": {
+    "en": "A solid setup that works against almost anything: d4, Bf4, e3, Nf3.",
+    "ur": "ایک مضبوط Setup جو تقریباً ہر چیز کے خلاف چلتا ہے: d4، Bf4، e3، Nf3۔",
+    "say_ur": "ایک مضبوط سیٹ اپ جو تقریباً ہر چیز کے خلاف چلتا ہے: ڈی فور، بشپ ایف فور، ای تھری، نائٹ ایف تھری۔"
+   },
+   "icon": "🏰",
+   "theme": [
+    "opening"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "move",
+     "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Open with the Queen pawn: d4. It controls the center and frees your Bishop.",
+      "ur": "Queen کے Pawn سے شروع کریں: d4۔ یہ Center کو روکتا ہے اور Bishop کو راستہ دیتا ہے۔",
+      "say_ur": "کوئین کے پان سے شروع کریں: ڈی فور۔ یہ سینٹر کو روکتا ہے اور بشپ کو راستہ دیتا ہے۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "d2",
+       "to": "d4"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Pawn on d2.",
+      "ur": "d2 پر موجود Pawn کو دیکھیں۔",
+      "say_ur": "ڈی ٹو پر موجود پان کو دیکھیں۔"
+     },
+     "reply": {
+      "from": "d7",
+      "to": "d5"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq d6 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Put the Bishop on f4 before you play e3. This is the key idea of the London.",
+      "ur": "e3 چلنے سے پہلے Bishop کو f4 پر رکھیں۔ یہ London کا اصل خیال ہے۔",
+      "say_ur": "ای تھری چلنے سے پہلے بشپ کو ایف فور پر رکھیں۔ یہ لندن کا اصل خیال ہے۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "c1",
+       "to": "f4"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Bishop on c1.",
+      "ur": "c1 پر موجود Bishop کو دیکھیں۔",
+      "say_ur": "سی ون پر موجود بشپ کو دیکھیں۔"
+     },
+     "reply": {
+      "from": "g8",
+      "to": "f6"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "move",
+     "fen": "rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 2 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Support the center with e3. Your Bishop stays outside the pawn chain.",
+      "ur": "e3 سے Center کو سہارا دیں۔ آپ کا Bishop Pawn chain کے باہر رہتا ہے۔",
+      "say_ur": "ای تھری سے سینٹر کو سہارا دیں۔ آپ کا بشپ پان چین کے باہر رہتا ہے۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "e2",
+       "to": "e3"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Pawn on e2.",
+      "ur": "e2 پر موجود Pawn کو دیکھیں۔",
+      "say_ur": "ای ٹو پر موجود پان کو دیکھیں۔"
+     },
+     "reply": {
+      "from": "e7",
+      "to": "e6"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "move",
+     "fen": "rnbqkb1r/ppp2ppp/4pn2/3p4/3P1B2/4P3/PPP2PPP/RN1QKBNR w KQkq - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Develop the Knight to f3, then castle. Your setup is complete.",
+      "ur": "Knight کو f3 پر Develop کریں، پھر Castle کریں۔ آپ کا Setup مکمل ہے۔",
+      "say_ur": "نائٹ کو ایف تھری پر ڈیولپ کریں، پھر کاسل کریں۔ آپ کا سیٹ اپ مکمل ہے۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "g1",
+       "to": "f3"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Knight on g1.",
+      "ur": "g1 پر موجود Knight کو دیکھیں۔",
+      "say_ur": "جی ون پر موجود نائٹ کو دیکھیں۔"
+     },
+     "reply": {
+      "from": "f8",
+      "to": "e7"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "rnbqk2r/ppp1bppp/4pn2/3p4/3P1B2/4PN2/PPP2PPP/RN1QKB1R w KQkq - 2 1",
+     "orientation": "w",
+     "highlight": [
+      "d4",
+      "f4",
+      "e3",
+      "f3"
+     ],
+     "intro": {
+      "en": "d4, Bf4, e3, Nf3. Learn this once and you have an opening that fits many games.",
+      "ur": "d4، Bf4، e3، Nf3۔ اسے ایک بار سیکھ لیں تو یہ کئی کھیلوں میں کام آتی ہے۔",
+      "say_ur": "ڈی فور، بشپ ایف فور، ای تھری، نائٹ ایف تھری۔ اسے ایک بار سیکھ لیں تو یہ کئی کھیلوں میں کام آتی ہے۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "London System learned. Next: the Sicilian Defence.",
+    "ur": "London System سیکھ لیا۔ اگلا سبق: Sicilian Defence۔",
+    "say_ur": "لندن سسٹم سیکھ لیا۔ اگلا سبق: سسلین ڈیفنس۔"
+   }
+  },
+  {
+   "id": "sicilian",
+   "unit": "openings",
+   "title": {
+    "en": "The Sicilian Defence",
+    "ur": "Sicilian Defence",
+    "say_ur": "سسلین ڈیفنس"
+   },
+   "summary": {
+    "en": "Black answers e4 with c5, fighting for the center from the side.",
+    "ur": "Black، e4 کا جواب c5 سے دیتا ہے اور کنارے سے Center کی لڑائی لڑتا ہے۔",
+    "say_ur": "بلیک، ای فور کا جواب سی فائیو سے دیتا ہے اور کنارے سے سینٹر کی لڑائی لڑتا ہے۔"
+   },
+   "icon": "🌋",
+   "theme": [
+    "opening"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 1",
+     "orientation": "w",
+     "highlight": [
+      "c5",
+      "d4"
+     ],
+     "intro": {
+      "en": "After e4, Black plays c5. Black will trade the c-pawn for your d-pawn and get an open c-file.",
+      "ur": "e4 کے بعد Black، c5 چلتا ہے۔ c کا Pawn، d کے Pawn سے Trade ہو گا اور c-file کھلے گی۔",
+      "say_ur": "ای فور کے بعد بلیک، سی فائیو چلتا ہے۔ سی کا پان، ڈی کے پان سے ٹریڈ ہو گا اور سی فائل کھلے گی۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Develop the Knight to f3. It prepares d4.",
+      "ur": "Knight کو f3 پر Develop کریں۔ یہ d4 کی تیاری ہے۔",
+      "say_ur": "نائٹ کو ایف تھری پر ڈیولپ کریں۔ یہ ڈی فور کی تیاری ہے۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "g1",
+       "to": "f3"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Knight on g1.",
+      "ur": "g1 پر موجود Knight کو دیکھیں۔",
+      "say_ur": "جی ون پر موجود نائٹ کو دیکھیں۔"
+     },
+     "reply": {
+      "from": "d7",
+      "to": "d6"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "move",
+     "fen": "rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Open the center with d4. Black will capture.",
+      "ur": "d4 سے Center کھولیں۔ Black اسے Capture کرے گا۔",
+      "say_ur": "ڈی فور سے سینٹر کھولیں۔ بلیک اسے کیپچر کرے گا۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "d2",
+       "to": "d4"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Pawn on d2.",
+      "ur": "d2 پر موجود Pawn کو دیکھیں۔",
+      "say_ur": "ڈی ٹو پر موجود پان کو دیکھیں۔"
+     },
+     "reply": {
+      "from": "c5",
+      "to": "d4"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "move",
+     "fen": "rnbqkbnr/pp2pppp/3p4/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Recapture with the Knight. It now sits in the center.",
+      "ur": "Knight سے واپس Capture کریں۔ وہ اب Center میں ہے۔",
+      "say_ur": "نائٹ سے واپس کیپچر کریں۔ وہ اب سینٹر میں ہے۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "f3",
+       "to": "d4"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Knight on f3.",
+      "ur": "f3 پر موجود Knight کو دیکھیں۔",
+      "say_ur": "ایف تھری پر موجود نائٹ کو دیکھیں۔"
+     },
+     "reply": {
+      "from": "g8",
+      "to": "f6"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "rnbqkb1r/pp2pppp/3p1n2/8/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 1 1",
+     "orientation": "w",
+     "highlight": [
+      "d4",
+      "c5"
+     ],
+     "intro": {
+      "en": "The Sicilian is the most popular answer to e4. White gets the center, Black gets an open file and counterplay.",
+      "ur": "Sicilian، e4 کا سب سے مقبول جواب ہے۔ White کو Center ملتا ہے، Black کو کھلی File اور جوابی موقع۔",
+      "say_ur": "سسلین، ای فور کا سب سے مقبول جواب ہے۔ وائٹ کو سینٹر ملتا ہے، بلیک کو کھلی فائل اور جوابی موقع۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Sicilian learned. Next: stopping Scholar's mate.",
+    "ur": "Sicilian سیکھ لی۔ اگلا سبق: Scholar's mate سے بچاؤ۔",
+    "say_ur": "سسلین سیکھ لی۔ اگلا سبق: اسکولر میٹ سے بچاؤ۔"
+   }
+  },
+  {
+   "id": "scholars",
+   "unit": "openings",
+   "title": {
+    "en": "Scholar's mate",
+    "ur": "Scholar's mate",
+    "say_ur": "اسکولر میٹ"
+   },
+   "summary": {
+    "en": "A four-move trap against beginners, and how to stop it.",
+    "ur": "ابتدائی کھلاڑیوں کے خلاف چار Moves کا Trap، اور اس سے بچاؤ۔",
+    "say_ur": "ابتدائی کھلاڑیوں کے خلاف چار موو کا ٹریپ، اور اس سے بچاؤ۔"
+   },
+   "icon": "🎓",
+   "theme": [
+    "mate"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 1",
+     "orientation": "b",
+     "highlight": [
+      "h5",
+      "c4",
+      "f7"
+     ],
+     "intro": {
+      "en": "The Queen on h5 and the Bishop on c4 both aim at f7. Next comes Queen takes f7, Checkmate.",
+      "ur": "h5 کی Queen اور c4 کا Bishop دونوں f7 کو نشانہ بنا رہے ہیں۔ اگلی Move Queen کا f7 لینا ہے، Checkmate۔",
+      "say_ur": "ایچ فائیو کی کوئین اور سی فور کا بشپ دونوں ایف سیون کو نشانہ بنا رہے ہیں۔ اگلی موو کوئین کا ایف سیون لینا ہے، چیک میٹ۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 1",
+     "orientation": "b",
+     "intro": {
+      "en": "You are Black. Stop the Checkmate on f7. Which move defends?",
+      "ur": "آپ Black ہیں۔ f7 پر Checkmate روکیں۔ کون سی Move دفاع کرتی ہے؟",
+      "say_ur": "آپ بلیک ہیں۔ ایف سیون پر چیک میٹ روکیں۔ کون سی موو دفاع کرتی ہے؟"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "g7",
+       "to": "g6"
+      },
+      {
+       "from": "d8",
+       "to": "e7"
+      },
+      {
+       "from": "d8",
+       "to": "f6"
+      },
+      {
+       "from": "g8",
+       "to": "h6"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Push g6 to attack the Queen. Careful: Nf6 loses to Queen takes f7 mate.",
+      "ur": "g6 چل کر Queen پر حملہ کریں۔ دھیان رہے: Nf6 پر Queen کا f7 لینا Mate ہے۔",
+      "say_ur": "جی سکس چل کر کوئین پر حملہ کریں۔ دھیان رہے: نائٹ ایف سکس پر کوئین کا ایف سیون لینا میٹ ہے۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "mate1",
+     "fen": "r1bqkbnr/1ppp1ppp/p1n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Black ignored the threat. Play Queen takes f7.",
+      "ur": "Black نے خطرہ نظر انداز کر دیا۔ Queen سے f7 لیں۔",
+      "say_ur": "بلیک نے خطرہ نظر انداز کر دیا۔ کوئین سے ایف سیون لیں۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "h5",
+       "to": "f7"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look for a move that gives Check and leaves the King no escape.",
+      "ur": "ایسی Move ڈھونڈیں جو Check دے اور King کے لیے کوئی راستہ نہ چھوڑے۔",
+      "say_ur": "ایسی موو ڈھونڈیں جو چیک دے اور کنگ کے لیے کوئی راستہ نہ چھوڑے۔"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "tap",
+     "fen": "r1bqkbnr/1ppp1ppp/p1n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Tap the Queen, the Bishop and the target square.",
+      "ur": "Queen، Bishop اور نشانے والے Square پر ٹیپ کریں۔",
+      "say_ur": "کوئین، بشپ اور نشانے والے اسکوائر پر ٹیپ کریں۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "tap": [
+      "h5",
+      "c4",
+      "f7"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "r1bqkbnr/1ppp1ppp/p1n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "f7"
+     ],
+     "intro": {
+      "en": "Defend f7 with a Knight, and do not bring your Queen out too early.",
+      "ur": "f7 کو Knight سے بچائیں، اور اپنی Queen کو بہت جلدی باہر نہ نکالیں۔",
+      "say_ur": "ایف سیون کو نائٹ سے بچائیں، اور اپنی کوئین کو بہت جلدی باہر نہ نکالیں۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Scholar's mate learned. Next: Endgames.",
+    "ur": "Scholar's mate سیکھ لیا۔ اگلا سبق: Endgames۔",
+    "say_ur": "اسکولر میٹ سیکھ لیا۔ اگلا سبق: اینڈ گیمز۔"
+   }
+  },
+  {
+   "id": "opposition",
+   "unit": "endgames",
+   "title": {
+    "en": "Opposition",
+    "ur": "Opposition",
+    "say_ur": "اپوزیشن"
+   },
+   "summary": {
+    "en": "Kings face each other with one square between them. The side that does not have to move wins the fight.",
+    "ur": "دونوں King ایک Square کے فاصلے پر آمنے سامنے ہوتے ہیں۔ جسے چلنا نہ پڑے وہ لڑائی جیتتا ہے۔",
+    "say_ur": "دونوں کنگ ایک اسکوائر کے فاصلے پر آمنے سامنے ہوتے ہیں۔ جسے چلنا نہ پڑے وہ لڑائی جیتتا ہے۔"
+   },
+   "icon": "⚔️",
+   "theme": [
+    "pawnEndgame",
+    "endgame"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "8/8/4k3/8/4K3/8/8/8 b - - 0 1",
+     "orientation": "b",
+     "highlight": [
+      "e5"
+     ],
+     "intro": {
+      "en": "The Kings face each other with one square between them. This is the opposition. The side to move must give way.",
+      "ur": "دونوں King ایک Square کے فاصلے پر آمنے سامنے ہیں۔ یہ Opposition ہے۔ جس کی باری ہو اسے راستہ دینا پڑتا ہے۔",
+      "say_ur": "دونوں کنگ ایک اسکوائر کے فاصلے پر آمنے سامنے ہیں۔ یہ اپوزیشن ہے۔ جس کی باری ہو اسے راستہ دینا پڑتا ہے۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "8/8/4k3/8/8/4K3/8/8 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Take the opposition. Move your King so it faces the Black King with one square between.",
+      "ur": "Opposition لیں۔ اپنا King ایسے لائیں کہ وہ Black King کے سامنے ایک Square چھوڑ کر کھڑا ہو۔",
+      "say_ur": "اپوزیشن لیں۔ اپنا کنگ ایسے لائیں کہ وہ بلیک کنگ کے سامنے ایک اسکوائر چھوڑ کر کھڑا ہو۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "e3",
+       "to": "e4"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your King on e3.",
+      "ur": "e3 پر موجود King کو دیکھیں۔",
+      "say_ur": "ای تھری پر موجود کنگ کو دیکھیں۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "tap",
+     "fen": "8/8/4k3/8/4K3/8/8/8 b - - 0 1",
+     "orientation": "b",
+     "intro": {
+      "en": "Tap the square between the two Kings.",
+      "ur": "دونوں Kings کے درمیان والے Square پر ٹیپ کریں۔",
+      "say_ur": "دونوں کنگز کے درمیان والے اسکوائر پر ٹیپ کریں۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "tap": [
+      "e5"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "8/8/4k3/8/4K3/8/8/8 b - - 0 1",
+     "orientation": "b",
+     "highlight": [
+      "e5"
+     ],
+     "intro": {
+      "en": "With the opposition, your King walks in front of the enemy King and your pawn follows. Winning pawn endgames starts here.",
+      "ur": "Opposition کے ساتھ آپ کا King مخالف King کے آگے چلتا ہے اور Pawn پیچھے آتا ہے۔ Pawn endgames کی جیت یہیں سے شروع ہوتی ہے۔",
+      "say_ur": "اپوزیشن کے ساتھ آپ کا کنگ مخالف کنگ کے آگے چلتا ہے اور پان پیچھے آتا ہے۔ پان اینڈ گیمز کی جیت یہیں سے شروع ہوتی ہے۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Opposition learned. Next: the square rule.",
+    "ur": "Opposition سیکھ لیا۔ اگلا سبق: Square rule۔",
+    "say_ur": "اپوزیشن سیکھ لیا۔ اگلا سبق: اسکوائر رول۔"
+   }
+  },
+  {
+   "id": "squarerule",
+   "unit": "endgames",
+   "title": {
+    "en": "The square rule",
+    "ur": "Square rule",
+    "say_ur": "اسکوائر رول"
+   },
+   "summary": {
+    "en": "Can a King catch a running pawn? Count the square.",
+    "ur": "کیا King دوڑتے Pawn کو پکڑ سکتا ہے؟ Square گن کر پتا چلتا ہے۔",
+    "say_ur": "کیا کنگ دوڑتے پان کو پکڑ سکتا ہے؟ اسکوائر گن کر پتا چلتا ہے۔"
+   },
+   "icon": "⬜",
+   "theme": [
+    "pawnEndgame",
+    "advancedPawn"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "7k/8/8/3P4/8/8/8/K7 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "d6",
+      "d7",
+      "d8"
+     ],
+     "intro": {
+      "en": "The pawn needs three moves to promote. The Black King is too far away to catch it.",
+      "ur": "Pawn کو Promote ہونے کے لیے تین Moves چاہئیں۔ Black King اسے پکڑنے کے لیے بہت دور ہے۔",
+      "say_ur": "پان کو پروموٹ ہونے کے لیے تین موو چاہئیں۔ بلیک کنگ اسے پکڑنے کے لیے بہت دور ہے۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "7k/8/8/3P4/8/8/8/K7 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Run with the pawn. The King cannot reach it.",
+      "ur": "Pawn کو دوڑائیں۔ King اس تک نہیں پہنچ سکتا۔",
+      "say_ur": "پان کو دوڑائیں۔ کنگ اس تک نہیں پہنچ سکتا۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "d5",
+       "to": "d6"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Pawn on d5.",
+      "ur": "d5 پر موجود Pawn کو دیکھیں۔",
+      "say_ur": "ڈی فائیو پر موجود پان کو دیکھیں۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "tap",
+     "fen": "7k/8/8/3P4/8/8/8/K7 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Tap the three squares the pawn must cross.",
+      "ur": "ان تین Squares پر ٹیپ کریں جنہیں Pawn کو پار کرنا ہے۔",
+      "say_ur": "ان تین اسکوائرز پر ٹیپ کریں جنہیں پان کو پار کرنا ہے۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "tap": [
+      "d6",
+      "d7",
+      "d8"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "move",
+     "fen": "7k/3P4/8/8/8/8/8/K7 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Promote the pawn to a Queen.",
+      "ur": "Pawn کو Queen میں Promote کریں۔",
+      "say_ur": "پان کو کوئین میں پروموٹ کریں۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "d7",
+       "to": "d8",
+       "promo": "Q"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Pawn on d7.",
+      "ur": "d7 پر موجود Pawn کو دیکھیں۔",
+      "say_ur": "ڈی سیون پر موجود پان کو دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "7k/3P4/8/8/8/8/8/K7 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "d8"
+     ],
+     "intro": {
+      "en": "Imagine a square from the pawn to the promotion square. If the enemy King can step into it, he catches the pawn. If not, the pawn queens.",
+      "ur": "Pawn سے Promotion Square تک ایک Square سوچیں۔ مخالف King اس میں آ سکے تو Pawn پکڑا جاتا ہے، ورنہ Pawn Queen بن جاتا ہے۔",
+      "say_ur": "پان سے پروموشن اسکوائر تک ایک اسکوائر سوچیں۔ مخالف کنگ اس میں آ سکے تو پان پکڑا جاتا ہے، ورنہ پان کوئین بن جاتا ہے۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Square rule learned. Next: Rook and King mate.",
+    "ur": "Square rule سیکھ لیا۔ اگلا سبق: Rook اور King کا Mate۔",
+    "say_ur": "اسکوائر رول سیکھ لیا۔ اگلا سبق: رُک اور کنگ کا میٹ۔"
+   }
+  },
+  {
+   "id": "rookmate",
+   "unit": "endgames",
+   "title": {
+    "en": "Rook and King mate",
+    "ur": "Rook اور King کا Mate",
+    "say_ur": "رُک اور کنگ کا میٹ"
+   },
+   "summary": {
+    "en": "Drive the lone King to the edge, then finish with the Rook.",
+    "ur": "اکیلے King کو کنارے تک دھکیلیں، پھر Rook سے ختم کریں۔",
+    "say_ur": "اکیلے کنگ کو کنارے تک دھکیلیں، پھر رُک سے ختم کریں۔"
+   },
+   "icon": "♜♚",
+   "theme": [
+    "mate",
+    "endgame"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "7k/8/6K1/8/8/8/8/R7 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "a8",
+      "g7",
+      "h7"
+     ],
+     "intro": {
+      "en": "The King is on the edge. Your King covers g7 and h7, so the Rook can give Checkmate on the back rank.",
+      "ur": "King کنارے پر ہے۔ آپ کا King g7 اور h7 کو روکتا ہے، اس لیے Rook آخری Rank پر Checkmate دے سکتا ہے۔",
+      "say_ur": "کنگ کنارے پر ہے۔ آپ کا کنگ جی سیون اور ایچ سیون کو روکتا ہے، اس لیے رُک آخری رینک پر چیک میٹ دے سکتا ہے۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "mate1",
+     "fen": "7k/8/6K1/8/8/8/8/R7 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Give Checkmate with the Rook.",
+      "ur": "Rook سے Checkmate دیں۔",
+      "say_ur": "رُک سے چیک میٹ دیں۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "a1",
+       "to": "a8"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look for a move that gives Check and leaves the King no escape.",
+      "ur": "ایسی Move ڈھونڈیں جو Check دے اور King کے لیے کوئی راستہ نہ چھوڑے۔",
+      "say_ur": "ایسی موو ڈھونڈیں جو چیک دے اور کنگ کے لیے کوئی راستہ نہ چھوڑے۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "mate1",
+     "fen": "k7/8/1K6/8/8/8/8/7R w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "The same pattern in the opposite corner.",
+      "ur": "مخالف کونے میں وہی طریقہ۔",
+      "say_ur": "مخالف کونے میں وہی طریقہ۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "h1",
+       "to": "h8"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look for a move that gives Check and leaves the King no escape.",
+      "ur": "ایسی Move ڈھونڈیں جو Check دے اور King کے لیے کوئی راستہ نہ چھوڑے۔",
+      "say_ur": "ایسی موو ڈھونڈیں جو چیک دے اور کنگ کے لیے کوئی راستہ نہ چھوڑے۔"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "tap",
+     "fen": "k7/8/1K6/8/8/8/8/7R w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Tap the two escape squares your King guards.",
+      "ur": "بچ نکلنے کے ان دو Squares پر ٹیپ کریں جنہیں آپ کا King روکتا ہے۔",
+      "say_ur": "بچ نکلنے کے ان دو اسکوائرز پر ٹیپ کریں جنہیں آپ کا کنگ روکتا ہے۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "tap": [
+      "a7",
+      "b7"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "k7/8/1K6/8/8/8/8/7R w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "h8"
+     ],
+     "intro": {
+      "en": "Use the Rook to cut the King off, bring your King close, and mate on the edge.",
+      "ur": "Rook سے King کا راستہ کاٹیں، اپنا King قریب لائیں، اور کنارے پر Mate کریں۔",
+      "say_ur": "رُک سے کنگ کا راستہ کاٹیں، اپنا کنگ قریب لائیں، اور کنارے پر میٹ کریں۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Rook mate learned. Next: Strategy.",
+    "ur": "Rook Mate سیکھ لیا۔ اگلا سبق: Strategy۔",
+    "say_ur": "رُک میٹ سیکھ لیا۔ اگلا سبق: اسٹریٹیجی۔"
+   }
+  },
+  {
+   "id": "openfile",
+   "unit": "strategy",
+   "title": {
+    "en": "Open files and the 7th rank",
+    "ur": "Open files اور ساتویں Rank",
+    "say_ur": "اوپن فائلز اور ساتویں رینک"
+   },
+   "summary": {
+    "en": "Rooks love open files. A Rook on the 7th rank attacks the enemy pawns.",
+    "ur": "Rooks کو کھلی Files پسند ہیں۔ ساتویں Rank کا Rook مخالف Pawns پر حملہ کرتا ہے۔",
+    "say_ur": "رُکس کو کھلی فائلز پسند ہیں۔ ساتویں رینک کا رُک مخالف پانز پر حملہ کرتا ہے۔"
+   },
+   "icon": "🛣️",
+   "theme": [
+    "advantage"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "r3r1k1/pp3ppp/8/8/8/8/PP3PPP/R3R1K1 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "e2",
+      "e3",
+      "e4",
+      "e5",
+      "e6",
+      "e7"
+     ],
+     "intro": {
+      "en": "No pawns on the e-file. That makes it an open file, a highway for Rooks.",
+      "ur": "e-file پر کوئی Pawn نہیں۔ اس لیے یہ کھلی File ہے، Rooks کے لیے شاہراہ۔",
+      "say_ur": "ای فائل پر کوئی پان نہیں۔ اس لیے یہ کھلی فائل ہے، رُکس کے لیے شاہراہ۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "6k1/pp3ppp/8/8/8/8/PP3PPP/R5K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Put your Rook on an open file. Which files have no pawns?",
+      "ur": "اپنا Rook کھلی File پر رکھیں۔ کن Files پر Pawn نہیں ہیں؟",
+      "say_ur": "اپنا رُک کھلی فائل پر رکھیں۔ کن فائلز پر پان نہیں ہیں؟"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "a1",
+       "to": "c1"
+      },
+      {
+       "from": "a1",
+       "to": "d1"
+      },
+      {
+       "from": "a1",
+       "to": "e1"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Rook on a1.",
+      "ur": "a1 پر موجود Rook کو دیکھیں۔",
+      "say_ur": "اے ون پر موجود رُک کو دیکھیں۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "move",
+     "fen": "6k1/pp3pp1/7p/8/8/8/PP3PPP/3R2K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Now invade the 7th rank. The Rook attacks b7 and f7 from behind.",
+      "ur": "اب ساتویں Rank میں گھسیں۔ Rook پیچھے سے b7 اور f7 پر حملہ کرتا ہے۔",
+      "say_ur": "اب ساتویں رینک میں گھسیں۔ رُک پیچھے سے بی سیون اور ایف سیون پر حملہ کرتا ہے۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "d1",
+       "to": "d7"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Rook on d1.",
+      "ur": "d1 پر موجود Rook کو دیکھیں۔",
+      "say_ur": "ڈی ون پر موجود رُک کو دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "6k1/pp3pp1/7p/8/8/8/PP3PPP/3R2K1 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "d7"
+     ],
+     "intro": {
+      "en": "Open file first, 7th rank next. Rooks belong where the pawns are not.",
+      "ur": "پہلے کھلی File، پھر ساتویں Rank۔ Rooks کی جگہ وہاں ہے جہاں Pawns نہیں ہیں۔",
+      "say_ur": "پہلے کھلی فائل، پھر ساتویں رینک۔ رُکس کی جگہ وہاں ہے جہاں پانز نہیں ہیں۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Open files learned. Next: King safety.",
+    "ur": "Open files سیکھ لیے۔ اگلا سبق: King safety۔",
+    "say_ur": "اوپن فائلز سیکھ لیے۔ اگلا سبق: کنگ سیفٹی۔"
+   }
+  },
+  {
+   "id": "kingsafety",
+   "unit": "strategy",
+   "title": {
+    "en": "King safety",
+    "ur": "King safety",
+    "say_ur": "کنگ سیفٹی"
+   },
+   "summary": {
+    "en": "Castle early, keep the pawn shield in place, and avoid opening lines near your own King.",
+    "ur": "جلد Castle کریں، Pawn shield قائم رکھیں، اور اپنے King کے قریب لائنیں نہ کھولیں۔",
+    "say_ur": "جلد کاسل کریں، پان شیلڈ قائم رکھیں، اور اپنے کنگ کے قریب لائنیں نہ کھولیں۔"
+   },
+   "icon": "🛡️",
+   "theme": [
+    "kingsideAttack",
+    "queensideAttack"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5",
+     "orientation": "w",
+     "highlight": [
+      "e1",
+      "g1",
+      "f1"
+     ],
+     "intro": {
+      "en": "Your King is still in the middle and the way to castle is clear. Castle now.",
+      "ur": "آپ کا King ابھی بیچ میں ہے اور Castle کا راستہ صاف ہے۔ ابھی Castle کریں۔",
+      "say_ur": "آپ کا کنگ ابھی بیچ میں ہے اور کاسل کا راستہ صاف ہے۔ ابھی کاسل کریں۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5",
+     "orientation": "w",
+     "intro": {
+      "en": "Castle short: move the King two squares toward the Rook.",
+      "ur": "Short castling کریں: King کو Rook کی طرف دو Squares لے جائیں۔",
+      "say_ur": "شارٹ کاسلنگ کریں: کنگ کو رُک کی طرف دو اسکوائرز لے جائیں۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "e1",
+       "to": "g1"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your King on e1.",
+      "ur": "e1 پر موجود King کو دیکھیں۔",
+      "say_ur": "ای ون پر موجود کنگ کو دیکھیں۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "tap",
+     "fen": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQ1RK1 w - - 7 6",
+     "orientation": "w",
+     "intro": {
+      "en": "Tap the three pawns that shield your King.",
+      "ur": "اپنے King کی حفاظت کرنے والے تین Pawns پر ٹیپ کریں۔",
+      "say_ur": "اپنے کنگ کی حفاظت کرنے والے تین پانز پر ٹیپ کریں۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "tap": [
+      "f2",
+      "g2",
+      "h2"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQ1RK1 w - - 7 6",
+     "orientation": "w",
+     "highlight": [
+      "f2",
+      "g2",
+      "h2",
+      "g1"
+     ],
+     "intro": {
+      "en": "A castled King behind f2, g2 and h2 is safe. Move those pawns only when you have a reason.",
+      "ur": "f2، g2 اور h2 کے پیچھے Castle کیا ہوا King محفوظ ہے۔ ان Pawns کو صرف وجہ ہو تو چلائیں۔",
+      "say_ur": "ایف ٹو، جی ٹو اور ایچ ٹو کے پیچھے کاسل کیا ہوا کنگ محفوظ ہے۔ ان پانز کو صرف وجہ ہو تو چلائیں۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "King safety learned. Next: pawn structure.",
+    "ur": "King safety سیکھ لی۔ اگلا سبق: Pawn structure۔",
+    "say_ur": "کنگ سیفٹی سیکھ لی۔ اگلا سبق: پان اسٹرکچر۔"
+   }
+  },
+  {
+   "id": "pawnstructure",
+   "unit": "strategy",
+   "title": {
+    "en": "Pawn structure",
+    "ur": "Pawn structure",
+    "say_ur": "پان اسٹرکچر"
+   },
+   "summary": {
+    "en": "Doubled, isolated and passed pawns decide many endgames.",
+    "ur": "Doubled، Isolated اور Passed Pawns کئی Endgames کا فیصلہ کرتے ہیں۔",
+    "say_ur": "ڈبلڈ، آئسولیٹڈ اور پاسڈ پانز کئی اینڈ گیمز کا فیصلہ کرتے ہیں۔"
+   },
+   "icon": "🧱",
+   "theme": [
+    "advancedPawn"
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "type": "show",
+     "fen": "4k3/pp3p1p/8/8/8/2P5/PPP2PPP/4K3 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "c2",
+      "c3"
+     ],
+     "intro": {
+      "en": "Two pawns on the same file are doubled pawns. They block each other and are weaker.",
+      "ur": "ایک ہی File پر دو Pawns Doubled pawns کہلاتے ہیں۔ یہ ایک دوسرے کا راستہ روکتے ہیں اور کمزور ہوتے ہیں۔",
+      "say_ur": "ایک ہی فائل پر دو پانز ڈبلڈ پانز کہلاتے ہیں۔ یہ ایک دوسرے کا راستہ روکتے ہیں اور کمزور ہوتے ہیں۔"
+     }
+    },
+    {
+     "id": "s2",
+     "type": "tap",
+     "fen": "4k3/pp3p1p/8/8/8/2P5/PPP2PPP/4K3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Tap the two doubled pawns.",
+      "ur": "دونوں Doubled pawns پر ٹیپ کریں۔",
+      "say_ur": "دونوں ڈبلڈ پانز پر ٹیپ کریں۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "tap": [
+      "c2",
+      "c3"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "s3",
+     "type": "tap",
+     "fen": "4k3/pp3ppp/8/8/3P4/8/PP3PPP/4K3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "An isolated pawn has no friendly pawns on the files next to it. Tap it.",
+      "ur": "Isolated pawn کے ساتھ والی Files پر اس کا کوئی ساتھی Pawn نہیں ہوتا۔ اس پر ٹیپ کریں۔",
+      "say_ur": "آئسولیٹڈ پان کے ساتھ والی فائلز پر اس کا کوئی ساتھی پان نہیں ہوتا۔ اس پر ٹیپ کریں۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "tap": [
+      "d4"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "s4",
+     "type": "tap",
+     "fen": "4k3/pp3ppp/8/3P4/8/8/PP3PPP/4K3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "A passed pawn has no enemy pawns in front of it or beside it. Tap the passed pawn.",
+      "ur": "Passed pawn کے آگے یا ساتھ والی Files پر کوئی مخالف Pawn نہیں ہوتا۔ Passed pawn پر ٹیپ کریں۔",
+      "say_ur": "پاسڈ پان کے آگے یا ساتھ والی فائلز پر کوئی مخالف پان نہیں ہوتا۔ پاسڈ پان پر ٹیپ کریں۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "tap": [
+      "d5"
+     ],
+     "wrong": {
+      "en": "That is not one of the squares. Look again.",
+      "ur": "یہ صحیح Square نہیں۔ دوبارہ دیکھیں۔",
+      "say_ur": "یہ صحیح اسکوائر نہیں۔ دوبارہ دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at the highlighted area of the board.",
+      "ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔",
+      "say_ur": "بورڈ کے نمایاں حصے کو غور سے دیکھیں۔"
+     }
+    },
+    {
+     "id": "recap",
+     "type": "show",
+     "fen": "4k3/pp3ppp/8/3P4/8/8/PP3PPP/4K3 w - - 0 1",
+     "orientation": "w",
+     "highlight": [
+      "d5"
+     ],
+     "intro": {
+      "en": "Make passed pawns, and avoid doubled and isolated ones. A passed pawn is a strong weapon in the endgame.",
+      "ur": "Passed pawns بنائیں، اور Doubled اور Isolated سے بچیں۔ Endgame میں Passed pawn ایک مضبوط ہتھیار ہے۔",
+      "say_ur": "پاسڈ پانز بنائیں، اور ڈبلڈ اور آئسولیٹڈ سے بچیں۔ اینڈ گیم میں پاسڈ پان ایک مضبوط ہتھیار ہے۔"
+     }
+    }
+   ],
+   "unlock_note": {
+    "en": "Pawn structure learned. You finished the course.",
+    "ur": "Pawn structure سیکھ لیا۔ آپ نے کورس مکمل کر لیا۔",
+    "say_ur": "پان اسٹرکچر سیکھ لیا۔ آپ نے کورس مکمل کر لیا۔"
+   }
+  },
+  {
+   "id": "placement",
+   "unit": "pieces",
+   "title": {
+    "en": "Find your level",
+    "ur": "اپنا Level معلوم کریں",
+    "say_ur": "اپنا لیول معلوم کریں"
+   },
+   "summary": {
+    "en": "Six quick puzzles. They decide where your course begins.",
+    "ur": "چھ مختصر سوال۔ اسی سے طے ہوتا ہے کہ آپ کا کورس کہاں سے شروع ہو۔",
+    "say_ur": "چھ مختصر سوال۔ اسی سے طے ہوتا ہے کہ آپ کا کورس کہاں سے شروع ہو۔"
+   },
+   "hidden": true,
+   "placement": true,
+   "steps": [
+    {
+     "id": "s1",
+     "type": "move",
+     "fen": "7k/8/8/8/8/8/8/N3K3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Move the Knight. It jumps in an L-shape.",
+      "ur": "Knight کو چلائیں۔ وہ ایل کی شکل میں چھلانگ لگاتا ہے۔",
+      "say_ur": "نائٹ کو چلائیں۔ وہ ایل کی شکل میں چھلانگ لگاتا ہے۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "a1",
+       "to": "b3"
+      },
+      {
+       "from": "a1",
+       "to": "c2"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Knight on a1.",
+      "ur": "a1 پر موجود Knight کو دیکھیں۔",
+      "say_ur": "اے ون پر موجود نائٹ کو دیکھیں۔"
+     },
+     "level": 1
+    },
+    {
+     "id": "s2",
+     "type": "move",
+     "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5",
+     "orientation": "w",
+     "intro": {
+      "en": "Castle your King to safety.",
+      "ur": "اپنے King کو Castle کر کے محفوظ کریں۔",
+      "say_ur": "اپنے کنگ کو کاسل کر کے محفوظ کریں۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "e1",
+       "to": "g1"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your King on e1.",
+      "ur": "e1 پر موجود King کو دیکھیں۔",
+      "say_ur": "ای ون پر موجود کنگ کو دیکھیں۔"
+     },
+     "level": 2
+    },
+    {
+     "id": "s3",
+     "type": "mate1",
+     "fen": "3r2k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Find the Checkmate in one.",
+      "ur": "ایک Move میں Checkmate ڈھونڈیں۔",
+      "say_ur": "ایک موو میں چیک میٹ ڈھونڈیں۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "d1",
+       "to": "d8"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look for a move that gives Check and leaves the King no escape.",
+      "ur": "ایسی Move ڈھونڈیں جو Check دے اور King کے لیے کوئی راستہ نہ چھوڑے۔",
+      "say_ur": "ایسی موو ڈھونڈیں جو چیک دے اور کنگ کے لیے کوئی راستہ نہ چھوڑے۔"
+     },
+     "level": 3
+    },
+    {
+     "id": "s4",
+     "type": "move",
+     "fen": "q3k3/8/3P4/3N4/8/8/8/4K3 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Find the Fork that wins the Queen.",
+      "ur": "Queen جیتنے والا Fork ڈھونڈیں۔",
+      "say_ur": "کوئین جیتنے والا فورک ڈھونڈیں۔"
+     },
+     "success": {
+      "en": "Yes! Well done.",
+      "ur": "جی ہاں! بہت خوب۔",
+      "say_ur": "جی ہاں! بہت خوب۔"
+     },
+     "expect": [
+      {
+       "from": "d5",
+       "to": "c7"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Knight on d5.",
+      "ur": "d5 پر موجود Knight کو دیکھیں۔",
+      "say_ur": "ڈی فائیو پر موجود نائٹ کو دیکھیں۔"
+     },
+     "level": 4
+    },
+    {
+     "id": "s5",
+     "type": "move",
+     "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Play a good first move for White.",
+      "ur": "White کے لیے ایک اچھی پہلی Move چلیں۔",
+      "say_ur": "وائٹ کے لیے ایک اچھی پہلی موو چلیں۔"
+     },
+     "success": {
+      "en": "Correct! Nice work.",
+      "ur": "بالکل درست! اچھا کام۔",
+      "say_ur": "بالکل درست! اچھا کام۔"
+     },
+     "expect": [
+      {
+       "from": "e2",
+       "to": "e4"
+      },
+      {
+       "from": "d2",
+       "to": "d4"
+      },
+      {
+       "from": "g1",
+       "to": "f3"
+      },
+      {
+       "from": "c2",
+       "to": "c4"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your Pawn on e2.",
+      "ur": "e2 پر موجود Pawn کو دیکھیں۔",
+      "say_ur": "ای ٹو پر موجود پان کو دیکھیں۔"
+     },
+     "level": 5
+    },
+    {
+     "id": "s6",
+     "type": "move",
+     "fen": "8/8/4k3/8/8/4K3/8/8 w - - 0 1",
+     "orientation": "w",
+     "intro": {
+      "en": "Take the opposition.",
+      "ur": "Opposition لیں۔",
+      "say_ur": "اپوزیشن لیں۔"
+     },
+     "success": {
+      "en": "That is it! Great move.",
+      "ur": "یہی ہے! شاندار Move۔",
+      "say_ur": "یہی ہے! شاندار موو۔"
+     },
+     "expect": [
+      {
+       "from": "e3",
+       "to": "e4"
+      }
+     ],
+     "wrong": {
+      "en": "Not quite. Look again.",
+      "ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔",
+      "say_ur": "ٹھیک نہیں۔ ایک بار پھر دیکھیں۔"
+     },
+     "hint": {
+      "en": "Look at your King on e3.",
+      "ur": "e3 پر موجود King کو دیکھیں۔",
+      "say_ur": "ای تھری پر موجود کنگ کو دیکھیں۔"
+     },
+     "level": 6
+    }
+   ]
+  }
+ ]
+}

@@ -2,26 +2,138 @@
   "id": "./",
   "name": "Chess Mate",
   "short_name": "Chess Mate",
-  "description": "Play chess against bots and learn with a friendly spoken AI coach. Works offline; all data stays on your device.",
+  "description": "Play chess against bots, solve puzzles, import and analyse your chess.com games, and learn with a friendly spoken AI coach. Works offline; all data stays on your device.",
   "start_url": "./index.html?source=pwa",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "theme_color": "#262522",
   "background_color": "#302e2b",
   "lang": "en",
   "dir": "ltr",
-  "categories": ["games", "education"],
+  "categories": [
+    "games",
+    "education"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "icons/screens/narrow-home.webp",
+      "sizes": "780x1688",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Home: play a bot, daily puzzle, lessons and game import"
+    },
+    {
+      "src": "icons/screens/narrow-game.webp",
+      "sizes": "780x1688",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Play on a full-size board with a spoken coach"
+    },
+    {
+      "src": "icons/screens/narrow-puzzles.webp",
+      "sizes": "780x1688",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Thousands of tactics puzzles with ratings, streaks and Rush"
+    },
+    {
+      "src": "icons/screens/wide-game.webp",
+      "sizes": "1920x1080",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Board, move list and coach side by side on a large screen"
+    },
+    {
+      "src": "icons/screens/wide-import.webp",
+      "sizes": "1920x1080",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Import your chess.com games and analyse them on your device"
+    }
   ],
   "shortcuts": [
-    { "name": "Play a bot", "short_name": "Play", "url": "play.html?source=shortcut", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Learn chess", "short_name": "Learn", "url": "learn.html?source=shortcut", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Resume game", "short_name": "Resume", "url": "game.html?source=shortcut", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+    {
+      "name": "Play a bot",
+      "short_name": "Play",
+      "description": "Start a game against a bot",
+      "url": "play.html?source=shortcut",
+      "icons": [
+        {
+          "src": "icons/shortcuts/play-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Puzzles",
+      "short_name": "Puzzles",
+      "description": "Solve tactics puzzles",
+      "url": "puzzles.html?source=shortcut",
+      "icons": [
+        {
+          "src": "icons/shortcuts/puzzles-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Import games",
+      "short_name": "Import",
+      "description": "Import and analyse chess.com games",
+      "url": "import.html?source=shortcut",
+      "icons": [
+        {
+          "src": "icons/shortcuts/import-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "My Mistakes",
+      "short_name": "Mistakes",
+      "description": "Train on positions you got wrong",
+      "url": "mistakes.html?source=shortcut",
+      "icons": [
+        {
+          "src": "icons/shortcuts/mistakes-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

@@ -21,9 +21,11 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const VPS = [['360x640', 360, 640], ['390x844', 390, 844], ['430x932', 430, 932], ['landscape', 844, 390]].filter((v) => !ONLY.length || ONLY.includes(v[0]));
 const PAGES = [['index', 'index.html', 'home'], ['play', 'play.html', 'play'], ['two', 'two-player.html', 'two'], ['clock', 'clock.html', 'clock'], ['learn', 'learn.html', 'learn'], ['analyze', 'analyze.html', 'analyze'],
-  ['history', 'history.html', 'history'], ['settings', 'settings.html', 'settings'], ['about', 'about.html', 'about'], ['coach', 'coach.html', 'coach'], ['puzzles', 'puzzles.html', 'puzzles']];
+  ['history', 'history.html', 'history'], ['settings', 'settings.html', 'settings'], ['about', 'about.html', 'about'], ['coach', 'coach.html', 'coach'], ['puzzles', 'puzzles.html', 'puzzles'],
+  ['import', 'import.html', 'import'], ['train', 'train.html', 'train'], ['mistakes', 'mistakes.html', 'mistakes'], ['insights', 'insights.html', 'insights']];
 const BOARD_SEL = { game: '#board', learn: '#board', analyze: '#board', puzzles: '#pzBoard' };
-const MORE = ['home', 'puzzles', 'two', 'coach', 'game', 'history', 'settings', 'about'];
+// page key -> its section tab in the 5-tab bar (shell.js SECTIONS)
+const SECTION = { home: 'home', play: 'playS', two: 'playS', clock: 'playS', game: 'playS', train: 'train', puzzles: 'train', learn: 'train', mistakes: 'train', history: 'games', import: 'games', insights: 'games', analyze: 'games', settings: 'more', coach: 'more', about: 'more' };
 let pass = 0, fail = 0; const failures = [];
 const log = (n, ok, d) => { if (ok) pass++; else { fail++; failures.push(n); } console.log((ok ? 'PASS ' : 'FAIL ') + n + (d ? '  ' + d : '')); };
 
@@ -58,28 +60,37 @@ function exe() { if (process.env.PW_BUNDLED_CHROMIUM) return undefined; for (con
   for (const vp of VPS) {
     const T = vp[0] + ' ';
     const land = vp[0] === 'landscape';
+    // phones (<= 700 px portrait): one bottom bar #gBar (Options | Takeback | Back | Forward); the old #ctl row and #acts menu are desktop / tablet only
+    // and their actions live in the Options list (rows with data-b = the desktop button id). The analysis board hides the tab bar there (Options has "Back to My Games").
+    const PH = !land && vp[1] <= 700, CTL = PH ? '#gBar' : '#ctl';
+    const openMenu = async () => { if (PH) { await page_.tap('#gbOpt'); } else await page_.tap('#ctlMore'); await sleep(250); };
+    const menuTap = async (id) => { await openMenu(); await page_.tap(PH ? `#modal [data-b="${id}"]` : '#' + id); };
+    let page_ = null;
 
     // ------------------------------------------------ every page
     for (const [name, file, key] of PAGES) {
       const { ctx, page, errs } = await open(vp, file);
       const ox = await overflowX(page);
       log(T + name + ': no horizontal overflow', ox <= 1, ox > 1 ? 'overflow ' + ox + 'px' : '');
+      if (name === 'import') { const h = await page.evaluate(() => { const e = document.querySelector('h1'); return e ? e.textContent.trim() : ''; }); log(T + name + ': heading "Import & analyse"', /Import\s*&\s*analyse/i.test(h), JSON.stringify(h)); }
       const bs = BOARD_SEL[name];
       if (bs && !(name === 'puzzles' && land)) { const r = await R(page, bs); log(T + name + ': board fully inside viewport', inView(r, vp), r ? `x${r.x | 0} y${r.y | 0} ${r.w | 0}x${r.h | 0}` : 'missing'); }
       const tb = await page.evaluate(() => {
         const t = document.getElementById('tabbar'), cs = t && getComputedStyle(t);
-        const cur = [...document.querySelectorAll('#tabbar [aria-current]')].map((a) => a.dataset.k || a.id);
-        const sheetCur = [...document.querySelectorAll('#moreSheet [aria-current]')].map((a) => a.dataset.k);
+        const cur = [...document.querySelectorAll('#tabbar [aria-current]')].map((a) => a.dataset.s || a.id);
+        const sheetCur = [...document.querySelectorAll('.subnav [aria-current]')].map((a) => a.dataset.k);
         const tabs = [...document.querySelectorAll('#tabbar .tab')].map((a) => { const r = a.getBoundingClientRect(); return [r.width, r.height]; });
         return { shown: !!t && cs.display !== 'none', cur, sheetCur, tabs };
       });
-      const inMore = MORE.includes(key);
+      const sec = SECTION[key] || key;
       if (name === 'puzzles') { // puzzles.html has its own header nav (no shell tab bar)
         const nav = await page.evaluate(() => { const n = document.querySelector('.pz-links'); return n ? [...n.querySelectorAll('a')].map((a) => { const r = a.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }) : null; });
         log(T + name + ': header nav links present and >=44px tall', !!nav && nav.length >= 3 && nav.every((x) => x[1] >= 44), JSON.stringify(nav));
+      } else if (PH && name === 'analyze') {
+        log(T + name + ': phone analysis board: tab bar hidden, bottom bar shown instead', !tb.shown && !!(await R(page, '#gBar')).vis);
       } else {
       log(T + name + ': tab bar visible', tb.shown);
-      log(T + name + ': tab aria-current correct', inMore ? (tb.cur.length === 1 && tb.cur[0] === 'moreBtn' && tb.sheetCur.join() === key) : (tb.cur.length === 1 && tb.cur[0] === key), JSON.stringify(tb.cur) + ' sheet ' + tb.sheetCur);
+      log(T + name + ': tab aria-current correct', tb.cur.length === 1 && tb.cur[0] === sec, JSON.stringify(tb.cur) + ' sub ' + JSON.stringify(tb.sheetCur));
       log(T + name + ': tab targets >=44px', tb.tabs.every(([w, h]) => w >= 44 && h >= 44), JSON.stringify(tb.tabs.map((x) => x.map(Math.round))));
       }
       log(T + name + ': no console errors', errs.length === 0, errs.slice(0, 3).join(' | '));
@@ -90,12 +101,12 @@ function exe() { if (process.env.PW_BUNDLED_CHROMIUM) return undefined; for (con
     // ------------------------------------------------ game page with a started game
     {
       const { ctx, page, errs } = await open(vp, 'game.html?new=bot&bot=sam&color=w&tc=none');
-      await page.waitForSelector('#board .sq');
+      await page.waitForSelector('#board .sq'); page_ = page;
       const ox = await overflowX(page);
       log(T + 'game: no horizontal overflow', ox <= 1, ox > 1 ? ox + 'px' : '');
       const br = await R(page, '#board'); log(T + 'game: board fully inside viewport', inView(br, vp), JSON.stringify(br));
-      const ctl = await R(page, '#ctl'); log(T + 'game: pinned controls visible', ctl && ctl.vis && ctl.b <= vp[2] + 0.5 && ctl.y >= 0, JSON.stringify(ctl));
-      const bt = await page.evaluate(() => [...document.querySelectorAll('#ctl button')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => { const r = b.getBoundingClientRect(); return [b.id, Math.round(r.width), Math.round(r.height)]; }));
+      const ctl = await R(page, CTL); log(T + 'game: pinned controls visible', ctl && ctl.vis && ctl.b <= vp[2] + 0.5 && ctl.y >= 0, JSON.stringify(ctl));
+      const bt = await page.evaluate((sel) => [...document.querySelectorAll(sel + ' button')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => { const r = b.getBoundingClientRect(); return [b.id, Math.round(r.width), Math.round(r.height)]; }), CTL);
       log(T + 'game: control buttons >=44px', bt.length >= 4 && bt.every((x) => x[1] >= 44 && x[2] >= 44), JSON.stringify(bt));
       const sqpx = br ? br.w / 8 : 0; log(T + 'game: squares >=38px', sqpx >= 38, sqpx.toFixed(1));
       const pc = await page.evaluate(() => { const s = document.querySelector('#board .sq'); if (!s) return null; return Math.max(...[...document.querySelectorAll('#board .sq img')].map((i) => i.getBoundingClientRect().height)) / s.getBoundingClientRect().height; });
@@ -121,16 +132,16 @@ function exe() { if (process.env.PW_BUNDLED_CHROMIUM) return undefined; for (con
       log(T + 'game: keyboard move entry works (d2-d4 + bot reply)', (await nMoves()) >= before + 2, 'moves ' + (await nMoves()));
       await shot(page, `${vp[0]}-game-played`);
 
-      await page.tap('#ctlMore'); await sleep(200);
-      const ac = await page.evaluate(() => { const a = document.getElementById('acts'), r = a.getBoundingClientRect(); const bs = [...a.querySelectorAll('button')].map((b) => { const q = b.getBoundingClientRect(); return [b.id, Math.round(q.height), q.bottom <= innerHeight + 0.5 && q.top >= 0]; }); return { open: document.body.classList.contains('menu-open'), shown: getComputedStyle(a).display !== 'none', r: [r.x, r.y, r.right, r.bottom].map(Math.round), bs, exp: document.getElementById('ctlMore').getAttribute('aria-expanded') }; });
+      await openMenu();
+      const ac = PH ? await page.evaluate(() => { const m = document.getElementById('modal'); const bs = [...m.querySelectorAll('[data-b]')].map((b) => { const q = b.getBoundingClientRect(); return [b.dataset.b, Math.round(q.height), q.bottom <= innerHeight + 0.5 && q.top >= 0]; }); return { open: m.dataset.kind === 'gopt', shown: getComputedStyle(m).display !== 'none', r: [], bs, exp: 'true' }; }) : await page.evaluate(() => { const a = document.getElementById('acts'), r = a.getBoundingClientRect(); const bs = [...a.querySelectorAll('button')].map((b) => { const q = b.getBoundingClientRect(); return [b.id, Math.round(q.height), q.bottom <= innerHeight + 0.5 && q.top >= 0]; }); return { open: document.body.classList.contains('menu-open'), shown: getComputedStyle(a).display !== 'none', r: [r.x, r.y, r.right, r.bottom].map(Math.round), bs, exp: document.getElementById('ctlMore').getAttribute('aria-expanded') }; });
       log(T + 'game: overflow menu opens (aria-expanded=true)', ac.open && ac.shown && ac.exp === 'true', JSON.stringify(ac.r));
       log(T + 'game: menu has resign/draw/review/flip/new, all >=44px and on screen', ['resignBtn', 'drawBtn', 'reviewBtn', 'flipBtn', 'newBtn'].every((id) => ac.bs.some((b) => b[0] === id && b[1] >= 44 && b[2])), JSON.stringify(ac.bs));
       await shot(page, `${vp[0]}-game-menu`);
       await page.keyboard.press('Escape'); await sleep(150);
-      log(T + 'game: Escape closes the menu', !(await page.evaluate(() => document.body.classList.contains('menu-open'))));
-      const n1 = await nMoves(); await page.tap('#undoBtn'); await sleep(500);
+      log(T + 'game: Escape closes the menu', !(await page.evaluate(() => document.body.classList.contains('menu-open') || document.getElementById('modal').style.display === 'flex')));
+      const n1 = await nMoves(); await page.tap(PH ? '#gbMain' : '#undoBtn'); await sleep(500);
       const n2 = await nMoves(); log(T + 'game: takeback removes moves', n2 < n1, n1 + ' -> ' + n2);
-      await page.tap('#ctlMore'); await sleep(150); await page.tap('#resignBtn'); await sleep(300);
+      await menuTap('resignBtn'); await sleep(300);
       const dlg = await page.evaluate(() => { const m = document.getElementById('modal'); const bs = [...m.querySelectorAll('button')].map((b) => b.textContent.trim()); const c = m.querySelector('.mcard'); const r = c && c.getBoundingClientRect(); return { on: getComputedStyle(m).display !== 'none', bs, fit: r ? r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 && r.left >= -0.5 && r.top >= -0.5 : false }; });
       log(T + 'game: resign asks for confirmation inside the viewport', dlg.on && dlg.fit && dlg.bs.length >= 2, JSON.stringify(dlg));
       await shot(page, `${vp[0]}-game-resign`);
@@ -145,12 +156,12 @@ function exe() { if (process.env.PW_BUNDLED_CHROMIUM) return undefined; for (con
     {
       const pgn = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'c2c3', 'g8f6', 'd2d4', 'e5d4', 'c3d4', 'c5b4'];
       const { ctx, page, errs } = await open(vp, 'game.html?new=two&tc=none');
-      await page.waitForSelector('#board .sq');
+      await page.waitForSelector('#board .sq'); page_ = page;
       const pos = async (idx) => page.evaluate((i) => { const b = document.querySelectorAll('#board .sq')[i].getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, idx);
       const idxOf = (s) => (8 - +s[1]) * 8 + (s.charCodeAt(0) - 97);
       for (const m of pgn) { for (const sq of [m.slice(0, 2), m.slice(2, 4)]) { const p = await pos(idxOf(sq)); await page.touchscreen.tap(p[0], p[1]); await sleep(90); } }
       await sleep(300);
-      await page.tap('#ctlMore'); await sleep(150); await page.tap('#reviewBtn'); await sleep(600);
+      await menuTap('reviewBtn'); await sleep(600);
       const quick = await page.$('#modal [data-lvl="quick"]'); if (quick) await quick.tap();
       await shot(page, `${vp[0]}-review-dialog`);
       const go = await page.$('#modal .mbtns button.primary'); if (go) await go.tap();
@@ -159,13 +170,13 @@ function exe() { if (process.env.PW_BUNDLED_CHROMIUM) return undefined; for (con
       log(T + 'review: review mode starts', rv);
       if (rv) {
         await sleep(600);
-        const m = await page.evaluate(() => { const c = document.getElementById('ctl'), r = c.getBoundingClientRect(); const bd = document.getElementById('board').getBoundingClientRect(); return { ctl: [Math.round(r.y), Math.round(r.bottom), getComputedStyle(c).display, getComputedStyle(c).position], vh: innerHeight, board: [bd.y, bd.bottom, bd.x, bd.right].map(Math.round) }; });
+        const m = await page.evaluate((sel) => { const c = document.querySelector(sel), r = c.getBoundingClientRect(); const bd = document.getElementById('board').getBoundingClientRect(); return { ctl: [Math.round(r.y), Math.round(r.bottom), getComputedStyle(c).display, getComputedStyle(c).position], vh: innerHeight, board: [bd.y, bd.bottom, bd.x, bd.right].map(Math.round) }; }, CTL);
         log(T + 'review: control row pinned and visible (bottom edge in viewport)', m.ctl[2] !== 'none' && m.ctl[1] <= m.vh + 0.5 && m.ctl[0] >= 0, JSON.stringify(m.ctl));
         log(T + 'review: board fully visible without scrolling', m.board[1] <= m.vh && m.board[3] <= vp[1] + 0.5 && m.board[0] >= 0, JSON.stringify(m.board));
         await shot(page, `${vp[0]}-review-top`);
         await page.evaluate(() => { const s = document.scrollingElement; s.scrollTop = s.scrollHeight; const rl = document.getElementById('revLine'); if (rl) rl.scrollTop = rl.scrollHeight; });
         await sleep(200);
-        const m2 = await page.evaluate(() => { const c = document.getElementById('ctl').getBoundingClientRect(); return { ctlBottom: c.bottom, vh: innerHeight, ox: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth }; });
+        const m2 = await page.evaluate((sel) => { const c = document.querySelector(sel).getBoundingClientRect(); return { ctlBottom: c.bottom, vh: innerHeight, ox: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth }; }, CTL);
         log(T + 'review: after scrolling, pinned row still at the bottom', Math.abs(m2.ctlBottom - m2.vh) < (land ? 9 : 1.5), JSON.stringify([m2.ctlBottom, m2.vh]));
         log(T + 'review: no horizontal overflow', m2.ox <= 1, String(m2.ox));
         await shot(page, `${vp[0]}-review-scrolled`);

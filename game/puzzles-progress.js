@@ -19,13 +19,14 @@
   let m = load();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) { /* ignore */ } };
 
+  const ic = (n, c) => (typeof Icon === 'function' ? Icon(n, c) : ''); // Lucide icon by name (icons.js)
   const BADGES = [
-    { id: 'first', icon: '⭐', name: 'First solve', desc: 'Solve your first puzzle.' },
-    { id: 'streak5', icon: '🔥', name: 'On fire', desc: 'Solve 5 puzzles in a row.' },
-    { id: 'streak10', icon: '⚡', name: 'Unstoppable', desc: 'Solve 10 puzzles in a row.' },
-    { id: 'master', icon: '🏅', name: 'Theme master', desc: 'Solve 10 puzzles of one theme cleanly.' },
-    { id: 'daily7', icon: '📅', name: 'Daily habit', desc: 'Solve the daily puzzle 7 days in a row.' },
-    { id: 'rush10', icon: '🏁', name: 'Rush hour', desc: 'Score 10 or more in Puzzle Rush.' }
+    { id: 'first', icon: 'star', name: 'First solve', desc: 'Solve your first puzzle.' },
+    { id: 'streak5', icon: 'flame', name: 'On fire', desc: 'Solve 5 puzzles in a row.' },
+    { id: 'streak10', icon: 'zap', name: 'Unstoppable', desc: 'Solve 10 puzzles in a row.' },
+    { id: 'master', icon: 'medal', name: 'Theme master', desc: 'Solve 10 puzzles of one theme cleanly.' },
+    { id: 'daily7', icon: 'calendar', name: 'Daily habit', desc: 'Solve the daily puzzle 7 days in a row.' },
+    { id: 'rush10', icon: 'flag', name: 'Rush hour', desc: 'Score 10 or more in Puzzle Rush.' }
   ];
   const levelOf = (xp) => 1 + Math.floor(Math.sqrt(xp / 40));
   const startXP = (L) => 40 * (L - 1) * (L - 1);
@@ -35,7 +36,7 @@
   function toast(text, icon) {
     const el = $('pzToast'); if (!el) return;
     el.textContent = '';
-    if (icon) { const i = document.createElement('span'); i.className = 'ic'; i.textContent = icon; el.appendChild(i); }
+    if (icon) { const i = document.createElement('span'); i.className = 'ic'; i.setAttribute('aria-hidden', 'true'); i.innerHTML = ic(icon); el.appendChild(i); }
     el.appendChild(document.createTextNode(text));
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 3200);
@@ -88,7 +89,7 @@
   function addXP(n) {
     const before = levelOf(m.xp); m.xp += Math.max(0, Math.round(n)); save();
     const after = levelOf(m.xp);
-    if (after > before) { queue.push({ text: 'Level up! You are now level ' + after, icon: '🎉' }); flushToasts(); }
+    if (after > before) { queue.push({ text: 'Level up! You are now level ' + after, icon: 'party-popper' }); flushToasts(); }
     return after > before;
   }
   function noteSolve(o) { // o: {tags:[], clean:bool, streak:n}
@@ -134,12 +135,12 @@
   function renderSheet() {
     const el = $('pzProg'); if (!el) return;
     const i = info(), pct = Math.max(2, Math.round(i.into / i.need * 100));
-    const bs = BADGES.map((b) => { const on = !!m.badges[b.id]; return '<li class="pz-badgeitem' + (on ? ' on' : '') + '"><span class="ic" aria-hidden="true">' + b.icon + '</span><span><b>' + b.name + '</b><small>' + b.desc + '</small></span><span class="st">' + (on ? 'Unlocked' : 'Locked') + '</span></li>'; }).join('');
+    const bs = BADGES.map((b) => { const on = !!m.badges[b.id]; return '<li class="pz-badgeitem' + (on ? ' on' : '') + '"><span class="ic" aria-hidden="true">' + ic(b.icon) + '</span><span><b>' + b.name + '</b><small>' + b.desc + '</small></span><span class="st">' + (on ? 'Unlocked' : 'Locked') + '</span></li>'; }).join('');
     const top = Object.keys(m.themes).sort((a, b) => m.themes[b] - m.themes[a]).slice(0, 5)
       .map((t) => '<li><span>' + (window.PZ && PZ.tagLabel ? PZ.tagLabel(t) : t) + '</span><b>' + m.themes[t] + '/10</b></li>').join('');
     el.querySelector('.pz-sbody').innerHTML =
       '<div class="pz-lvl"><div class="pz-lvbadge" aria-hidden="true">' + i.level + '</div><div class="grow"><b>Level ' + i.level + '</b><div class="pz-xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="' + i.need + '" aria-valuenow="' + i.into + '"><i style="width:' + pct + '%"></i></div><small>' + i.into + ' / ' + i.need + ' XP to next level</small></div></div>' +
-      '<div class="pz-kv"><div><b>' + m.solves + '</b><span>Solved</span></div><div><b>' + m.maxStreak + '</b><span>Best streak</span></div><div><b>🔥 ' + dailyStreak() + '</b><span>Daily streak</span></div><div><b>' + m.rush.best + '</b><span>Rush best</span></div></div>' +
+      '<div class="pz-kv"><div><b>' + m.solves + '</b><span>Solved</span></div><div><b>' + m.maxStreak + '</b><span>Best streak</span></div><div><b>' + ic('flame') + ' ' + dailyStreak() + '</b><span>Daily streak</span></div><div><b>' + m.rush.best + '</b><span>Rush best</span></div></div>' +
       '<h3>Achievements</h3><ul class="pz-badgelist">' + bs + '</ul>' + (top ? '<h3>Theme progress</h3><ul class="pz-themeprog">' + top + '</ul>' : '');
   }
   function openSheet(opener) { renderSheet(); open($('pzProg'), opener); }

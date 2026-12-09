@@ -33,7 +33,7 @@ body.lesson #eval, body.lesson #topBar, body.lesson #botBar{ visibility:hidden; 
 .cb-bars i{ width:3px; background:var(--green); border-radius:2px; animation:bars .9s ease-in-out infinite; height:4px; }
 .cb-bars i:nth-child(2){ animation-delay:.15s; } .cb-bars i:nth-child(3){ animation-delay:.3s; } .cb-bars i:nth-child(4){ animation-delay:.45s; }
 @keyframes bars{ 0%,100% { height:3px; } 50% { height:15px; } }
-.cb-cap{ background:#34322e; border-radius:12px; padding:10px 13px; font-size:15px; line-height:1.45; min-height:46px; max-height:calc(1.45em * 4 + 20px); overflow:auto; overscroll-behavior:contain; border-left:4px solid #5a5650; }
+.cb-cap{ background:var(--cap-bg,#34322e); border-radius:12px; padding:10px 13px; font-size:15px; line-height:1.45; min-height:46px; max-height:calc(1.45em * 4 + 20px); overflow:auto; overscroll-behavior:contain; border-left:4px solid var(--cap-line,#5a5650); }
 .cb-cap.sev-praise{ border-left-color:var(--cb-green); } .cb-cap.sev-warn{ border-left-color:var(--cb-amber); } .cb-cap.sev-danger{ border-left-color:var(--cb-red); }
 .cb-cap.ur{ text-align:right; }
 .cb-cap .cb-note{ display:block; margin-top:6px; color:var(--dim); font-size:13px; font-family:"Segoe UI",system-ui,sans-serif; line-height:1.4; }
@@ -72,7 +72,7 @@ body.lesson #coachBox{ padding-bottom:8px; }
 .cm-coaches.dim{ opacity:.35; pointer-events:none; }
 .cc{ background:#34322e; border:2px solid transparent; border-radius:14px; padding:14px 12px; display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; text-align:center; position:relative; }
 @media (hover:hover){.cc:hover{ background:#3b3935; }} .cc.sel{ border-color:var(--cc); background:#3b3935; }
-.cc.sel::after{ content:"✓"; position:absolute; top:8px; right:10px; color:var(--cc); font-weight:800; font-size:18px; }
+.cc.sel::after{ content:""; position:absolute; top:10px; right:10px; width:18px; height:18px; background:var(--cc); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat; }
 .cm-card.ur .cc.sel::after{ right:auto; left:10px; }
 .cc-av{ width:76px; height:76px; border-radius:50%; background:var(--cc); display:flex; align-items:center; justify-content:center; font-size:44px; box-shadow:0 4px 14px rgba(0,0,0,.35); }
 .cc-name{ font-weight:700; font-size:16px; }
@@ -236,10 +236,66 @@ body.learn-mode #gameInfo, body.learn-mode #revLine, body.learn-mode #botPage{ d
   .cm-opts label { flex-wrap:wrap; row-gap:8px; }
   .cm-opts label .cm-lang { max-width:100%; }
   .cm-lang button { min-height:var(--tap); padding:6px 14px; }
-  #cmVol { width:100%; min-height:32px; margin:6px 0; }
+  #cmVol { width:100%; min-height:44px; margin:2px 0; }
   #cmMute, #cmodal input[type=checkbox] { width:24px; height:24px; }
   label:has(> input[type=checkbox]) { min-height:44px; display:flex; align-items:center; gap:10px; }
   #cbHint, #cbReplay, #cbMute, #cbHist, #cbSet, #cbLessons { min-width:var(--tap); min-height:var(--tap); }
   #panel button.cbb { min-height:var(--tap); }
 }
 @media (pointer:coarse){ input[type=range]{ touch-action:pan-y; } }
+
+/* ===== course progress: units, stars, XP / streak, placement, practice ===== */
+.lp-head .lp-chip2{ flex:none; font-size:12px; font-weight:800; color:#e9f7f4; background:rgba(255,255,255,.09); border-radius:12px; padding:3px 8px; white-space:nowrap; }
+.lp-acts{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:10px 12px 0; }
+.lp-act{ flex:none; border:0; border-radius:14px; padding:9px 14px; font-weight:800; font-size:14px; cursor:pointer; background:#2fb5a5; color:#07312d; min-height:40px; }
+.lp-act:focus-visible{ outline:3px solid #fff; outline-offset:2px; }
+.lp-tip{ font-size:12px; color:#9fc4be; flex:1 1 160px; }
+.ubanner{ position:absolute; left:8px; right:8px; transform:translateY(-50%); z-index:1; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 14px; border-radius:12px; background:#1b3331; border:1px solid var(--uc); background:color-mix(in srgb, var(--uc) 26%, #10201f); border:1px solid color-mix(in srgb, var(--uc) 65%, transparent); color:#f2fbf9; font-size:13px; }
+.ubanner b{ font-weight:800; letter-spacing:.2px; } .ubanner b.ur{ font-size:15px; } .ubanner span{ font-weight:800; opacity:.85; }
+.ubanner.ok{ background:#245049; background:color-mix(in srgb, var(--uc) 45%, #10201f); }
+.node .nm .nst{ display:block; font-style:normal; font-size:12px; letter-spacing:1px; color:#ffd166; line-height:1.1; }
+.lp-reward{ display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 12px; margin:8px 0 2px; font-weight:800; font-size:15px; }
+.lp-reward .stars{ color:#ffd166; font-size:26px; letter-spacing:3px; } .lc-star.on{ fill:currentColor; } .lc-star.off{ opacity:.4; } .lp-chip2 .lc-star, .nst .lc-star{ color:#ffd166; } .lp-chip2 .lc-flame, .lp-reward .lc-flame{ color:#ff9a3c; } .lp-reward .nb{ background:#82e646; color:#10300a; border-radius:10px; padding:2px 8px; font-size:12px; }
+.lp-links{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; } .lp-link{ text-decoration:none; }
+@media (prefers-reduced-motion:reduce){ .lp-act, .ubanner{ transition:none; } }
+
+/* ==================== Light appearance (agent T): colour overrides only ==================== */
+:root[data-theme="light"]{ --cap-bg:var(--surface-2); --cap-line:var(--surface-4); }
+:root[data-theme="light"] #panel button.cbb.off-takeback, :root[data-theme="light"] #panel button.cbb.off-retry{ background:#f1e4cf; }
+:root[data-theme="light"] #panel button.cbb.off-continue_anyway{ background:#f4dcd7; }
+:root[data-theme="light"] #panel button.cbb.off-better_move, :root[data-theme="light"] #panel button.cbb.off-show_move{ background:#dcefd0; }
+:root[data-theme="light"] #cmodal{ background:rgba(30,28,25,.5); }
+:root[data-theme="light"] #cmodal:not(.inline) .cm-foot{ background:linear-gradient(to bottom, rgba(248,246,242,0), var(--panel2) 38%); }
+:root[data-theme="light"] .cc, :root[data-theme="light"] .lv, :root[data-theme="light"] .cm-opts, :root[data-theme="light"] .lcard, :root[data-theme="light"] .lp-card:not(.big){ background:var(--surface-2); }
+@media (hover:hover){ :root[data-theme="light"] .cc:hover, :root[data-theme="light"] .lcard:hover{ background:var(--surface-3); } }
+:root[data-theme="light"] .cc.sel{ background:var(--surface-3); }
+:root[data-theme="light"] .adbar{ background:rgba(0,0,0,.12); } :root[data-theme="light"] .adbar i{ background:var(--accent); }
+/* Learn mode keeps its dark teal "path" look in both themes: re-scope the dark tokens inside it so text stays light on teal */
+:root[data-theme="light"] body.learn-mode #panel, :root[data-theme="light"] body.learn-mode #ptitle{ color-scheme:dark;
+  --fg:#ececec; --dim:#a7a6a2; --dim-2:#b4b0a8; --line:#3a3733; --panel:#262522; --panel2:#2b2926;
+  --surface-0:#262522; --surface-1:#2f2d2a; --surface-2:#34322f; --surface-3:#3a3834; --surface-4:#4a4743; --surface-5:#403d39;
+  --btn:#3c3a36; --btn-hover:#46433e; --btn2:#44413c; --chip-bg:#3d3a36; --strong:#fff; --green:#81b64c; --cap-bg:#34322e; --cap-line:#5a5650;
+  --mc-hover:#3d3a36; --mc-cur:#4b4844; --row-alt:rgba(255,255,255,.03); --field:#232220; --field2:#33312d; color:var(--fg); }
+:root[data-theme="light"] body.learn-mode .lcard, :root[data-theme="light"] body.learn-mode .lp-card:not(.big){ background:#302e2a; }
+
+/* ===== shared trainer UI on the lesson runner (trainer-ui.js / trainer-ui.css; agent B) =====
+   status banner (#lpBanner .uibanner), result card in the pane (.lp-result .tr-res), phone bottom bar #lpBar (.bbar: Options | Hint | Retry | Next) */
+.lp-banner{ margin:2px 0 0; min-height:44px; font-size:15px; }
+.lp-banner:empty{ display:none; }
+.lp-banner.ur{ font-family:var(--urfont); font-size:18px; line-height:2; }
+.lp-result{ padding:10px 12px 14px; }
+.lp-result .tr-res{ border-radius:16px; max-width:none; box-shadow:none; background:var(--surface-1); }
+.lp-result .tr-res::before{ display:none; }
+.lp-result .tr-res .tr-badge{ background:var(--teal, #2fb5a5); color:#fff; } .lp-result .tr-res.ok .tr-badge{ background:var(--learn-green, #58b82a); color:#fff; }
+.lp-result .lp-reward{ margin:4px 0 8px; }
+.lp-result.ur .tr-title{ font-size:24px; line-height:2; } .lp-result.ur .tr-sub, .lp-result.ur .tr-btn{ font-family:var(--urfont); font-size:18px; }
+#panel .lp-result .tr-btn{ border-radius:12px; }
+#lpBar{ display:none; }
+@media (max-width:700px){
+  /* a lesson step is running: the trainer bar replaces the tab bar and the "Learn To Play" bar; the runner's own button rows move to the bar / Options */
+  body.learn-mode.lesson-run{ --tabh:calc(var(--bbar-h, 64px) + var(--sab, 0px)); }
+  body.learn-mode.lesson-run #lpBar{ display:grid; }
+  body.learn-mode.lesson-run #tabbar, body.learn-mode.lesson-run #moreSheet, body.learn-mode.lesson-run #learnBar{ display:none !important; }
+  body.learn-mode.lesson-run #panel .lp.run .lp-btns, body.learn-mode.lesson-run #panel .lp.run .lp-autorow{ display:none; }
+  body.learn-mode.lesson-run #panel .lp.run{ padding-bottom:calc(var(--bbar-h, 64px) * .4); }
+}

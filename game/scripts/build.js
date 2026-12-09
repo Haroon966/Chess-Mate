@@ -21,7 +21,7 @@ const NO_AUDIO = flag('--no-audio');
 
 // ---- what is NOT shipped to the deployed site ----
 const EXCLUDE_DIRS = ['tools', 'scripts', 'node_modules', 'dist', '_site', '.git', '.github', 'tests', 'lessonhunt'];
-const EXCLUDE_FILES = [/\.md$/i, /^SPEC\.md$/, /^test_.*\.js$/, /^validate_.*\.js$/, /^build-worker\.js$/, /^lessonhunt/i,
+const EXCLUDE_FILES = [/\.md$/i, /^lessons-src\.js$/, /^SPEC\.md$/, /^test_.*\.js$/, /^validate_.*\.js$/, /^build-worker\.js$/, /^lessonhunt/i,
   /^\.gitignore$/, /^\.DS_Store$/, /\.log$/, /\.map$/, /~$/, /^precache-manifest\.json$/];
 // ---- what is precached (app shell). audio, 404.html, sw.js, sf/ and anything > PRECACHE_MAX_BYTES are deliberately not ----
 const PRECACHE_EXT = new Set(['.html', '.js', '.css', '.png', '.jpg', '.svg', '.ico', '.webmanifest', '.json', '.woff2', '.woff', '.ttf', '.webp', '.wasm']);

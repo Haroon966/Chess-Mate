@@ -15,6 +15,12 @@ The game lives in `game/`. `tts/` holds the offline tooling that generated the c
 - Resume your last game, history, settings, backup/restore.
 - Installable on Android and iOS; works offline after the first visit; optional offline voice download.
 
+## Phone layout
+The app is designed for phones first (tested at 360×640, 390×844, 430×932 and landscape by `game/scripts/test-mobile.js`):
+- Bottom tab bar: **Home, Play, Puzzles, Learn, More** (More = Analyze, Import, Two players, Chess clock, Coach, Board, History, Settings, About, sound). Desktop shows a sidebar instead.
+- Home on a phone is an app dashboard: resume card, Play a bot, quick tiles (Daily puzzle, Learn progress, Two players, Import) and your recent games; the feature tour follows below.
+- The game, puzzles and running chess clock are full screen; every tap target is at least 44 px; safe areas (notches) are respected.
+
 ## Pages (`game/`)
 | Page | Purpose |
 | --- | --- |
@@ -27,6 +33,7 @@ The game lives in `game/`. `tts/` holds the offline tooling that generated the c
 | `settings.html` | Settings, data backup/restore, offline voices |
 | `history.html` | Past games |
 | `analyze.html` | Analyze page |
+| `import.html` | Import & analyse chess.com games (or a pasted PGN) |
 | `about.html` | About / credits |
 | `offline.html`, `404.html` | Offline fallback and GitHub Pages 404 |
 
@@ -46,6 +53,26 @@ To check it behaves under a subpath like GitHub Pages: `cd chess && python3 -m h
 
 In dev (source tree, no stamped version) the service worker still registers; if you edit files and see stale content, see Troubleshooting. Generate a precache list for local testing with `node game/scripts/build.js --write-manifest`.
 
+## Analyse chess.com and Lichess games
+Open **My Games → Import** (`import.html`), choose chess.com or Lichess, type a username (it is saved as a profile card for next time), pick a month and tap a game: it opens on the board in review mode with your colour at the bottom and the Analyse dialog starts, giving the same engine review as your own games (move labels, accuracy, best-move arrows, retry). The **Paste PGN** tab takes a game from any site; a pasted Lichess game link is fetched and analysed directly.
+- Free and unlimited: no account, no key, no server. Your browser fetches the games directly from chess.com's (`api.chess.com/pub/...`) and Lichess's (`lichess.org/api/...`) public APIs and the engine runs on your device.
+- The username is stored only on this device; imported games are saved in the local history (they are evicted before your own games when the 100-game history is full).
+- chess.com's public data can lag a few hours behind live play: if a game you just finished is missing, copy its PGN from chess.com and paste it.
+- Variant games (Chess960, bughouse, ...) and games without moves can't be analysed.
+- Finished analyses are saved on the device (newest 40), so reopening a game shows its review instantly; they also feed **Insights** and **My Mistakes**.
+- This app is not affiliated with, endorsed by or sponsored by Chess.com or Lichess.
+
+## Learn course
+36 lessons in 7 units (pieces, rules, checkmate patterns, tactics, openings, endgames, strategy). The original 17 live in `game/coach/lessons.json` (voiced, audio-validated). Everything newer is written in a compact format in `game/coach/lessons-src.js` and built with:
+```sh
+node game/scripts/build-lessons.js          # -> game/coach/lessons-extra.json (Urdu TTS text, FENs, hints derived; checked against the engine)
+node game/coach/validate_lessons.js --extra  # re-checks the built file
+node game/scripts/build-embed.js             # refresh the file:// fallback data
+```
+New lessons show captions without audio. To add voices: `gen_coach_audio.py --lessons game/coach/lessons-extra.json`.
+Progress (`chessCoachProgress`, schema v2): done lessons, resume step, stars (3 = no mistakes or hints), XP, daily streak, placement level and spaced-repetition data for the Practice button. Old v1 saves load unchanged. It is included in Settings backups.
+Deep links: `learn.html?lesson=fork`, `puzzles.html?tag=fork`.
+
 ## Build, check, test
 ```sh
 node game/scripts/build.js --check          # validate + size report, writes nothing
@@ -55,7 +82,7 @@ python3 -I game/scripts/make-icons.py       # regenerate icons from pieces/white
 ```
 `build.js` checks: no root-absolute URLs (`src="/..."`, `url(/...)`, `fetch('/...')`, ...), every local reference exists, manifest icons exist with the right pixel size, every page has the PWA head tags, and prints a size report (warns above 1 GB or for files above 50 MB; errors above 100 MB). The build is only needed for deploying (the source tree runs as-is for development): it copies a clean tree to `dist/` (git-ignored), leaving out `scripts/`, `tools/` and tests, so that the deployed `sw.js` has no `__BUILD__` placeholder. It stamps the service-worker `CACHE_VERSION` with a content hash and writes `precache-manifest.json`.
 
-Not deployed (excluded): `scripts/`, `tools/`, `tests/`, `test_*.js`, `validate_*.js`, `build-worker.js`, all `*.md`, `SPEC.md`, `lessonhunt*`, `.gitignore`.
+Not deployed (excluded): `scripts/`, `tools/`, `tests/`, `test_*.js`, `validate_*.js`, `build-worker.js`, `lessons-src.js`, all `*.md`, `SPEC.md`, `lessonhunt*`, `.gitignore`.
 > The build scripts live in `scripts/` rather than `tools/` because the repo-root `.gitignore` ignores any directory named `tools/`.
 
 If you edit `engine.js`/`bot.js`, re-run `node build-worker.js` (from `game/`) to refresh `worker-src.js`.

@@ -13,12 +13,15 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<script src="theme.js"></script>
 <script src="pwa.js" defer></script>
 <link rel="stylesheet" href="puzzles.css">
+<link rel="stylesheet" href="trainer-ui.css">
+  <link rel="stylesheet" href="ui-kit.css">
 </head>
 <body data-page="puzzles">
 <header class="pz-top">
-  <a class="pz-back" href="index.html" aria-label="Back to home">&#8592;</a>
+  <a class="pz-back" href="index.html" aria-label="Back to home"><i data-lc="arrow-left"></i></a>
   <h1>Puzzles</h1>
   <nav class="pz-links" aria-label="Main">
     <a href="play.html">Play</a><a href="learn.html">Learn</a><a href="analyze.html">Analyze</a>
@@ -27,7 +30,7 @@
 <main class="pz-main">
   <section class="pz-stats" aria-label="Your progress">
     <div><b id="pzRating">1000</b><span>Rating</span></div>
-    <div class="pz-streakbox"><b><span class="flame" aria-hidden="true">🔥</span><span id="pzStreak">0</span></b><span>Streak</span></div>
+    <div class="pz-streakbox"><b><span class="flame" aria-hidden="true"><i data-lc="flame"></i></span><span id="pzStreak">0</span></b><span>Streak</span></div>
     <div><b id="pzSolved">0/0</b><span>Solved</span></div>
     <button type="button" id="pzLevelBtn" class="pz-lvlbtn" aria-label="Progress and achievements"><b>Lv <span id="pzLevel">1</span></b><span>Progress</span></button>
   </section>
@@ -35,57 +38,28 @@
     <button type="button" id="pzTabPractice" aria-pressed="true">Practice</button>
     <button type="button" id="pzTabDaily" aria-pressed="false">Daily <span id="pzDailyFlame" class="dflame"></span></button>
     <button type="button" id="pzTabRush" aria-pressed="false">Rush</button>
-    <button type="button" id="pzTabFilter" class="icon" aria-label="Filter and options">Filter &#9662;</button>
+    <button type="button" id="pzTabFilter" class="icon" aria-label="Options" hidden>Filter <i data-lc="chevron-down"></i></button>
   </div>
   <div class="pz-info"><span id="pzTheme" class="pz-theme"></span><span id="pzPrating" class="pz-prating"></span></div>
   <div class="pz-boardwrap"><div id="pzBoard" class="pz-board" role="grid" aria-label="Chess board"></div><svg id="pzArrows" class="pz-arrows" viewBox="0 0 80 80" aria-hidden="true"></svg></div>
-  <p id="pzMsg" class="pz-msg" role="status" aria-live="polite">Loading puzzles…</p>
+  <p id="pzMsg" class="pz-msg uibanner info" role="status" aria-live="polite">Loading puzzles…</p>
 </main>
-<div class="pz-done" id="pzDone" role="dialog" aria-modal="true" aria-labelledby="pzDoneTitle" hidden>
-  <div class="pz-card">
-    <div class="pz-badge" id="pzDoneIcon" aria-hidden="true">✓</div>
-    <h2 id="pzDoneTitle">Puzzle solved!</h2>
-    <p id="pzDoneSub" class="pz-sub"></p>
-    <div class="pz-dstats">
-      <div><b id="pzDRating">1000</b><span>Rating</span></div>
-      <div><b id="pzDDelta">+0</b><span>Change</span></div>
-      <div><b id="pzDStreak">0</b><span>Streak</span></div>
-    </div>
-    <p id="pzDXp" class="pz-xp" hidden></p><p id="pzDDaily" class="pz-xp" hidden></p>
-    <button type="button" id="pzDNext" class="pz-bigbtn primary">Next puzzle</button>
-    <button type="button" id="pzDWhy" class="pz-bigbtn why">&#128161; Why it works</button>
-    <div class="pz-row2">
-      <button type="button" id="pzDReplay" class="pz-bigbtn">Replay</button>
-      <button type="button" id="pzDAgain" class="pz-bigbtn">Try again</button>
-    </div>
-  </div>
-</div>
+<div class="tr-scrim pz-done" id="pzDone" role="dialog" aria-modal="true" aria-labelledby="pzDoneTitle" hidden></div>
 <section class="pz-sheet" id="pzWhy" role="dialog" aria-labelledby="pzWhyT" hidden><div class="pz-sbody"></div></section>
-<div class="pz-scrim" id="pzFilter" role="dialog" aria-modal="true" aria-labelledby="pzFilterT" hidden><div class="pz-sheetc"><div class="pz-sbody"></div></div></div>
-<div class="pz-scrim" id="pzProg" role="dialog" aria-modal="true" aria-label="Progress and achievements" hidden><div class="pz-sheetc"><div class="pz-whyhead"><h2>Your progress</h2><button type="button" class="pz-x" data-close aria-label="Close">&#10005;</button></div><div class="pz-sbody"></div></div></div>
-<div class="pz-done" id="pzRush" role="dialog" aria-modal="true" aria-labelledby="pzRTitle" hidden>
-  <div class="pz-card">
-    <div class="pz-badge" aria-hidden="true">&#127937;</div>
-    <h2 id="pzRTitle">Rush over</h2><p id="pzRSub" class="pz-sub"></p>
-    <div class="pz-dstats"><div><b id="pzRScore">0</b><span>Score</span></div><div><b id="pzRBest">0</b><span>Best</span></div></div>
-    <button type="button" id="pzRAgain" class="pz-bigbtn primary" data-autofocus>Play again</button>
-    <button type="button" id="pzRExit" class="pz-bigbtn">Back to practice</button>
-  </div>
-</div>
+<div class="pz-scrim" id="pzProg" role="dialog" aria-modal="true" aria-label="Progress and achievements" hidden><div class="pz-sheetc"><div class="pz-whyhead"><h2>Your progress</h2><button type="button" class="pz-x" data-close aria-label="Close"><i data-lc="x"></i></button></div><div class="pz-sbody"></div></div></div>
+<div class="tr-scrim pz-done" id="pzRush" role="dialog" aria-modal="true" aria-labelledby="pzRTitle" hidden></div>
 <div id="pzToast" class="pz-toast" role="status" aria-live="polite"></div>
 <canvas id="pzFx" class="pz-fx" hidden aria-hidden="true"></canvas>
-<div class="pz-bar" id="pzBar">
-  <button type="button" id="pzRetry" hidden>Retry</button>
-  <button type="button" id="pzHint">Hint</button>
-  <button type="button" id="pzSol">Solution</button>
-  <button type="button" id="pzNext" class="primary">Next</button>
-</div>
+<nav class="bbar tr-bar pz-bar" id="pzBar" aria-label="Puzzle controls"></nav>
+<script src="icons.js"></script>
 <script src="engine.js"></script>
 <script src="store.js"></script>
+<script src="goals.js"></script>
 <script src="sound.js"></script>
 <script src="puzzle-explain.js"></script>
 <script src="puzzle-tts.js"></script>
 <script src="puzzles-progress.js"></script>
+<script src="trainer-ui.js"></script>
 <script src="puzzles-why.js"></script>
 <script src="puzzles.js"></script>
 </body>
