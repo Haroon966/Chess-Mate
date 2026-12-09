@@ -1,0 +1,43 @@
+/* vis/boards.css: owned by the "boards" visual task.
+   Board textures for the palettes in theme.js that have tex:1. theme.js sets <html data-board="<id>"> plus the colour vars
+   (--lightsq / --darksq / --hl-* / --sel-* / --dot); this file only adds a background-image layer over the square colour, so
+   highlights, selection rings and move dots (drawn in ::before / ::after) still sit on top unchanged.
+   Cheap on low-end phones: wood is pure CSS gradients; marble is one small SVG per square colour (feTurbulence, rasterised once
+   per size and shared by all 32 squares). No photos, no network. Every board renderer is covered: game (.sq), puzzles (.pz-sq),
+   position editor (.se-sq), mistakes (.mk-sq), history thumbnails (.hboard) and the Settings preview (.bpmini). */
+
+/* ---------- Wood: honey oak, fine grain + soft growth bands ---------- */
+:root{
+  --wood-grain:
+    repeating-linear-gradient(91deg, rgba(70,34,8,.075) 0 1px, transparent 1px 4px, rgba(70,34,8,.045) 4px 5px, transparent 5px 9px,
+      rgba(255,236,200,.07) 9px 11px, transparent 11px 15px, rgba(70,34,8,.06) 15px 16px, transparent 16px 23px),
+    repeating-linear-gradient(89deg, transparent 0 13px, rgba(70,34,8,.05) 13px 14px, transparent 14px 31px),
+    linear-gradient(90deg, rgba(60,28,6,.09), transparent 22%, rgba(255,240,210,.08) 46%, transparent 64%, rgba(60,28,6,.07) 88%, transparent),
+    radial-gradient(ellipse 22% 140% at 34% 50%, rgba(80,38,10,.09), transparent 70%);
+}
+[data-board="wood"] :is(.sq, .pz-sq, .se-sq, .mk-sq):is(.l, .d),
+[data-board="wood"] .hboard :is(.l, .d){ background-image:var(--wood-grain); background-size:100% 100%; }
+/* nudge alternating squares so no two look stamped from the same plank */
+[data-board="wood"] :is(.sq, .pz-sq, .se-sq, .mk-sq):nth-child(3n+1),
+[data-board="wood"] .hboard > :nth-child(3n+1){ background-position:0 0, 7px 0, 0 0, 0 0; }
+[data-board="wood"] :is(.sq, .pz-sq, .se-sq, .mk-sq):nth-child(3n+2),
+[data-board="wood"] .hboard > :nth-child(3n+2){ background-position:-5px 0, 3px 0, 0 0, 0 0; }
+
+/* ---------- Marble: soft veining (SVG noise), each square shows a different patch of the slab ---------- */
+[data-board="marble"] :is(.sq, .pz-sq, .se-sq, .mk-sq).l,
+[data-board="marble"] .hboard .l{ background-image:url("boards/marble-light.svg"); background-size:400% 400%; }
+[data-board="marble"] :is(.sq, .pz-sq, .se-sq, .mk-sq).d,
+[data-board="marble"] .hboard .d{ background-image:url("boards/marble-dark.svg"); background-size:400% 400%; }
+[data-board="marble"] :is(.sq, .pz-sq, .se-sq, .mk-sq, .hboard > *):nth-child(4n+1){ background-position:0 0; }
+[data-board="marble"] :is(.sq, .pz-sq, .se-sq, .mk-sq, .hboard > *):nth-child(4n+2){ background-position:66% 33%; }
+[data-board="marble"] :is(.sq, .pz-sq, .se-sq, .mk-sq, .hboard > *):nth-child(4n+3){ background-position:33% 100%; }
+[data-board="marble"] :is(.sq, .pz-sq, .se-sq, .mk-sq, .hboard > *):nth-child(4n){ background-position:100% 66%; }
+[data-board="marble"] :is(.sq, .pz-sq, .se-sq, .mk-sq, .hboard > *):nth-child(7n+3){ background-position:50% 10%; }
+
+/* ---------- Settings board picker preview (4x4, colours set inline by pages.js, so the texture needs !important) ----------
+   squares 2,4,5,7,10,12,13,15 of the 4x4 mini board are the dark ones */
+.bpw[data-t="wood"] .bpmini > i{ background-image:var(--wood-grain) !important; background-size:100% 100% !important; }
+.bpw[data-t="marble"] .bpmini > i{ background-image:url("boards/marble-light.svg") !important; background-size:400% 400% !important; }
+.bpw[data-t="marble"] .bpmini > i:is(:nth-child(8n+2), :nth-child(8n+4), :nth-child(8n+5), :nth-child(8n+7)){ background-image:url("boards/marble-dark.svg") !important; }
+.bpw[data-t="marble"] .bpmini > i:nth-child(3n+1){ background-position:66% 33% !important; }
+.bpw[data-t="marble"] .bpmini > i:nth-child(3n+2){ background-position:20% 90% !important; }

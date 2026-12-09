@@ -1,0 +1,31 @@
+/* vis/empty.css: owned by the "empty" visual task.
+   Empty-state illustrations drawn inline by Shell.empty / Shell.art (shell.js). Every colour is a theme var, so the
+   same SVG works in the dark and the light theme: neutral surfaces are mixed from --fg into --bg, green is --accent,
+   gold is --gold-strong (tokens.css). */
+.ea{ display:block; width:clamp(120px, 40vw, 152px); height:auto; margin:0 auto 6px; overflow:visible; }
+.ea-bg{ fill:rgba(128,128,128,.12); fill:color-mix(in srgb, var(--fg) 7%, transparent); }
+.ea-s{ fill:#55524d; fill:color-mix(in srgb, var(--fg) 20%, var(--bg)); }
+.ea-l{ fill:#6b6863; fill:color-mix(in srgb, var(--fg) 32%, var(--bg)); }
+.ea-f{ fill:#c9c7c3; fill:color-mix(in srgb, var(--fg) 72%, var(--bg)); }
+.ea-a{ fill:var(--accent, #81b64c); }
+.ea-g{ fill:var(--gold-strong, #e0a93b); }
+.ea-sa, .ea-sg, .ea-sl, .ea-sk{ fill:none; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+.ea-sa{ stroke:var(--accent, #81b64c); }
+.ea-sg{ stroke:var(--gold-strong, #e0a93b); }
+.ea-sl{ stroke:#6b6863; stroke:color-mix(in srgb, var(--fg) 32%, var(--bg)); }
+.ea-sk{ stroke:var(--bg, #302e2b); stroke-width:3; }
+.ea-thin{ stroke-width:3; }
+.ea-lens{ stroke-width:7; fill:rgba(129,182,76,.16); fill:color-mix(in srgb, var(--accent) 18%, transparent); }
+
+/* layout: picture, title, sub line, buttons */
+.uiempty.has-art{ gap:8px; padding:28px 16px 32px; }
+.uiempty.has-art > p{ font-size:17px; margin-top:2px; }
+.uiempty.has-art > .sub{ max-width:360px; line-height:1.5; margin:0; }
+.uiempty.has-art > .btnrow{ margin-top:10px; justify-content:center; flex-wrap:wrap; gap:8px; }
+.mk-emptyart > .ea{ margin-bottom:2px; }
+
+/* the sleeping king's Zs drift a little (off with reduced motion) */
+@media (prefers-reduced-motion:no-preference){
+  .ea-z{ animation:ea-z 2.8s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  @keyframes ea-z{ 0%, 100%{ opacity:.55; transform:translateY(0); } 50%{ opacity:1; transform:translateY(-3px); } }
+}

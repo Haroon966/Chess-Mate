@@ -6,7 +6,6 @@
 (function () {
   'use strict';
   const KEY = 'chessPuzzlesV1', PREF = 'chessPuzzlePrefs', MISSED = 'chessMissedTactics';
-  const HEIGHT = { K: 399, Q: 387, R: 331, B: 360, N: 330, P: 266 }; // same per-piece scale as app.js
   const NAMES = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' };
   const $ = (id) => document.getElementById(id);
   const boardEl = $('pzBoard'), msgEl = $('pzMsg'), svgEl = $('pzArrows');
@@ -116,7 +115,7 @@
       const rank = (v & 7) === 0 ? `<i class="pz-co r">${8 - (flip ? 7 - (v >> 3) : v >> 3)}</i>` : '';
       const file = (v >> 3) === 7 ? `<i class="pz-co f">${'abcdefgh'[flip ? 7 - (v & 7) : v & 7]}</i>` : '';
       h += `<div class="${cls.join(' ')}" data-sq="${sq}" role="gridcell" aria-label="${sqName(sq)}${p ? ' ' + (p[0] === 'w' ? 'white ' : 'black ') + NAMES[p[1]] : ''}">${rank}${file}` +
-        (p ? `<img src="pieces/${p[0] === 'w' ? 'white' : 'black'}_${NAMES[p[1]]}.png" alt="" draggable="false" style="height:${(HEIGHT[p[1]] / 400 * 88).toFixed(1)}%">` : '') + '</div>';
+        (p ? `<img src="pieces/svg/${p[0] === 'w' ? 'white' : 'black'}_${NAMES[p[1]]}.svg" alt="" draggable="false">` : '') + '</div>';
     }
     boardEl.innerHTML = h;
     drawArrows(pv ? pv.arrows : extra.arrows);
@@ -267,7 +266,7 @@
     if (good) try { window.dispatchEvent(new CustomEvent('chess:goal', { detail: { kind: 'puzzle' } })); } catch (e) {} // Contract B (goals.js)
     if (good && mode === 'daily' && !Prog().dailyDone()) { Prog().noteDaily(); Prog().addXP(0); paintStats(); }
     say(!good ? 'Puzzle complete. Counted as a miss, try the next one.' : 'Correct! Puzzle solved. Rating ' + Math.round(prog.rating) + ', streak ' + prog.streak + '.', good ? 'ok' : '');
-    if (good) { Prog().sound('win'); Prog().confetti(); } else Prog().sound('lose');
+    if (good) { later(() => Prog().sound('correct'), 140); if (sc >= 0.99 && !(window.Rewards && Rewards.confetti())) Prog().confetti(); } else Prog().sound('lose'); // chime lands just after the final move's tap
     const mine = P;
     later(() => {
       showDone(good);
@@ -310,7 +309,7 @@
       if (mode === 'rush') { draw({ bad: to }); shake(); rushStrike(); return true; }
       if (!P.counted) settle(0); // rating/streak penalty immediately; solve flag stays 0
       draw({ bad: to }); shake();
-      Prog().sound('lose');
+      Prog().sound('wrong');
       say(`Not quite, try again. ${sqName(from)}-${sqName(to)} is not it: ask for a hint or show the solution.`, 'bad');
       setButtons();
     }
@@ -318,7 +317,7 @@
   }
   function shake() {
     boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
-    if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) { /* ignore */ }
+    // the buzz comes from the 'wrong' sound (sound.js haptics: respects the Haptic feedback setting and mute)
   }
   function onTap(e) {
     const el = e.target.closest('.pz-sq'); if (!el || !P || busy || over || pv) return;
@@ -376,11 +375,11 @@
     setModeUI(); rushNext();
   }
   function rushSolved() {
-    rush.score++; Prog().addXP(3); Prog().sound('win'); paintRush();
+    rush.score++; Prog().addXP(3); Prog().sound('correct'); paintRush();
     say('Correct! +1', 'ok'); later(rushNext, 500);
   }
   function rushStrike() {
-    rush.strikes++; Prog().sound('lose'); paintRush(); setButtons();
+    rush.strikes++; Prog().sound('wrong'); paintRush(); setButtons();
     say(rush.strikes >= 3 ? 'Third strike!' : 'Not quite. Strike ' + rush.strikes + ' of 3', 'bad'); busy = true;
     if (rush.strikes >= 3) later(rushEnd, 700); else later(rushNext, 800);
   }
@@ -427,7 +426,7 @@
     const mi = missedList().length;
     const chip = (k, label, n) => `<button type="button" class="tr-chip pz-chip" data-tr="tag" data-v="${esc(k)}" aria-pressed="${filterTag === k}">${esc(label)}${n != null ? ' <small>' + n + '</small>' : ''}</button>`;
     const seg = (k, l) => `<button type="button" class="tr-seg pz-seg" data-tr="diff" data-v="${k}" aria-pressed="${diff === k}">${l}</button>`;
-    const pr = prefs(), lang = pr.lang === 'ur' ? 'ur' : 'en', muted = typeof window.getMuted === 'function' && window.getMuted();
+    const pr = prefs(), muted = typeof window.getMuted === 'function' && window.getMuted();
     const canRetry = P && failed && !over && !busy && mode !== 'rush';
     return TU.group('', [
       R({ act: 'retry', icon: 'rotate-ccw', label: 'Retry', sub: 'Clear the wrong try and play again', hidden: !canRetry }),
@@ -439,7 +438,6 @@
       TU.group('Sound and explanations', [
         R({ act: 'auto', id: 'pzOptAuto', kind: 'switch', on: pr.auto !== false, label: 'Auto-explain after a puzzle' }),
         R({ act: 'voice', id: 'pzOptVoice', kind: 'switch', on: pr.voice !== false, label: 'Spoken coaching', sub: 'Read explanations aloud' }),
-        R({ act: 'lang', id: 'pzOptLang', kind: 'switch', on: lang === 'ur', label: 'Explanation language: ' + (lang === 'ur' ? 'اردو' : 'English') }),
         R({ act: 'sfx', id: 'pzOptSfx', kind: 'switch', on: !muted, label: 'Sound effects' })]);
   }
   function openFilter(opener) {
@@ -453,7 +451,6 @@
         diff: (b) => { diff = b.dataset.v; setPref('diff', diff); refresh('[data-tr="diff"][data-v="' + diff + '"]'); },
         auto: () => { setPref('auto', !(prefs().auto !== false)); refresh('#pzOptAuto'); },
         voice: () => { const on = prefs().voice === false; setPref('voice', on); try { if (window.PuzzleTTS && PuzzleTTS.setEnabled) PuzzleTTS.setEnabled(on); } catch (e) { /* ignore */ } refresh('#pzOptVoice'); },
-        lang: () => { setPref('lang', prefs().lang === 'ur' ? 'en' : 'ur'); refresh('#pzOptLang'); },
         sfx: () => { if (typeof window.setMuted === 'function') window.setMuted(!(typeof window.getMuted === 'function' && window.getMuted())); refresh('#pzOptSfx'); }
       }
     });

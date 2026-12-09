@@ -97,7 +97,7 @@
     const col = m.you ? `<i class="gr-col ${m.you}" aria-hidden="true"></i>` : '';
     if (m.bot) { const c = safeColor(m.bot.color); return `<span class="gr-av"${c ? ` style="background:${c}"` : ''} aria-hidden="true">${esc(m.bot.avatar)}${col}</span>`; }
     if (m.src === 'two') return `<span class="gr-av" aria-hidden="true">${ic('users')}</span>`;
-    if (m.you) return `<span class="gr-av gr-pawn" aria-hidden="true"><img src="pieces/${m.you === 'w' ? 'white' : 'black'}_pawn.png" alt="" width="28" height="28"></span>`;
+    if (m.you) return `<span class="gr-av gr-pawn" aria-hidden="true"><img src="pieces/svg/${m.you === 'w' ? 'white' : 'black'}_pawn.svg" alt="" width="28" height="28"></span>`;
     return `<span class="gr-av" aria-hidden="true">${TC_ICON[m.timeClass] ? ic(TC_ICON[m.timeClass]) : '♟'}</span>`;
   }
   function label(m) { // plain text for aria-label / title

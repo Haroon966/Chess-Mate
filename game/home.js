@@ -1,13 +1,12 @@
 // Home / landing page. Only advertises features this app really has.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const P = (c) => `<img src="pieces/${c}.png" alt="">`;
+  const P = (c) => `<img src="pieces/svg/${c}.svg" alt="">`;
   const I = (n) => (window.Icon ? window.Icon(n) : ''); // Lucide icon markup (icons.js)
   // Endless showcase: legal moves where only pawns may be captured, so every officer (Q, R, B, N, K) of both
   // sides always stays on the board and the game never ends.
   // Pieces that have waited longest are favoured, so every piece keeps taking turns.
   const NAME = { P: 'pawn', N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king' };
-  const HEIGHT = { K: 399, Q: 387, R: 331, B: 360, N: 330, P: 266 };
   let timer = 0;
   const pos = (i) => `left:${(i % 8) * 12.5}%;top:${(i >> 3) * 12.5}%`;
   function heroBoard() {
@@ -25,7 +24,7 @@
       st.board.forEach((p, i) => {
         if (!p) return;
         const el = document.createElement('div'), im = document.createElement('img'); el.className = 'pc';
-        im.src = `pieces/${p[0] === 'w' ? 'white' : 'black'}_${NAME[p[1]]}.png`; im.alt = ''; im.style.height = (HEIGHT[p[1]] / 400 * 88) + '%'; // same size rule as the main board
+        im.src = `pieces/svg/${p[0] === 'w' ? 'white' : 'black'}_${NAME[p[1]]}.svg`; im.alt = ''; // same size rule as the main board
         el.appendChild(im); el.style.cssText = pos(i); layer.appendChild(el); els[i] = el; age[i] = Math.random() * 3;
       });
     };
@@ -70,7 +69,7 @@
     <button class="hgo" data-go="bots">Play a Bot</button>
     ${inprog ? '<button class="hsec" data-go="game">' + I('play') + ' Resume game</button>' : ''}</div>
 </section>
-<section class="hs"><div class="htxt left"><h2>Improve Your Game with Lessons</h2><p>Short, guided lessons from a coach who talks you through every move — in English or Urdu.</p><button class="hbtn" data-go="learn">${I('graduation-cap')} Start a Lesson</button></div>
+<section class="hs"><div class="htxt left"><h2>Improve Your Game with Lessons</h2><p>Short, guided lessons from a coach who talks you through every move.</p><button class="hbtn" data-go="learn">${I('graduation-cap')} Start a Lesson</button></div>
   <div class="hvis"><div class="tiles">${tiles}</div></div></section>
 <section class="hs rev"><div class="hvis"><div class="bots9">${top.map((b, i) => `<div class="b9${i === 4 ? ' sel' : ''}" style="background:${b.color}">${b.avatar}</div>`).join('')}</div></div>
   <div class="htxt"><h2>Play Chess Bots</h2><p>Ten personalities, from Sleepy Shujan (${lo}) to Grandmaster Haroon (${hi}). Pick your colour and time control.</p><button class="hbtn" data-go="bots">${I('bot')} Challenge a Bot</button></div></section>

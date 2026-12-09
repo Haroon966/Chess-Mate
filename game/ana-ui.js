@@ -337,7 +337,7 @@ function auHubClose() {
 // ---------------------------------------------------------------- B. position editor
 const ED = { board: Array(64).fill(null), turn: 'w', off: {}, ep: -1, tool: null, flip: false, sel: -1, kb: 60, drag: null, noClick: null };
 const ED_PIECES = ['K', 'Q', 'R', 'B', 'N', 'P'], ED_NAME = { K: 'King', Q: 'Queen', R: 'Rook', B: 'Bishop', N: 'Knight', P: 'Pawn' };
-const edImg = (p) => `pieces/${p[0] === 'w' ? 'white' : 'black'}_${({ K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' })[p[1]]}.png`;
+const edImg = (p) => `pieces/svg/${p[0] === 'w' ? 'white' : 'black'}_${({ K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' })[p[1]]}.svg`;
 function edPos() { return { board: ED.board, turn: ED.turn, castle: SetupCore.deriveCastle(ED.board, ED.off), ep: ED.ep, half: 0, full: 1 }; }
 function edFen() { return SetupCore.toFen(edPos()); }
 function edEpList() { return SetupCore.epCandidates(ED.board, ED.turn, Chess); }

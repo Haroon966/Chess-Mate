@@ -1,0 +1,11 @@
+/* vis/avatars.css: owned by the "avatars" visual task. */
+/* Coach faces: flat SVG portraits (icons/coaches/<id>.svg) inside the existing round avatar boxes. */
+img.coach-face{ display:block; width:100%; height:100%; border-radius:50%; object-fit:cover; pointer-events:none; user-select:none; -webkit-user-drag:none; }
+.cb-av, .cc-av{ overflow:hidden; font-size:0; padding:0; }
+/* the SVG has its own background; keep the coach colour as a ring for selection / speaking states */
+.cc-av{ border:3px solid color-mix(in srgb, var(--cc, #888) 70%, #fff); }
+.cc.sel .cc-av{ border-color:#fff; }
+:root[data-theme="light"] .cc.sel .cc-av{ border-color:var(--fg, #222); }
+/* home "Meet the coaches" tiles: round faces instead of emoji squares */
+.bots9.four .coach-b9{ border-radius:50%; overflow:hidden; font-size:0; padding:0; aspect-ratio:1; }
+.bots9.four .coach-b9 img.coach-face{ width:100%; height:100%; }

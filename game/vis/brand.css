@@ -1,0 +1,27 @@
+/* vis/brand.css: owned by the "brand" visual task. App mark = icons/icon.svg (knight on the green tile, gold base);
+   PNG/ICO sizes are generated from it by scripts/make-icons.js. */
+
+/* brand mark in the sidebar / home header: crisp edge on the rounded tile, slight lift */
+.appicon, .hd-top > img{ border-radius:22%; }
+
+/* ---------- launch splash ----------
+   theme.js adds html.cm-splash on the first page load of a session (not under reduced motion) and removes it after 700 ms.
+   Two fixed pseudo-elements on <html>: ::before = page-coloured backdrop, ::after = the logo. Never blocks input. Total 560 ms. */
+html.cm-splash::before, html.cm-splash::after{
+  content:""; position:fixed; inset:0; z-index:2147483646; pointer-events:none;
+}
+html.cm-splash::before{ background:var(--bg, #302e2b); animation:cm-splash-bg 560ms ease-out both; }
+html.cm-splash::after{
+  z-index:2147483647; inset:auto; left:50%; top:50%; width:112px; height:112px; margin:-56px 0 0 -56px;
+  background:url("../icons/icon.svg") center / contain no-repeat;
+  filter:drop-shadow(0 10px 24px rgba(0,0,0,.35));
+  animation:cm-splash-logo 560ms cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes cm-splash-bg{ 0%, 50%{ opacity:1; } 100%{ opacity:0; visibility:hidden; } }
+@keyframes cm-splash-logo{
+  0%{ opacity:0; transform:scale(.82); }
+  36%{ opacity:1; transform:scale(1); }
+  55%{ opacity:1; transform:scale(1); }
+  100%{ opacity:0; transform:scale(1.08); visibility:hidden; }
+}
+@media (prefers-reduced-motion: reduce){ html.cm-splash::before, html.cm-splash::after{ display:none; animation:none; } }

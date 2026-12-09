@@ -9,7 +9,6 @@
   const root = document.getElementById('pgRoot');
   if (!root || !MC || !window.Chess) return;
   const SRS_KEY = 'chessMistakesSRS', TACTICS_KEY = (window.ReviewCore && ReviewCore.TACTICS_KEY) || 'chessMissedTactics';
-  const HEIGHT = { K: 399, Q: 387, R: 331, B: 360, N: 330, P: 266 }; // same per-piece scale as app.js / puzzles.js
   const NAMES = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' };
   const KIND_ICON = { blunder: 'octagon-x', mistake: 'circle-x', miss: 'crosshair', inacc: 'circle-alert' }; // Lucide fallback for the 3D art
   const FILTER_KIND = [['all', 'All'], ['blunder', 'Blunders'], ['mistake', 'Mistakes'], ['miss', 'Misses'], ['inacc', 'Inaccuracies']];
@@ -81,7 +80,7 @@
     const now = Date.now(), sel = MC.filter(items, filt), c = MC.counts(items, srs, now), cs = MC.counts(sel, srs, now);
     let h = `<h1>My Mistakes</h1><p class="lead">Positions from your own games where a better move was there. Find it, and the ones you get right come back less and less often until they are learned.</p>`;
     if (!items.length) {
-      h += `<section class="card mk-empty"><div class="mk-emptyart">${I('target')}</div><h2>Analyse some games first</h2><p>Mistakes appear here after a game has been analysed: open a game from your history and press Analyse, or import your online games and analyse them.</p>
+      h += `<section class="card mk-empty"><div class="mk-emptyart">${(window.Shell && Shell.art && Shell.art('search')) || I('target')}</div><h2>Analyse some games first</h2><p>Mistakes appear here after a game has been analysed: open a game from your history and press Analyse, or import your online games and analyse them.</p>
 <div class="btnrow"><a class="btn primary" href="import.html">${I('download')} Import games</a><a class="btn" href="history.html">${I('history')} Game history</a></div></section>`;
       root.innerHTML = h; return;
     }
@@ -233,7 +232,7 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
       const rank = (v & 7) === 0 ? `<i class="mk-co r">${8 - drow(sq)}</i>` : '';
       const file = (v >> 3) === 7 ? `<i class="mk-co f">${'abcdefgh'[sq & 7]}</i>` : '';
       h += `<div class="${cls.join(' ')}" data-sq="${sq}" role="gridcell" tabindex="${sq === T.focus ? 0 : -1}" aria-label="${sqName(sq)}${p ? ' ' + (p[0] === 'w' ? 'white ' : 'black ') + NAMES[p[1]] : ''}${sq === T.sel ? ', selected' : ''}">${rank}${file}` +
-        (p ? `<img src="pieces/${p[0] === 'w' ? 'white' : 'black'}_${NAMES[p[1]]}.png" alt="" draggable="false" style="height:${(HEIGHT[p[1]] / 400 * 88).toFixed(1)}%">` : '') + '</div>';
+        (p ? `<img src="pieces/svg/${p[0] === 'w' ? 'white' : 'black'}_${NAMES[p[1]]}.svg" alt="" draggable="false">` : '') + '</div>';
     }
     b.innerHTML = h;
     drawArrows(extra.arrows || (T.shown || T.solved || T.tries >= 2 || T.hints >= 2 ? bestArrow() : null));
@@ -372,7 +371,7 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
   function summary() {
     view = 'done'; setRun(false);
     const right = results.filter(Boolean).length, tot = queue.length, c = MC.counts(items, loadSrs(), Date.now());
-    root.innerHTML = `<h1>My Mistakes</h1><section class="card mk-done"><div class="mk-emptyart">${I(right === tot ? 'trophy' : 'target')}</div>
+    root.innerHTML = `<h1>My Mistakes</h1><section class="card mk-done"><div class="mk-emptyart">${(right === tot && window.Shell && Shell.art && Shell.art('trophy')) || I(right === tot ? 'trophy' : 'target')}</div>
 <h2>Session complete</h2><p>${right} of ${tot} found on the first try.${right === tot && tot ? ' Clean sweep!' : ''}</p>
 <div class="mk-stats"><div class="mk-stat due"><b>${c.due}</b><span>still due today</span></div><div class="mk-stat learned"><b>${c.learned}</b><span>learned</span></div><div class="mk-stat total"><b>${c.total}</b><span>total</span></div></div>
 <div class="btnrow"><button type="button" class="btn primary" id="mkAgain">${I('repeat')} ${c.due ? 'Train again' : 'Practise more'}</button><button type="button" class="btn" id="mkHome">Back to My Mistakes</button></div></section>`;

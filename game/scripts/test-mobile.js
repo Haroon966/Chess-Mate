@@ -5,7 +5,7 @@
  * landscape 844x390, checks: no horizontal overflow, board fully inside the viewport, pinned game controls visible and >=44px,
  * no console errors / page errors / failed requests, tab bar + aria-current. Then plays a few moves against a bot, checks the
  * takeback / resign overflow menu, keyboard move entry, review mode with a pinned control row, the coach sheet, the learn
- * lesson pane, the Urdu caption size and the coach modal focus trap. Screenshots go to --shots (default: <tmp>/chess-qa).
+ * lesson pane, English-only captions (saved Urdu settings fall back) and the coach modal focus trap. Screenshots go to --shots (default: <tmp>/chess-qa).
  * Exit code 1 when any check fails.
  */
 'use strict';
@@ -24,8 +24,9 @@ const PAGES = [['index', 'index.html', 'home'], ['play', 'play.html', 'play'], [
   ['history', 'history.html', 'history'], ['settings', 'settings.html', 'settings'], ['about', 'about.html', 'about'], ['coach', 'coach.html', 'coach'], ['puzzles', 'puzzles.html', 'puzzles'],
   ['import', 'import.html', 'import'], ['train', 'train.html', 'train'], ['mistakes', 'mistakes.html', 'mistakes'], ['insights', 'insights.html', 'insights']];
 const BOARD_SEL = { game: '#board', learn: '#board', analyze: '#board', puzzles: '#pzBoard' };
-// page key -> its section tab in the 5-tab bar (shell.js SECTIONS)
-const SECTION = { home: 'home', play: 'playS', two: 'playS', clock: 'playS', game: 'playS', train: 'train', puzzles: 'train', learn: 'train', mistakes: 'train', history: 'games', import: 'games', insights: 'games', analyze: 'games', settings: 'more', coach: 'more', about: 'more' };
+// page key -> its section tab in the 5-tab bar (shell.js SECTIONS); null = section not in the tab bar (Settings/About: no tab highlighted)
+const SECTION = { home: 'home', play: 'play', two: 'play', clock: 'play', game: 'play', puzzles: 'puzzles', train: 'puzzles', learn: 'learn', coach: 'learn',
+  history: 'review', mistakes: 'review', insights: 'review', import: 'review', analyze: 'review', settings: null, about: null };
 let pass = 0, fail = 0; const failures = [];
 const log = (n, ok, d) => { if (ok) pass++; else { fail++; failures.push(n); } console.log((ok ? 'PASS ' : 'FAIL ') + n + (d ? '  ' + d : '')); };
 
@@ -82,7 +83,7 @@ function exe() { if (process.env.PW_BUNDLED_CHROMIUM) return undefined; for (con
         const tabs = [...document.querySelectorAll('#tabbar .tab')].map((a) => { const r = a.getBoundingClientRect(); return [r.width, r.height]; });
         return { shown: !!t && cs.display !== 'none', cur, sheetCur, tabs };
       });
-      const sec = SECTION[key] || key;
+      const sec = key in SECTION ? SECTION[key] : key;
       if (name === 'puzzles') { // puzzles.html has its own header nav (no shell tab bar)
         const nav = await page.evaluate(() => { const n = document.querySelector('.pz-links'); return n ? [...n.querySelectorAll('a')].map((a) => { const r = a.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }) : null; });
         log(T + name + ': header nav links present and >=44px tall', !!nav && nav.length >= 3 && nav.every((x) => x[1] >= 44), JSON.stringify(nav));
@@ -93,8 +94,8 @@ function exe() { if (process.env.PW_BUNDLED_CHROMIUM) return undefined; for (con
         log(T + name + ': phone analysis board: tab bar hidden, bottom bar shown instead', !tb.shown && !!(await R(page, '#gBar')).vis);
       } else {
       log(T + name + ': tab bar visible', tb.shown);
-      log(T + name + ': tab aria-current correct', tb.cur.length === 1 && tb.cur[0] === sec, JSON.stringify(tb.cur) + ' sub ' + JSON.stringify(tb.sheetCur));
-      log(T + name + ': tab targets >=44px', tb.tabs.every(([w, h]) => w >= 44 && h >= 44), JSON.stringify(tb.tabs.map((x) => x.map(Math.round))));
+      log(T + name + ': tab aria-current correct', sec === null ? tb.cur.length === 0 : tb.cur.length === 1 && tb.cur[0] === sec, JSON.stringify(tb.cur) + ' sub ' + JSON.stringify(tb.sheetCur));
+      log(T + name + ': 5 tabs, targets >=44px', tb.tabs.length === 5 && tb.tabs.every(([w, h]) => w >= 44 && h >= 44), JSON.stringify(tb.tabs.map((x) => x.map(Math.round))));
       }
       log(T + name + ': no console errors', errs.length === 0, errs.slice(0, 3).join(' | '));
       await shot(page, `${vp[0]}-${name}`);
@@ -217,16 +218,16 @@ function exe() { if (process.env.PW_BUNDLED_CHROMIUM) return undefined; for (con
       await ctx.close();
     }
 
-    // ------------------------------------------------ Urdu captions: >=18px, line-height ~2, RTL
+    // ------------------------------------------------ English-only: a saved Urdu voice/caption choice shows English, LTR captions
     {
       const { ctx, page } = await open(vp, 'learn.html', { coach: { setup: true, off: false, voice: 'ur', cap: 'ur', muted: true, volume: 0 } });
       await page.waitForSelector('#board .sq'); await sleep(900);
-      const ur = await page.evaluate(() => { const c = document.querySelector('.cb-cap.ur'); if (!c) return null; const cs = getComputedStyle(c); const r = c.getBoundingClientRect(); return { fs: parseFloat(cs.fontSize), lh: parseFloat(cs.lineHeight) / parseFloat(cs.fontSize), dir: cs.direction, h: Math.round(r.height), clipped: c.scrollHeight > c.clientHeight + 2, ox: c.scrollWidth - c.clientWidth, bdi: c.querySelectorAll('bdi').length, inView: r.right <= innerWidth + .5 && r.left >= -.5 }; });
-      if (!ur) log(T + 'urdu caption: element present', false, 'no .cb-cap.ur found'); else {
-        log(T + 'urdu caption: font >=18px, line-height ~2, rtl', ur.fs >= 18 && ur.lh >= 1.95 && ur.dir === 'rtl', JSON.stringify(ur));
-        log(T + 'urdu caption: no horizontal overflow, inside viewport', ur.ox <= 1 && ur.inView);
+      const cap = await page.evaluate(() => { const c = document.querySelector('.cb-cap'); if (!c) return null; const r = c.getBoundingClientRect(); return { ur: c.classList.contains('ur') || !!document.querySelector('[lang="ur"], .ur-text'), dir: getComputedStyle(c).direction, ox: c.scrollWidth - c.clientWidth, inView: r.right <= innerWidth + .5 && r.left >= -.5 }; });
+      if (!cap) log(T + 'caption: element present', false, 'no .cb-cap found'); else {
+        log(T + 'saved Urdu setting falls back to English (no Urdu/RTL caption)', !cap.ur && cap.dir === 'ltr', JSON.stringify(cap));
+        log(T + 'caption: no horizontal overflow, inside viewport', cap.ox <= 1 && cap.inView);
       }
-      await shot(page, `${vp[0]}-learn-urdu`);
+      await shot(page, `${vp[0]}-learn-caption`);
       await ctx.close();
     }
 

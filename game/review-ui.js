@@ -11,9 +11,9 @@ const RV_NAME = { book: 'Book', brilliant: 'Brilliant', great: 'Great', best: 'B
 // classification badge icons (Lucide names, icons.js); rvIc() renders them, or '' where icons.js is not loaded (node tests)
 const RV_ICON = { book: 'book-open', brilliant: 'sparkles', great: 'zap', best: 'star', excellent: 'thumbs-up', good: 'check', inacc: 'circle-help', mistake: 'triangle-alert', blunder: 'octagon-x', miss: 'crosshair' };
 const rvIc = (name, cls, label) => (typeof window !== 'undefined' && window.Icon ? window.Icon(name, cls, label) : '');
-// 3D badge artwork (icons/moves/<name>.png); the Lucide icon stays inside as the fallback if the image cannot load
+// round sticker badges (icons/moves/<name>.svg; .png twins for raster uses); the Lucide icon stays inside as the fallback if the image cannot load
 const RV_ART = { book: 'book', brilliant: 'brilliant', great: 'great', best: 'best', excellent: 'excellent', good: 'good', inacc: 'inaccuracy', mistake: 'mistake', blunder: 'blunder', miss: 'miss' };
-const rvArt = (c) => (RV_ART[c] ? `<img src="icons/moves/${RV_ART[c]}.png" alt="" decoding="async" draggable="false" onerror="this.parentNode.classList.remove('art');this.remove()">` : '');
+const rvArt = (c) => (RV_ART[c] ? `<img src="icons/moves/${RV_ART[c]}.svg" alt="" decoding="async" draggable="false" onerror="this.parentNode.classList.remove('art');this.remove()">` : '');
 const rvBadge = (c, small) => (RV_ICON[c] ? `<span class="rvb art${small ? ' s' : ''} ${c}" title="${RV_NAME[c]}">${rvArt(c)}${rvIc(RV_ICON[c])}</span>` : '');
 const RV_ORDER = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inacc', 'mistake', 'blunder', 'miss'];
 const RV_BAD = ['mistake', 'blunder', 'miss'];

@@ -41,7 +41,7 @@
 <div class="trgrid">
 ${card({ href: 'mistakes.html', title: 'My Mistakes', color: '#f0644a', art: 'icons/moves/mistake.png', icon: 'crosshair', sub: mkSub, cta: mk && mk.due ? 'Practise' : 'Open' })}
 ${card({ href: 'puzzles.html', title: 'Puzzles', color: '#f2b705', icon: 'puzzle', art: 'icons/moves/best.png', sub: `${pz.dailyDone ? 'Daily puzzle done' : 'Daily puzzle waiting'} · ${I('flame')} ${pz.streak} day streak`, cta: 'Solve' })}
-${card({ href: 'learn.html', title: 'Lessons', color: '#7c4dff', icon: 'book-open', art: 'icons/moves/book.png', sub: ls.done ? `${ls.done} lessons done. Pick up where you left off.` : 'Guided lessons with a talking coach, in English or Urdu.', cta: ls.done ? 'Continue' : 'Start' })}
+${card({ href: 'learn.html', title: 'Lessons', color: '#7c4dff', icon: 'book-open', art: 'icons/moves/book.png', sub: ls.done ? `${ls.done} lessons done. Pick up where you left off.` : 'Guided lessons with a talking coach.', cta: ls.done ? 'Continue' : 'Start' })}
 ${card({ href: 'import.html', title: 'Analyse your games', color: '#0284c7', icon: 'download', art: 'icons/moves/great.png', sub: 'Import chess.com or Lichess games to find your mistakes.', cta: 'Import' })}
 </div>`;
     if (window.Goals && typeof Goals.render === 'function') try { Goals.render(); } catch (e) {}

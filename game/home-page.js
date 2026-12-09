@@ -3,7 +3,6 @@
 (function () {
   'use strict';
   const NAME = { P: 'pawn', N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king' };
-  const HEIGHT = { K: 399, Q: 387, R: 331, B: 360, N: 330, P: 266 };
   const pos = (i) => `left:${(i % 8) * 12.5}%;top:${(i >> 3) * 12.5}%`;
   let timer = 0;
 
@@ -25,7 +24,7 @@
       st.board.forEach((p, i) => {
         if (!p) return;
         const el = document.createElement('div'), im = document.createElement('img'); el.className = 'pc';
-        im.src = `pieces/${p[0] === 'w' ? 'white' : 'black'}_${NAME[p[1]]}.png`; im.alt = ''; im.style.height = (HEIGHT[p[1]] / 400 * 88) + '%';
+        im.src = `pieces/svg/${p[0] === 'w' ? 'white' : 'black'}_${NAME[p[1]]}.svg`; im.alt = '';
         el.appendChild(im); el.style.cssText = pos(i); layer.appendChild(el); els[i] = el; age[i] = Math.random() * 3;
       });
     };

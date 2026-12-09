@@ -1,13 +1,13 @@
 // bot-page.js: Play -> Bots setup (play.html), in the same list style as the clock / Friend time-control screens (clock-ui.js):
 // resume card, opponents as radio rows, "You play" (White / Random / Black) and "Time control" rows, one big Start button.
 // The time-control row opens the shared time-control list (presets + custom times saved in 'chessClockV2', selection S.selBot).
-// Stored as before: chessBot, chessColor, chessTc (the game key, e.g. '5+0' or a custom 'x:...').
+// Stored as before: chessBot, chessColor, chessTc (the game key, e.g. '5+0' or a custom 'x:...'). The Simple mode switch writes chessSettings.simple.
 (function (root) {
   'use strict';
   function mount(el) {
     const C = root.ClockCore, UI = root.ClockUI, BOTS = root.BOTS || [];
     if (!el || !C || !UI || !BOTS.length) return false;
-    const { I, esc, head } = UI;
+    const { I, esc, head, toggle } = UI;
     const botOf = (id) => BOTS.find((b) => b.id === id) || null;
     let selBot = Store.get('chessBot'), selColor = Store.get('chessColor') || 'w';
     if (!botOf(selBot)) selBot = (BOTS[2] || BOTS[0]).id;
@@ -21,12 +21,17 @@
       onAction: (t) => { if (t.dataset.act === 'bots') { U.show('bots'); return true; } if (t.id === 'bkTc') { U.show('list'); return true; } return false; },
       onChange: (t) => {
         if (t.name === 'bkbot') { selBot = t.value; Store.set('chessBot', selBot); sfx('pick'); renderBots(true); return true; }
+        if (t.id === 'bkSimple') { setSimple(t.checked); sfx('pick'); return true; }
         if (t.name === 'bkcol') { selColor = t.value; Store.set('chessColor', selColor); renderBots(true); return true; }
         return false;
       },
     });
     // first visit since bots shared the time-control list: carry over the old chip choice (chessTc, default 5 min)
     if (U.S.selBot === undefined) { const old = Store.get('chessTc') || '5+0'; U.S.selBot = old === 'none' ? 'none' : C.idOfKey(U.S, old) || 'p5'; U.save(); }
+
+    // Simple mode: the same switch as Settings (chessSettings.simple; app.js shows the simpler game screen)
+    const simpleOn = () => { const s = Store.getJSON('chessSettings', {}); return !!(s && s.simple); };
+    function setSimple(on) { const s = Store.getJSON('chessSettings', {}) || {}; s.simple = !!on; Store.setJSON('chessSettings', s); }
 
     function resume() {
       const d = Store.getJSON('chessGameV1', null);
@@ -54,7 +59,7 @@
 <div class="bkgame"><div class="ckh2" role="heading" aria-level="2">Game</div>
 <ul class="cklist"><li class="bkcolrow"><span class="bklbl" id="bkcoll">Play as</span><div class="bksegs" role="radiogroup" aria-labelledby="bkcoll">${col('w', 'White', '♔')}${col('r', 'Random', I('dices'))}${col('b', 'Black', '♚')}</div></li>
 <li><button type="button" class="bkrowbtn" id="bkTc"><span class="bklbl">Time control</span><span class="bkval">${esc(tc ? tc.name : 'No clock')}</span>${I('chevron-right')}</button></li></ul></div>
-<div class="ckfoot"><a class="ckgo" id="goBtn" href="${href}">${I('play')} Play ${esc(b.name.split(' ')[0])}</a></div></div></div></div>`;
+<div class="ckfoot"><div class="bksimple">${toggle('bkSimple', 'Simple mode', simpleOn(), 'Fewer buttons and no engine bar')}</div><a class="ckgo" id="goBtn" href="${href}">${I('play')} Play ${esc(b.name.split(' ')[0])}</a></div></div></div></div>`;
       if (focusName) { const f = el.querySelector(`input[name="${focusName}"]:checked`); if (f) f.focus(); }
       else if (!keepFocus) { scrollTo(0, 0); }
     }

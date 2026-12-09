@@ -1,0 +1,46 @@
+/* vis/moves.css: owned by the "moves" visual task.
+   Move-classification "stickers": round coloured badge, white rim, white glyph (icons/moves/<name>.svg, review-ui.js rvArt).
+   Used on the board (destination square of the move being reviewed), in the move list and in the review summary counts.
+   --mv-* are the sticker fills (white glyph >= 3:1 on every one); --c-* (app.css) stay the text/label colours. */
+:root{
+  --mv-brilliant:#7c4dff; --mv-great:#0284c7; --mv-best:#c98500; --mv-excellent:#059669; --mv-good:#4c8f78;
+  --mv-book:#8d6e63; --mv-inacc:#9a8414; --mv-mistake:#e0482e; --mv-blunder:#d81b55; --mv-miss:#64748b;
+  --mv-shadow:drop-shadow(0 1px 1.5px rgba(0,0,0,.42));
+}
+:root[data-theme="light"]{ --mv-shadow:drop-shadow(0 1px 1.5px rgba(40,30,20,.32)); }
+
+/* ---- the sticker image (all three places) ---- */
+.rvb > img, .mk > img{ width:100%; height:100%; display:block; object-fit:contain; filter:var(--mv-shadow); }
+
+/* ---- fallback when the SVG cannot load (onerror drops .art): the same round sticker drawn in CSS with the Lucide icon ---- */
+.rvb, .mk:has(.lc){ border-radius:50% !important; color:#fff !important; box-shadow:0 0 0 2px #fff, 0 1px 3px rgba(0,0,0,.4) !important; }
+.rvb.art, .mk.art:has(.lc){ box-shadow:none !important; border-radius:0 !important; }
+.rvb.brilliant, .mk.brilliant:has(.lc){ background:var(--mv-brilliant); } .rvb.great, .mk.great:has(.lc){ background:var(--mv-great); }
+.rvb.best, .mk.best:has(.lc){ background:var(--mv-best); } .rvb.excellent, .mk.excellent:has(.lc){ background:var(--mv-excellent); }
+.rvb.good, .mk.good:has(.lc){ background:var(--mv-good); } .rvb.book, .mk.book:has(.lc){ background:var(--mv-book); }
+.rvb.inacc, .mk.inacc:has(.lc){ background:var(--mv-inacc); } .rvb.mistake, .mk.mistake:has(.lc){ background:var(--mv-mistake); }
+.rvb.blunder, .mk.blunder:has(.lc){ background:var(--mv-blunder); } .rvb.miss, .mk.miss:has(.lc){ background:var(--mv-miss); }
+.rvb.art, .mk.art{ background:none !important; }
+.rvb.exwait{ border-radius:50% !important; box-shadow:none !important; background:var(--surface-3) !important; }
+
+/* ---- sizes: crisp round stickers, 28 px in the move card, 22 px in summary rows, ~18 px in the move list ---- */
+.rvb, .rvb.art{ width:28px; min-width:28px; height:28px; padding:0; }
+.rvb.s, .rvb.art.s{ width:22px; min-width:22px; height:22px; }
+.mk.art, .mk:has(.lc){ width:max(16px, 1.3em); height:max(16px, 1.3em); margin-left:4px; vertical-align:-.3em; }
+.mk.art{ display:inline-flex; }
+
+/* ---- on the board: top-right corner of the destination square, sized to the square (16-30 px) ---- */
+.sq .rvsq, .sq .rvsq.art{ position:absolute; z-index:4; right:2%; top:2%; pointer-events:none; width:clamp(16px, 40%, 30px); min-width:0; height:auto; aspect-ratio:1; font-size:calc(var(--bs) / 40); }
+.sq .rvsq.pop{ transform-origin:50% 50%; }
+
+/* ---- summary: badge column aligned, counts in the class colour ---- */
+.rvci{ grid-template-columns:22px 1fr 30px 30px; }
+.kmoves button .rvb{ vertical-align:-6px; margin-right:2px; }
+
+/* ---- class names / counts as text: >= 4.5:1 on both panels (dark values in app.css; light theme fills the missing ones) ---- */
+:root[data-theme="light"] .rvl.best, :root[data-theme="light"] .mk.best{ color:#8a5a00; }
+:root[data-theme="light"] .rvl.good, :root[data-theme="light"] .mk.good{ color:#3d6e5d; }
+:root[data-theme="light"] .rvl.inacc, :root[data-theme="light"] .mk.inacc{ color:#76630b; }
+:root[data-theme="light"] .rvl.mistake, :root[data-theme="light"] .mk.mistake{ color:#b63a12; }
+:root[data-theme="light"] .mk.brilliant{ color:#5b32d6; } :root[data-theme="light"] .mk.great{ color:#0369a1; } :root[data-theme="light"] .mk.excellent{ color:#047857; }
+:root[data-theme="light"] .mk.book{ color:#7a5a4f; } :root[data-theme="light"] .mk.blunder{ color:#be123c; } :root[data-theme="light"] .mk.miss{ color:#475569; }
