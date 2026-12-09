@@ -42,6 +42,14 @@
   };
 
   // =========================================================== HOME
+  // stored player rating for the home header pill: { r, n, txt } or null. Rating (rating.js) may not be loaded on this page.
+  const homeRating = () => {
+    try {
+      const R = window.Rating, s = R && R.state ? R.state() : null;
+      if (!s || typeof s.r !== 'number' || !isFinite(s.r) || !s.n) return null;
+      return { r: s.r, n: s.n, txt: R.fmt ? R.fmt(s) : String(Math.round(s.r)) };
+    } catch (e) { return null; }
+  };
   let homeRt = null, homeRtOn = false; // repaint of the Home rating line (#hdRating); listeners added once
   function home() {
     const d = savedGame(), hist = Store.history.list(), prog = Store.getJSON('chessCoachProgress', {}) || {};
@@ -50,7 +58,7 @@
     const top = [BOTS[1], BOTS[3], BOTS[4], BOTS[5], BOTS[6], BOTS[7], BOTS[8], BOTS[9], BOTS[0]].filter(Boolean);
     const r = d && resumeInfo(d);
     const tiles = [['white_king', 'dim'], ['white_queen', 'dim'], ['white_rook', 'mid'], ['white_bishop', 'lit'], ['white_knight', 'mid']]
-      .map(([p, k], i) => `<div class="tile ${k} t${i}"><img src="pieces/${p}.png" alt=""></div>`).join('');
+      .map(([p, k], i) => `<div class="tile ${k} t${i}"><img src="pieces/svg/${p}.svg" alt=""></div>`).join('');
     const pts = [0, .1, .15, .1, .4, .5, .3, -.9, -1.1, -.8, .2, 1.4, 1.8, 2.6, 3.4];
     const gd = pts.map((v, i) => `${i ? 'L' : 'M'}${(i / (pts.length - 1) * 300).toFixed(1)},${(60 - Math.max(-4, Math.min(4, v)) * 14).toFixed(1)}`).join(' ');
     const graph = `<svg viewBox="0 0 300 120" role="img" aria-label="Example evaluation graph with a blunder"><rect width="300" height="120" style="fill:var(--surface-1,#232220)" rx="8"/><line x1="0" x2="300" y1="60" y2="60" style="stroke:var(--line,#444)" stroke-dasharray="4 4"/><path d="${gd}L300,60L0,60Z" style="fill:color-mix(in srgb, var(--green,#81b64c) 18%, transparent)"/><path d="${gd}" fill="none" style="stroke:var(--green,#81b64c)" stroke-width="3"/><circle cx="150" cy="${60 + 0.9 * 14}" r="6" fill="#e0443e"/><text x="160" y="92" fill="#e0443e" font-size="11" font-weight="800">?? blunder</text></svg>`;
@@ -66,9 +74,11 @@
     // art: icons/home/<art>.webp (AI-drawn, sliced by scripts/slice-icon-sheet.py); tiles without art keep their Lucide icon
     const art = (a) => `<span class="hd-ic hd-art"><img src="icons/home/${a}.webp" alt="" width="52" height="52" decoding="async"></span>`;
     const tile = (href, ic, t, sub, id) => `<a class="hd-tile" href="${href}">${ic.startsWith('art:') ? art(ic.slice(4)) : `<span class="hd-ic">${I(ic)}</span>`}<b>${t}</b><small${id ? ` id="${id}"` : ''}>${sub}</small></a>`;
+    const rt = homeRating();
     const dash = `<section class="hdash" aria-label="Quick start">
-  <header class="uihead pghead hd-top"><img src="icons/icon-192.png" alt="" width="40" height="40"><h1>${greet}</h1><a class="uihead-b" href="insights.html" aria-label="Insights" title="Insights">${I('chart-line')}</a><a class="uihead-b" href="settings.html" aria-label="Settings" title="Settings">${I('settings')}</a></header>
-  <p class="hd-sub">What would you like to do?</p>
+  <header class="hd-top"><img src="icons/icon-192.png" alt="" width="40" height="40"><span class="hd-brand"><b>Chess Mate</b><small>${greet}</small></span>
+    <a class="hd-me" href="settings.html" aria-label="Profile and settings${rt ? ', rating ' + esc(rt.txt) : ''}" title="Profile and settings">${rt ? `${I('user-round')}<b>${esc(rt.txt)}</b>` : I('settings')}</a></header>
+  <h1 class="hd-hi">Ready for a game?</h1>
   ${r ? `<a class="hd-resume" id="hdResume" href="${r.href}"><span class="hd-av" style="background:${r.color}">${r.icon}</span><span class="hd-t"><b>Resume game</b><small>${esc(r.title)} · ${esc(r.sub)}</small></span>${I('chevron-right')}</a>` : ''}
   <a class="hd-play" id="hdPlay" href="play.html">${art('play')}<span class="hd-t"><b>${r ? 'New game vs a bot' : 'Play a bot'}</b><small id="hdRating">${esc(hdRt())}</small></span>${I('chevron-right')}</a>
   <div class="hd-grid">
@@ -83,6 +93,8 @@
     ${tile('analyze.html', 'art:analyze', 'Analysis board', 'Explore any position')}
     ${tile('clock.html', 'art:clock', 'Chess clock', 'For over-the-board games')}
   </div>
+  <div class="hd-rh"><h2>Recent games</h2><a href="history.html">See all</a></div>
+  ${hist.length ? '<div class="grlist" id="hdRecent"></div>' : emptyGames()}
 </section>`;
     root.innerHTML = `<div class="homepg">${dash}
 <section class="hs hero">
@@ -92,7 +104,7 @@
     ${r ? `<a class="hsec" id="cResume" href="${r.href}">${I('play')} Resume game · ${esc(r.title)} · ${esc(r.sub)}</a>` : ''}</div>
 </section>
 <div id="dailyGoal"></div>
-<section class="hs"><div class="htxt left"><h2>Improve Your Game with Lessons</h2><p id="lessonSub">${doneN ? doneN + ' lessons done. Pick up where you left off.' : 'Short, guided lessons from a coach who talks you through every move, in English or Urdu.'}</p><a class="hbtn" id="cLesson" href="learn.html">${I('graduation-cap')} ${doneN ? 'Continue Learning' : 'Start a Lesson'}</a></div>
+<section class="hs"><div class="htxt left"><h2>Improve Your Game with Lessons</h2><p id="lessonSub">${doneN ? doneN + ' lessons done. Pick up where you left off.' : 'Short, guided lessons from a coach who talks you through every move.'}</p><a class="hbtn" id="cLesson" href="learn.html">${I('graduation-cap')} ${doneN ? 'Continue Learning' : 'Start a Lesson'}</a></div>
   <div class="hvis"><div class="tiles">${tiles}</div></div></section>
 <section class="hs rev"><div class="hvis"><div class="bots9">${top.map((b, i) => `<div class="b9${i === 4 ? ' sel' : ''}" style="background:${b.color}">${AV(b)}</div>`).join('')}</div></div>
   <div class="htxt"><h2>Play Chess Bots</h2><p>Ten personalities, from ${esc(BOTS[0] ? BOTS[0].name : 'beginner')} (${lo}) to ${esc(BOTS.length ? BOTS[BOTS.length - 1].name : 'master')} (${hi}). Pick your colour and time control.</p><a class="hbtn" href="play.html">${I('bot')} Challenge a Bot</a></div></section>
@@ -110,7 +122,7 @@
   <div class="pscr"><div class="pgrid4">${'<i></i>'.repeat(3)}<div class="pme"><img class="appicon" src="icons/icon-192.png" alt="" width="52" height="52"><span>Chess Mate</span></div>${'<i></i>'.repeat(6)}</div></div><div class="pbar"></div></div></div></section>
 <section class="hs cta"><h2>Learn, Play, and Have Fun!</h2><a class="hgo" href="play.html">Get Started</a></section>
 </div>`;
-    if (hist.length) { const am = accMap(hist); q('#recent').innerHTML = hist.slice(0, 5).map((r) => histItem(r, false, am)).join(''); }
+    if (hist.length) { const am = accMap(hist); q('#recent').innerHTML = hist.slice(0, 5).map((r) => histItem(r, false, am)).join(''); q('#hdRecent').innerHTML = hist.slice(0, 3).map((r) => histItem(r, false, am)).join(''); }
     const st = q('#installState');
     const paintInstall = () => { st.textContent = window.PWA && PWA.isInstalled() ? 'Running as an installed app.' : ''; };
     paintInstall(); window.addEventListener('pwa-change', paintInstall);
@@ -132,9 +144,11 @@
       const done = ls.filter((l) => prog.done && prog.done[l.id]).length, next = ls.find((l) => !(prog.done && prog.done[l.id]));
       const xp = prog.xp | 0, extra = xp ? ` · ${xp} XP` : '';
       if (done) q('#lessonSub').textContent = (next ? `${done} of ${ls.length} lessons done. Next: ${next.title.en}` : `All ${ls.length} lessons done. Great work!`) + extra;
-      else if (ls.length > 17) q('#lessonSub').textContent = `${ls.length} guided lessons from the board to endgames, with a coach who talks you through every move, in English or Urdu.`;
+      else if (ls.length > 17) q('#lessonSub').textContent = `${ls.length} guided lessons from the board to endgames, with a coach who talks you through every move.`;
       const go = q('#cLesson'); if (go && next && done) go.href = 'learn.html?lesson=' + encodeURIComponent(next.id);
-      const hl = q('#hdLearnSub'); if (hl) { hl.textContent = done ? `${done} of ${ls.length} done` : `${ls.length} lessons`; if (next && done) hl.closest('a').href = 'learn.html?lesson=' + encodeURIComponent(next.id); }
+      const hl = q('#hdLearnSub'); if (hl) { hl.textContent = next ? (done ? `Next: ${next.title.en}` : `Start: ${next.title.en}`) : `All ${ls.length} done`; if (next && done) hl.closest('a').href = 'learn.html?lesson=' + encodeURIComponent(next.id); }
+      if (hl && ls.length) hl.closest('a').setAttribute('data-prog', done + '/' + ls.length); // progress ring (vis/rewards.js)
+      if (window.Rewards) Rewards.decorate();
     }).catch(() => {});
   }
 
@@ -212,12 +226,12 @@
 
   // =========================================================== SETTINGS
   function settings() {
-    const SET = Object.assign({ theme: 'walnut', anim: true, hints: true, coords: true, autoq: false, evalbar: true, haptics: true }, Store.getJSON('chessSettings', {}) || {});
+    const SET = Object.assign({ theme: 'walnut', anim: true, hints: true, coords: true, autoq: false, evalbar: true, haptics: true, simple: false }, Store.getJSON('chessSettings', {}) || {});
     const TH = window.Theme || null, BOARDS = TH ? TH.boards : Object.keys(THEMES).map((k) => ({ id: k, name: k, l: THEMES[k][0], d: THEMES[k][1] }));
     if (TH) SET.theme = TH.boardId(SET.theme);
     // 4x4 preview of a palette: last-move tint, a selected square, a legal-move dot, one white and one black piece
     const mini = (b) => { let h = ''; for (let i = 0; i < 16; i++) { const r = i >> 2, c = i & 3, dk = (r + c) % 2 === 1; let x = '';
-      if (i === 5) x = '<img src="pieces/white_knight.png" alt="">'; else if (i === 10) x = '<img src="pieces/black_queen.png" alt="">';
+      if (i === 5) x = '<img src="pieces/svg/white_knight.svg" alt="">'; else if (i === 10) x = '<img src="pieces/svg/black_queen.svg" alt="">';
       const ov = i === 1 ? `<b style="background:${b.hl || 'transparent'}"></b>` : i === 6 ? `<b style="background:${b.hlTo || 'transparent'}"></b>` : i === 9 ? `<u style="background:${b.dot || 'rgba(0,0,0,.3)'}"></u>` : '';
       h += `<i style="background:${dk ? b.d : b.l}">${ov}${x}</i>`; } return h; };
     const MODE = TH ? TH.get() : 'dark';
@@ -236,16 +250,15 @@
 <div class="uilist setlist">
   <div class="uirow setblock"><span class="uirow-t" id="bpLbl">Board colours<span class="uirow-s">Squares, last move and legal-move dots</span></span>
     <div class="bpick" id="themes" role="radiogroup" aria-labelledby="bpLbl">${BOARDS.map((b) => `<button type="button" class="bpw ${SET.theme === b.id ? 'on' : ''}" data-t="${esc(b.id)}" role="radio" aria-checked="${SET.theme === b.id}"><span class="bpmini" aria-hidden="true">${mini(b)}</span><span class="bpname">${esc(b.name)}</span></button>`).join('')}</div></div>
-  ${tog('anim', 'Move animation', '', 'sparkles')}${tog('hints', 'Show legal moves', 'Dots on the squares a piece can go to', 'eye')}${tog('autoq', 'Always promote to queen', '', 'crown')}${tog('coords', 'Board coordinates', '', 'grid-3x3')}${tog('evalbar', 'Evaluation bar', 'Desktop and tablet', 'gauge')}${tog('haptics', 'Haptic feedback', 'Short vibration when a move is made (phones that support it)', 'smartphone')}
+  ${tog('anim', 'Move animation', '', 'sparkles')}${tog('hints', 'Show legal moves', 'Dots on the squares a piece can go to', 'eye')}${tog('autoq', 'Always promote to queen', '', 'crown')}${tog('coords', 'Board coordinates', '', 'grid-3x3')}${tog('evalbar', 'Evaluation bar', 'Desktop and tablet', 'gauge')}${tog('simple', 'Simple mode', 'Fewer buttons and no engine bar during games', 'smile')}${tog('haptics', 'Haptic feedback', 'Short vibration when a move is made (phones that support it)', 'smartphone')}
 </div>
 <h2 class="uilist-h">Sound</h2>
 <div class="uilist setlist">${sw('id="sfxOn"', 'Sound effects', 'Moves, captures, check and game end', !muted(), 'volume-2')}</div>
 <h2 class="uilist-h">Coach</h2>
-<div class="uilist setlist">${link('coach.html', 'graduation-cap', 'Coach voice and captions', 'Volume, language and mute for the coach')}
+<div class="uilist setlist">${link('coach.html', 'graduation-cap', 'Coach voice and captions', 'Volume, captions and mute for the coach')}
   <div id="voiceSec" style="display:none">
     <div class="uirow setblock"><span class="uirow-t">Offline coach voices<span class="uirow-s">Download a coach voice so lessons are spoken without internet.</span></span></div>
     <label class="uirow"><span class="uirow-t">Coach</span><select id="vCoach"></select></label>
-    <label class="uirow"><span class="uirow-t">Language</span><select id="vLang"><option value="en">English</option><option value="ur">اردو</option></select></label>
     ${act('vGo', 'download', 'Download voice', '<span id="vState"></span>')}
   </div></div>
 <h2 class="uilist-h">Data and storage</h2>
@@ -310,14 +323,14 @@
       q('#voiceSec').style.display = '';
       fetch('coach/coaches.json').then((r) => r.json()).then((j) => { q('#vCoach').innerHTML = j.coaches.map((c) => `<option value="${c.id}">${esc(c.name.en)}</option>`).join(''); }).catch(() => {});
       const paint = async () => {
-        let t = ''; try { const c = PWA.cachedVoices && await PWA.cachedVoices(); if (c) t = Object.entries(c).map(([id, l]) => Object.entries(l).map(([lang, v]) => `${id}/${lang}: ${v.complete ? 'ready' : v.count + '/' + v.total}`).join(', ')).filter(Boolean).join(' · '); } catch (e) {}
+        let t = ''; try { const c = PWA.cachedVoices && await PWA.cachedVoices(); if (c) t = Object.entries(c).map(([id, l]) => Object.entries(l).filter(([lang]) => lang === 'en').map(([lang, v]) => `${id}: ${v.complete ? 'ready' : v.count + '/' + v.total}`).join(', ')).filter(Boolean).join(' · '); } catch (e) {}
         try { const s = PWA.cacheSize && await PWA.cacheSize(); if (s) t += (t ? ' · ' : '') + 'cache ' + bytes(s.usage); } catch (e) {}
         q('#vState').textContent = t || 'No voices downloaded yet.';
       };
       paint();
       q('#vGo').onclick = async () => {
         const b = q('#vGo'); b.disabled = true;
-        try { const r = await PWA.downloadVoice(q('#vCoach').value, q('#vLang').value, (p) => { q('#vState').textContent = 'Downloading… ' + (typeof p === 'number' ? Math.round(p * 100) + '%' : p && p.total ? p.done + '/' + p.total : ''); }); toast(r && r.failed ? `Done, ${r.failed} clips failed` : 'Voice downloaded'); } catch (e) { toast('Download failed'); }
+        try { const r = await PWA.downloadVoice(q('#vCoach').value, 'en', (p) => { q('#vState').textContent = 'Downloading… ' + (typeof p === 'number' ? Math.round(p * 100) + '%' : p && p.total ? p.done + '/' + p.total : ''); }); toast(r && r.failed ? `Done, ${r.failed} clips failed` : 'Voice downloaded'); } catch (e) { toast('Download failed'); }
         b.disabled = false; paint();
       };
     }

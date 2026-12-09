@@ -31,7 +31,7 @@ ok(!/<img src=x|<script|onerror=alert[^&]*>/.test(h.replace(/&lt;img src=x onerr
 ok(!h.includes('"\'&') && h.includes('&lt;img src=x onerror=alert(1)&gt;&quot;&#39;&amp;'), 'strings escaped');
 ok(/class="gr gr-win"/.test(h) && /gr-res win">Win</.test(h) && /Analysed · 81%/.test(h) && /gr-src">Lichess</.test(h) && /data-gr="menu"/.test(h) && !/bad attr/.test(h), 'row parts ' + h.slice(0, 120));
 ok(/<a class="gr-main" href="game.html\?review=/.test(h), 'link main');
-ok(/You played White/.test(h) && /white_pawn\.png/.test(h), 'your colour shown');
+ok(/You played White/.test(h) && /white_pawn\.svg/.test(h), 'your colour shown');
 const hb = G.html(G.fromHistory({ id: 'b', result: '1-0', bot: 'evil', color: 'b', mode: 'bot' }, { bots: BOTS }), { main: { tag: 'button', act: 'ana' } });
 ok(!/<script>/.test(hb) && !/background:red/.test(hb) && /&lt;script&gt;/.test(hb) && /data-act="ana"/.test(hb) && /gr-col b/.test(hb), 'bot avatar escaped, bad colour dropped, button main');
 const hl = G.html(G.fromHistory({ id: 'q', result: '1/2-1/2', bot: 'sam', color: 'w', mode: 'bot' }, { bots: BOTS }), { main: { tag: 'label', value: 'q"1', checked: true } });

@@ -613,6 +613,24 @@ body.rv-mode #undoBtn, body.rv-mode #resignBtn, body.rv-mode #drawBtn, body.rv-m
 @media (prefers-reduced-motion:reduce){ html .mcard{ animation:none !important; } }
 /* ===== end phone board screens ===== */
 
+/* ===== Simple mode (Settings "Simple mode"; app.js applySettings puts body.simple on game.html only) =====
+   Live game: no engine bar or engine lines (a review the player starts still shows them).
+   Phones (<= 700 px portrait, gb-game): the bottom bar becomes three big buttons Hint | Takeback | More (app.js simpleBar:
+   Hint -> #hintBtn -> coach #cbHint, hidden when the coach has no hint; More -> the Options sheet). "Simple" chip in the app bar. */
+#gBar .gbs, #abSimple{ display:none; }
+body.simple:not(.reviewing):not(.rv-mode) #eval, body.simple:not(.reviewing):not(.rv-mode) #anaBox{ display:none !important; }
+@media (max-width:700px) and (orientation:portrait){
+  html:root body.simple.gb-game #gBar{ grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:var(--sp-2); padding-top:8px; padding-left:calc(var(--sal,0px) + var(--sp-3)); padding-right:calc(var(--sar,0px) + var(--sp-3)); }
+  html:root body.simple.gb-game #gbOpt, html:root body.simple.gb-game #gbBack, html:root body.simple.gb-game #gbFwd{ display:none; }
+  html:root body.simple.gb-game #gBar .gbs:not([hidden]){ display:flex; }
+  html:root body.simple.gb-game #gBar .bbar-btn{ flex-direction:row; gap:8px; min-height:48px; height:48px; border-radius:var(--r-md, 12px); background:var(--surface-2); font-size:var(--fs-md, 16px); font-weight:700; }
+  html:root body.simple.gb-game #gBar .bbar-btn i{ font-size:22px; }
+  html:root body.simple.gb-game #gBar #gbHint:not(:disabled){ background:var(--accent); color:var(--on-accent); }
+  html:root body.simple.gb-game #gbMain span{ font-size:0; } /* "Undo" reads simpler than "Takeback" (aria-label stays "Take back a move") */
+  html:root body.simple.gb-game #gbMain span::after{ content:'Undo'; font-size:var(--fs-md, 16px); }
+  html:root body.simple.gb-game #abSimple{ display:inline-flex; align-items:center; flex:none; height:24px; padding:0 8px; border-radius:999px; background:var(--surface-2); color:var(--fg-2, var(--fg)); font-size:var(--fs-xs, 12px); font-weight:700; }
+}
+
 /* ---- player rating (rating.js): game-over change line, Home / Play badges ---- */
 .rtdelta{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:6px; margin-top:12px; padding:10px 12px; border-radius:var(--r-md); background:var(--surface-2); }
 .rtdelta span{ color:var(--dim); } .rtdelta b{ font-size:22px; } .rtdelta em{ font-style:normal; font-weight:800; color:var(--dim); }

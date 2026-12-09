@@ -63,7 +63,7 @@
     voiceT: { en: 'Coach voice', ur: 'کوچ کی آواز' }, histT: { en: 'Show what the coach said', ur: 'کوچ کی پچھلی باتیں' }, replayT: { en: 'Hear it again', ur: 'دوبارہ سنیں' },
   };
   let S = { coach: 'ayesha', voice: 'en', cap: 'en', auto: true, level: 'friendly', volume: 0.9, muted: false, captions: true, off: false, setup: false };
-  const CL = () => (S.cap === 'ur' ? 'ur' : S.cap === 'same' ? S.voice : 'en'); // caption/UI-text language
+  const CL = () => 'en'; // caption/UI-text language (the app is English-only; Urdu strings below are kept but unused)
   const t = (k) => (UI[k] ? UI[k][CL()] || UI[k].en : k);
   const lc = () => (CL() === 'ur' ? ' ur' : '');
   // Lucide icons (icons.js); empty where it is not loaded. Icons never go into spoken text, titles or aria-labels.
@@ -171,7 +171,7 @@
   const P = { squares: [], tapped: [] };               // persistent highlights (lesson step)
   const L = { active: false, saved: null, data: null, loading: null, lesson: null, idx: 0, step: null, done: false, tapped: new Set(), wrong: 0, hints: 0, tok: 0, carry: 0, skipped: false, err: false, autoId: 0, autoT: 0, replyPending: false, nextT: 0, tick: 0, run: null, res: {} };
 
-  function loadSettings() { try { const o = JSON.parse(SG.get(LS) || 'null'); if (o) { if (o.lang && !o.voice) { o.voice = o.lang; o.cap = 'en'; } delete o.lang; S = Object.assign(S, o); } } catch (e) {} }
+  function loadSettings() { try { const o = JSON.parse(SG.get(LS) || 'null'); if (o) { if (o.lang && !o.voice) { o.voice = o.lang; o.cap = 'en'; } delete o.lang; S = Object.assign(S, o); } } catch (e) {} S.voice = 'en'; S.cap = 'en'; } // English-only: a saved Urdu voice/caption choice falls back to English
   function saveSettings() { try { SG.set(LS, JSON.stringify(S)); } catch (e) {} }
   let memProg = null, lsBroken = false; // in-memory fallback when localStorage throws (private mode)
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -211,6 +211,7 @@
   const isDue = (p, id) => !!p.done[id] && Date.now() - (p.at[id] || 0) >= REVIEW_DAYS[Math.min(p.rev[id] || 0, REVIEW_DAYS.length - 1)] * DAY;
 
   const coachInfo = () => (cfg && (cfg.coaches.find((c) => c.id === S.coach) || cfg.coaches[0])) || null;
+  // coach face: flat SVG portrait in icons/coaches/<id>.svg (decorative; the coach name is shown as text or aria-label)
   const hasCoach = () => !S.off && !!cfg && !!window.Coach && coachLoaded;
   const lessonActive = () => L.active;
   const humanC = () => (mode() === 'two' ? null : humanColor());
@@ -290,7 +291,7 @@
       const sp = audio.speaking ? ' speaking' : '', hist = ST.hist.slice().reverse().map((h) => { const u = CL() === 'ur' && h.ur; return `<div class="${u ? 'ur' : ''}" ${u ? 'dir="rtl" lang="ur"' : ''}>${H(u ? h.ur : h.en)}</div>`; }).join('');
       box.className = 'lm' + (audio.speaking ? ' speaking' : '');
       box.innerHTML =
-        `<div class="lm-coach"><div class="cb-av big${sp}" style="background:${c.color}" title="${esc(c.name[CL()] || c.name.en)}">${coachAv(c)}</div>` +
+        `<div class="lm-coach"><div class="cb-av big${sp}" style="background:${c.color}" title="${esc(c.name[CL()] || c.name.en)}" role="img" aria-label="${esc(c.name[CL()] || c.name.en)}">${coachAv(c)}</div>` +
         `<div class="lm-bub"><div class="cb-cap${rtl ? ' ur' : ''}${ev && ev.severity ? ' sev-' + ev.severity : ''}" id="cbCap" aria-live="polite" ${rtl ? 'dir="rtl" lang="ur"' : ''}>${capHtml}</div></div></div>` +
         (offers.length ? `<div class="cb-offers${lc()}">${offers.map((k) => `<button class="cbb off-${k}" data-offer="${k}">${H(t('o_' + k) === 'o_' + k ? k : t('o_' + k))}</button>`).join('')}</div>` : '') +
         `<div class="cb-tools icons">${tb('cbHint', LI('lightbulb'), t('hint'))}${tb('cbReplay', LI('repeat'), t('replay'))}${tb('cbMute', LI(S.muted ? 'volume-x' : 'volume-2'), S.muted ? t('unmute_b') : t('mute_b'))}${tb('cbHist', LI('history'), t('hist'))}` +
@@ -486,8 +487,6 @@
         `<div class="cc${S.coach === c.id ? ' sel' : ''}" data-id="${c.id}" role="button" tabindex="0" aria-pressed="${S.coach === c.id}" style="--cc:${c.color}"><div class="cc-av">${coachAv(c)}</div>` +
         `<div class="cc-name${lc()}">${H(c.name[CL()] || c.name.en)}</div><div class="cc-bio${lc()}">${H(c.bio[CL()] || c.bio.en)}</div>` +
         `<button class="cc-hear${lc()}" data-id="${c.id}">${HI('hear')}<span class="tip">${H(t('noVoice'))}</span></button></div>`).join('')}</div>` +
-      `<div class="cm-sec">${H(t('secLang'))}</div><div class="cm-opts"><label>${H(t('voiceLang'))} <span class="cm-lang" dir="ltr"><button data-v="en" aria-pressed="${S.voice === 'en'}" class="${S.voice === 'en' ? 'on' : ''}">English</button><button data-v="ur" lang="ur" aria-pressed="${S.voice === 'ur'}" class="ur ${S.voice === 'ur' ? 'on' : ''}">اردو</button></span></label>` +
-      `<label>${H(t('capLang'))} <span class="cm-lang" dir="ltr"><button data-c="en" aria-pressed="${S.cap === 'en'}" class="${S.cap === 'en' ? 'on' : ''}">English</button><button data-c="ur" lang="ur" aria-pressed="${S.cap === 'ur'}" class="ur ${S.cap === 'ur' ? 'on' : ''}">اردو</button><button data-c="same" aria-pressed="${S.cap === 'same'}" class="${S.cap === 'same' ? 'on' : ''}">${H(t('sameVoice'))}</button></span></label></div>` +
       `<div class="cm-sec">${H(t('secLevel'))}</div><div class="cm-levels">${cfg.levels.map((l) =>
         `<div class="lv${S.level === l.id ? ' sel' : ''}" data-lv="${l.id}" role="button" tabindex="0" aria-pressed="${S.level === l.id}"><b>${H(l.name[CL()] || l.name.en)}</b><span>${H(l.desc[CL()] || l.desc.en)}</span></div>`).join('')}</div>` +
       `<div class="cm-sec">${H(t('secAudio'))}</div><div class="cm-opts">` +
@@ -496,8 +495,6 @@
       `<label><input type="checkbox" id="cmCap" ${S.captions ? 'checked' : ''}> ${H(t('captions'))}</label>` +
       `<label><input type="checkbox" id="cmOff" ${S.off ? 'checked' : ''}> ${H(t('off'))}</label></div>` +
       `<div class="cm-foot"><button id="cmDone" class="${ur ? 'ur' : ''}">${H(t('done'))}</button></div></div>`;
-    m.querySelectorAll('.cm-lang button[data-v]').forEach((b) => (b.onclick = () => { S.voice = b.dataset.v; saveSettings(); renderSetup(); }));
-    m.querySelectorAll('.cm-lang button[data-c]').forEach((b) => (b.onclick = () => { S.cap = b.dataset.c; saveSettings(); renderSetup(); renderBubble(); }));
     m.querySelectorAll('.cc').forEach((c) => (c.onclick = (e) => { if (e.target.closest('.cc-hear')) return; S.coach = c.dataset.id; saveSettings(); renderSetup(); renderBubble(); }));
     m.querySelectorAll('.cc-hear').forEach((b) => (b.onclick = (e) => {
       e.stopPropagation();
@@ -687,7 +684,7 @@
       const d = off[i + 1] - off[i];
       road += `<path d="M ${X(i)} ${Y(i)} C ${X(i)} ${Y(i) - d / 2}, ${X(i + 1)} ${Y(i + 1) + d / 2}, ${X(i + 1)} ${Y(i + 1)}" fill="none" vector-effect="non-scaling-stroke" stroke="${p.done[ls[i].id] ? '#2fb5a5' : 'rgba(255,255,255,.10)'}" stroke-width="9" stroke-linecap="round" ${p.done[ls[i].id] ? '' : 'stroke-dasharray="2 14"'}/>`;
       const left = (X(i) + X(i + 1)) / 2 > 50;
-      deco += `<img class="deco" src="pieces/white_${DECO[i % DECO.length]}.png" alt="" style="top:${(Y(i) + Y(i + 1)) / 2}px;${left ? 'left:-34px' : 'right:-34px'}">`;
+      deco += `<img class="deco" src="pieces/svg/white_${DECO[i % DECO.length]}.svg" alt="" style="top:${(Y(i) + Y(i + 1)) / 2}px;${left ? 'left:-34px' : 'right:-34px'}">`;
     }
     ls.forEach((l, i) => {
       const done = !!p.done[l.id], st = p.step[l.id] || 0, cur = i === nextIdx;
@@ -729,7 +726,7 @@
   const GLYPH_IC = { board: 'grid-3x3', values: 'scale', opening: 'door-open', tactics: 'target', draws: 'handshake' };
   // lesson-data emoji icons drawn as Lucide icons (the lesson data keeps its emoji; piece glyphs like ♜# stay text)
   const LESSON_IC = { '🎁': 'gift', '🍴': 'share-2', '📌': 'pin', '🍢': 'crosshair', '💥': 'zap', '🇮🇹': 'flag', '🏰': 'castle', '🌋': 'flame', '🎓': 'graduation-cap', '⚔': 'swords', '⬜': 'square', '🛣': 'route', '🛡': 'shield', '🧱': 'layout-grid' };
-  function nodeIcon(l, i) { const id = l.id, li = l.icon && LESSON_IC[String(l.icon).replace(/\uFE0F/g, '')]; return PIECE_ICON[id] ? `<img src="pieces/white_${id}.png" alt="">` : `<span>${l.icon ? (li && LI(li)) || esc(l.icon) : (GLYPH_IC[id] && LI(GLYPH_IC[id])) || GLYPH[id] || i + 1}</span>`; }
+  function nodeIcon(l, i) { const id = l.id, li = l.icon && LESSON_IC[String(l.icon).replace(/\uFE0F/g, '')]; return PIECE_ICON[id] ? `<img src="pieces/svg/white_${id}.svg" alt="">` : `<span>${l.icon ? (li && LI(li)) || esc(l.icon) : (GLYPH_IC[id] && LI(GLYPH_IC[id])) || GLYPH[id] || i + 1}</span>`; }
 
   // bottom bar: course title + list button + green "Next Lesson"
   // next undone lesson after index i, else the next by index, else null
@@ -746,6 +743,8 @@
     const label = L.lesson ? t('skipLesson') : all ? t('replayAll') : t('nextLessonBtn');
     bar.innerHTML = `<div class="lb-title${lc()}" ${CL() === 'ur' ? 'dir="rtl"' : ''}>${H(t('course'))}</div><div class="lb-row"><button class="sqbtn" id="lpList" title="${esc(t('listT'))}" aria-label="${esc(t('listT'))}">${LI('menu') || '☰'}</button>` +
       `<button class="primary${lc()}" id="lpNextLesson">${H(label)}</button></div>`;
+    if (ls.length && bar.setAttribute) bar.setAttribute('data-prog', ls.filter((x) => p.done[x.id]).length + '/' + ls.length); // progress ring (vis/rewards.js)
+    if (window.Rewards) Rewards.decorate();
     $('lpList').onclick = openList;
     $('lpNextLesson').onclick = () => {
       touch(); const id = nextLessonId();
@@ -889,7 +888,7 @@
       p.rev[id] = bad ? Math.max(0, (p.rev[id] || 0) - 1) : Math.min(REVIEW_DAYS.length - 1, (p.rev[id] || 0) + 1); p.at[id] = now;
       p.miss[id] = bad ? (p.miss[id] || 0) + by[id] : Math.max(0, (p.miss[id] || 0) - 1);
     });
-    const xp = ok * 5, total = l.steps.length; p.xp += xp; bumpStreak(p); saveProg(p); endState();
+    const xp = ok * 5, total = l.steps.length; p.xp += xp; bumpStreak(p); saveProg(p); endState(); lpSfx('lesson');
     show({ id: 'lesson.done', severity: 'praise', caption: UI.lessonDone, speak: [], offers: [] }, { keepHL: true });
     resultCard({ kind: ok === total ? 'ok' : 'info', icon: LI('repeat', 'lg'), title: t('practiceDone'), sub: H(`${ok} / ${total} ${t('correctOf')}`), rw: { stars: ok === total ? 3 : ok >= total / 2 ? 2 : 1, xp, best: false, streak: p.streak.n },
       buttons: [{ id: 'lpAgain', label: H(t('practiceAgain')), primary: true }, { id: 'lpMenu', label: H(t('toMenu')) }] });
@@ -911,6 +910,8 @@
     const ev = !trophy ? { id: 'lesson.done', severity: 'praise', caption: UI.lessonDone, speak: [], offers: [] }
       : { id: 'lesson.all_done', severity: 'praise', caption: UI.allDone, speak: [], offers: [] };
     show(ev, { note: un ? pick(un) : '', keepHL: true });
+    if (!skipped && window.Rewards) Rewards.confetti(); // vis/rewards.js
+    if (!skipped) lpSfx('lesson'); // sound.js: lesson-complete jingle (+ haptic)
     if (!tg) {
       resultCard({ kind: 'ok', icon: LI('trophy'), title: t('allDone'), rw, buttons: [{ id: 'lpFriendly', label: H(t('friendlyGo')), primary: true }, { id: 'lpMenu', label: H(t('toMenu')), full: true }] });
       $('lpFriendly').onclick = () => {
@@ -942,6 +943,7 @@
     if (st.level) L.res[st.level] = !bad;                                    // placement quiz: passed clean
     const ev = lessonEv(st.success, 'success', null, null, 'praise') || { id: 'lesson.success', severity: 'praise', caption: UI.wellDone, speak: [], offers: [] };
     show(ev, { keepHL: true }); renderRunner(); drawOverlay();
+    if (st.type !== 'show') setTimeout(() => { if (tok === L.tok) lpSfx('correct'); }, 160); // after the move's own tap
     if (st.reply) {
       L.replyPending = true;
       setTimeout(() => {
@@ -957,9 +959,10 @@
     }
     scheduleAdvance();
   }
+  const lpSfx = (k) => { try { if (typeof sfx === 'function') sfx(k); } catch (e) { /* ignore */ } };
   const pulseHint = () => { if (L.wrong >= 2) { const b = $('lpHint'); if (b) b.classList.add('pulse'); } };
   function wrongFeedback(square) {
-    L.wrong++; shake(); if (square != null) flash(square);
+    L.wrong++; shake(); lpSfx('wrong'); if (square != null) flash(square);
     const ev = lessonEv(L.step.wrong, 'wrong', null, null, 'warn') || { id: 'lesson.wrong', severity: 'warn', caption: UI.tryAgain, speak: [], offers: [] };
     show(ev, { keepHL: true }); pulseHint(); L.bad = true; syncBanner();
   }

@@ -15,13 +15,13 @@ The game lives in `game/`. `tts/` holds the offline tooling that generated the c
 - Six personality bots (Attacker, Defender, Gambiteer, Simplifier, Pawn pusher, Trapper) in their own section of Play; each style changes how the engine plays (`personas.js`, style terms in `bot.js`).
 - Opening practice (`openings.html`): 12 openings with explained lines, learn and practice modes, spaced-repetition reviews and your own saved lines.
 - Endgame practice (`endgames.html`): 12 drills from basic mates to Lucena/Philidor against the engine, with stars and hints.
-- Lessons and an AI coach with four voices (Ali, Zeeshan, Shoaib, Sameer) in English and Urdu, with captions.
+- Lessons and an AI coach with four voices (Ali, Zeeshan, Shoaib, Sameer), with captions.
 - Resume your last game, history, settings, backup/restore.
 - Installable on Android and iOS; works offline after the first visit; optional offline voice download.
 
 ## Phone layout
 The app is designed for phones first (tested at 360×640, 390×844, 430×932 and landscape by `game/scripts/test-mobile.js`):
-- Bottom tab bar: **Home, Play, Puzzles, Learn, More** (More = Analyze, Import, Two players, Chess clock, Coach, Board, History, Settings, About, sound). Desktop shows a sidebar instead.
+- Bottom tab bar: **Home, Play, Puzzles, Learn, Review**. Each section has a sub-tab row at the top of its pages: Play = Bots, Friend, Clock; Puzzles = Puzzles, Training; Learn = Lessons, Coach; Review = Games, Mistakes, Insights, Import, Analysis board. Settings and About are not a tab: on phones they open from the settings button in the Home header (sub-tab row Settings, About). Desktop shows a sidebar instead, with Settings at the bottom next to the sound button.
 - Home on a phone is an app dashboard: resume card, Play a bot, quick tiles (Daily puzzle, Learn progress, Two players, Import) and your recent games; the feature tour follows below.
 - The game, puzzles and running chess clock are full screen; every tap target is at least 44 px; safe areas (notches) are respected.
 
@@ -84,7 +84,7 @@ Deep links: `learn.html?lesson=fork`, `puzzles.html?tag=fork`.
 node game/scripts/build.js --check          # validate + size report, writes nothing
 node game/scripts/build.js --out dist       # clean deployable tree in ./dist (relative to the cwd; this is what CI deploys)
 node game/scripts/test-pwa.js               # Playwright end-to-end PWA test (needs global playwright + Chrome)
-python3 -I game/scripts/make-icons.py       # regenerate icons from pieces/white_pawn.png (needs Pillow)
+node game/scripts/make-icons.js             # regenerate PNG/ICO app icons from game/icons/icon.svg (uses Playwright Chromium)
 ```
 `build.js` checks: no root-absolute URLs (`src="/..."`, `url(/...)`, `fetch('/...')`, ...), every local reference exists, manifest icons exist with the right pixel size, every page has the PWA head tags, and prints a size report (warns above 1 GB or for files above 50 MB; errors above 100 MB). The build is only needed for deploying (the source tree runs as-is for development): it copies a clean tree to `dist/` (git-ignored), leaving out `scripts/`, `tools/` and tests, so that the deployed `sw.js` has no `__BUILD__` placeholder. It stamps the service-worker `CACHE_VERSION` with a content hash and writes `precache-manifest.json`.
 

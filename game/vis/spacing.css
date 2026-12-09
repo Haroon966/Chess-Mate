@@ -1,0 +1,150 @@
+/* vis/spacing.css: owned by the "spacing" visual task.
+ * One spacing scale, one radius scale, one card look, one card shadow, applied to the
+ * non-board pages (Home, Play, Puzzles, Learn, Review: history / mistakes / insights / import, Settings).
+ * Only radius, padding, gap, margin, border and shadow change here. Board size logic and the
+ * fixed bars (tab bar, .bbar / game control bars, #pzBar, #learnBar) are deliberately not touched.
+ *
+ *   spacing   --space-1 4 | --space-2 8 | --space-3 12 | --space-4 16 | --space-5 24 | --space-6 32
+ *   radius    --radius-sm 8 (inner bits, segment buttons, tags) | --radius-md 12 (buttons, chips, inputs, tiles inside cards)
+ *             --radius-lg 16 (cards, lists, sheets) | --radius-pill 999px (pills, badges, filter chips)
+ *   card      --card-bg + 1px --line border + --radius-lg + --card-pad (16) + --shadow-card
+ */
+:root{
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px;
+  --radius-sm:8px; --radius-md:12px; --radius-lg:16px; --radius-pill:999px;
+  --card-bg:var(--panel); --card-border:1px solid var(--line); --card-radius:var(--radius-lg); --card-pad:16px; --card-pad-sm:14px; --card-gap:12px;
+  --shadow-card:0 1px 2px rgba(0,0,0,.22), 0 4px 14px rgba(0,0,0,.16);
+  --shadow-sheet:0 -8px 30px rgba(0,0,0,.35);
+  --page-pad-x:16px;
+  /* the older app.css names, mapped onto the same scale so every var(--r-*) user follows */
+  --sp-1:var(--space-1); --sp-2:var(--space-2); --sp-3:var(--space-3); --sp-4:var(--space-4); --sp-5:var(--space-5); --sp-6:var(--space-6);
+  --r-sm:var(--radius-sm); --r-md:var(--radius-md); --r-lg:var(--radius-lg);
+}
+:root[data-theme="light"]{ --shadow-card:0 1px 2px rgba(0,0,0,.06), 0 3px 10px rgba(0,0,0,.06); --shadow-sheet:0 -8px 30px rgba(0,0,0,.14); }
+
+/* ---------- page frame: 16 px side padding on phones ---------- */
+@media (max-width:820px){
+  .pgpage:not(.pg-coach):not(.pg-home){ padding-left:max(var(--page-pad-x), var(--sal)); padding-right:max(var(--page-pad-x), var(--sar)); }
+  .homepg{ padding-left:max(var(--page-pad-x), var(--sal)); padding-right:max(var(--page-pad-x), var(--sar)); }
+  .subnav{ padding-left:var(--page-pad-x); padding-right:var(--page-pad-x); }
+}
+@media (max-width:599px){
+  .pg-mistakes .mk-train{ margin-left:calc(-1 * var(--page-pad-x)); margin-right:calc(-1 * var(--page-pad-x)); }
+  .mk-top{ padding-left:var(--page-pad-x); padding-right:var(--page-pad-x); }
+  .mk-side{ margin-left:var(--page-pad-x); margin-right:var(--page-pad-x); }
+}
+
+/* ---------- cards: surface, 1px line border, 16 radius, 16 padding, one shadow ---------- */
+.pgpage section.card, .card,
+.mk-stat, .mk-side, .acard, .imp-sum, .imp-loading{
+  background:var(--card-bg); border:var(--card-border); border-radius:var(--card-radius); box-shadow:var(--shadow-card);
+}
+.pgpage section.card, .card{ padding:var(--card-pad); margin:0 0 var(--space-4); }
+.mk-done .mk-stat{ background:var(--surface-2, var(--panel2)); box-shadow:none; }
+.mk-stat{ padding:var(--card-pad-sm) var(--space-3); }
+.mk-side{ padding:var(--card-pad); }
+.acard{ padding:var(--card-pad); margin-top:var(--space-4); gap:var(--space-4); }
+.imp-sum{ padding:var(--space-3) var(--card-pad); margin:0 0 var(--space-3); }
+.imp-head{ padding:var(--card-pad); margin:0 0 var(--space-3); gap:var(--space-3); }
+
+/* card-like links / tiles (keep their own state borders: hot, selected, next) */
+.hcard{ padding:var(--card-pad); border-radius:var(--card-radius); border-width:1px; border-color:var(--line); box-shadow:var(--shadow-card); gap:var(--space-2); }
+.hcard.hot{ border-color:var(--hot-line); }
+.ritem{ border-radius:var(--card-radius); padding:var(--card-pad-sm) var(--card-pad); gap:var(--space-3); border:var(--card-border); box-shadow:var(--shadow-card); }
+.trc{ border-radius:var(--card-radius); padding:var(--card-pad); gap:var(--space-3); box-shadow:inset 4px 0 var(--tc, var(--accent)), var(--shadow-card); }
+.hd-tile{ border-radius:var(--card-radius); padding:var(--space-3) var(--card-pad-sm); background:var(--card-bg); border:var(--card-border); box-shadow:var(--shadow-card); }
+.hd-resume, .hd-play{ border-radius:var(--card-radius); padding:var(--space-3) var(--card-pad); gap:var(--space-3); }
+.hd-resume{ box-shadow:var(--shadow-card); }
+.hd-av{ border-radius:var(--radius-md); }
+.hd-play .hd-ic{ border-radius:var(--radius-md); }
+.hd-tile .hd-ic{ border-radius:var(--radius-sm); }
+.hd-top img{ border-radius:var(--radius-md); }
+.bcard{ border-radius:var(--card-radius); }
+.rempty{ border-radius:var(--card-radius); padding:var(--space-6) var(--space-5); }
+.pg-play #bsetup, .pg-two #tsetup, #bsetup{ border-radius:var(--card-radius); padding:var(--space-5) var(--card-pad); border:var(--card-border); box-shadow:var(--shadow-card); }
+.pg-play #bsetup.bkset{ border:0; box-shadow:none; padding:0; border-radius:0; } /* clock.css: the inline setup has no card of its own */
+.imp-prof{ border-radius:var(--radius-md); border-color:var(--line); }
+.imp-prof-open{ border-radius:calc(var(--radius-md) - 1px); }
+.imp-prof-x{ border-radius:0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0; }
+
+/* lists made of rows: one bordered card, rows separated by the line */
+.grlist, .setlist, .cklist, .ah-list, .se-opts .se-olist{ border-radius:var(--card-radius); }
+.grlist, .setlist{ box-shadow:var(--shadow-card); }
+.uirow{ padding-left:var(--space-4); padding-right:var(--space-4); gap:var(--space-3); }
+.pgpage .pghead + .grlist, .pgpage .grlist{ margin-bottom:var(--space-4); }
+
+/* panels nested inside a card (stats tiles, notes, captions): one step smaller radius */
+.note, .ins-tile, .ins-col, .pz-dstats, .pz-kv, .pz-cap, .pz-summary, .tr-res .tr-text, .imp-info, .imp-net, .imp-undo-in,
+.acc, .rvsum .acc, .ck, .lp-card, .cm-opts, .ckstage{ border-radius:var(--radius-md); }
+.note, .imp-info, .imp-net{ padding:var(--space-3) var(--space-4); }
+.ins-tile{ padding:var(--space-3) var(--space-2); }
+.ins-col{ padding:var(--space-3); gap:var(--space-3); }
+.ins-ops li{ border-radius:var(--radius-sm); padding:var(--space-2) var(--space-3); }
+.ins-tiles, .ins-cols{ gap:var(--space-2); }
+.ins-ops{ gap:var(--space-2); }
+.pz-cap, .pz-summary, .tr-res .tr-text{ padding:var(--space-3); }
+
+/* banners / strips */
+.resumebar, .resume{ border-radius:var(--radius-md); padding:var(--space-2) var(--space-2) var(--space-2) var(--space-4); gap:var(--space-3); margin-bottom:var(--space-4); }
+.uibanner{ border-radius:var(--radius-md); padding:var(--space-2) var(--space-4); }
+
+/* ---------- buttons: 12 radius ---------- */
+.pgpage a.btn, .pgpage button.btn, .tr-btn, .pz-modebar button, .imp-ibtn, .hsec, .hbtn, .hgo,
+.pg-play #bsetup .go, #tsetup .go, #bsetup .go, .resumebar a, .resume button, .mbtns button, .cm-foot button,
+.uistart, .ckgo, .se-btn, .lp-act{ border-radius:var(--radius-md); }
+.pgpage a.btn, .pgpage button.btn{ padding-left:var(--space-4); padding-right:var(--space-4); gap:var(--space-2); }
+.pgpage .btn.sm{ padding-left:var(--space-3); padding-right:var(--space-3); }
+.btnrow{ gap:var(--space-2); margin-top:var(--space-3); }
+.tr-btns, .tr-row2{ gap:var(--space-2); }
+.pz-modebar{ gap:var(--space-2); }
+
+
+/* ---------- chips ---------- */
+/* choice chips (time control, colour, level): can be two lines, so md, not a pill */
+.chip{ border-radius:var(--radius-md); }
+.chips{ gap:var(--space-2); }
+/* single-line pills: filter chips, tags, toggles */
+.tr-chip, .pz-pill, .pz-pats span, button.cc-hear, .lp-chip, .lp-head .lp-chip2, .imp-rate, .imp-n, .badge2, .belo, .gr-src, .gr-res, .mk-badge, .subt, .hd-me{ border-radius:var(--radius-pill); }
+.tr-chips, .pz-pats, .imp-rates{ gap:var(--space-2); }
+
+/* segmented controls: md outer, sm inner */
+.imp-tabs, .imp-site, .seg, .cm-lang, .cktabs, .exmode{ border-radius:var(--radius-md); }
+.imp-tabs [role=tab], .imp-site [role=radio], .seg button, .cm-lang button, .cktabs button, #revLine .exmode button, .tr-seg{ border-radius:var(--radius-sm); }
+.tr-segs{ gap:var(--space-2); }
+
+/* ---------- inputs: 12 radius, 1px line ---------- */
+.pg-import input[type=text], .pg-import textarea, .pg-import select, .pg-import .imp-opp input[type=search],
+.mk-select, .setlist .uirow select, #anaCtl select, #anaCtl textarea, .mbody textarea, .mbody input[type=text],
+.ckfield > input, .ckfield > select, .cknum input, .se-epl select, .se-fen{ border-radius:var(--radius-md); }
+
+/* ---------- grids and lists of cards: one gap ---------- */
+.rlist, .trgrid, .bgrid, .hd-grid, .mk-stats, .pgrid{ gap:var(--card-gap); }
+.mk-stats{ margin-bottom:var(--space-4); }
+.pgrid{ margin-bottom:var(--space-5); }
+.homepg .hdash{ gap:var(--card-gap); }
+.imp-profs, .imp-rates{ gap:var(--space-2); }
+@media (max-width:820px){
+  .pgrid{ gap:var(--card-gap); }
+  .hcard{ padding:var(--card-pad-sm); }
+}
+
+/* ---------- sheets and dialogs: 16 radius on top (phones), 16 all round (desktop) ---------- */
+.uisheet{ border-radius:var(--radius-lg) var(--radius-lg) 0 0; }
+@media (min-width:701px){ .uisheet{ border-radius:var(--radius-lg); } }
+.msheet, .mcard, .cm-card, .ckdlgbox{ border-radius:var(--radius-lg); }
+.pz-sheetc, .pz-sheet{ border-radius:var(--radius-lg) var(--radius-lg) 0 0; }
+@media (min-width:600px){ .pz-sheetc{ border-radius:var(--radius-lg); } }
+@media (max-width:700px){
+  html .mcard, html .mcard.wide{ border-radius:var(--radius-lg) var(--radius-lg) 0 0; }
+}
+@media (max-width:820px){
+  #cmodal .cm-card, .mcard{ border-radius:var(--radius-lg) var(--radius-lg) 0 0; }
+}
+
+/* ---------- Learn (lesson list, coach picker): radius only, the learn screen heights stay as they are ---------- */
+.lcard, .lp-list .lcard.lrow, .lv{ border-radius:var(--radius-md); }
+.cc{ border-radius:var(--card-radius); }
+.cm-levels, .cm-coaches{ gap:var(--card-gap); }
+
+/* coach picker: keep the Done button a full 44 px tap target (landscape phones) */
+#cmodal #cmDone{ min-height:44px; }

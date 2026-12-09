@@ -12,7 +12,7 @@
 
   function prefs() { let p = {}; try { p = JSON.parse(localStorage.getItem(PREF) || '{}') || {}; } catch (e) { p = {}; } return p; }
   function setPref(k, v) { const p = prefs(); p[k] = v; try { localStorage.setItem(PREF, JSON.stringify(p)); } catch (e) { /* ignore */ } }
-  const lang = () => (prefs().lang === 'ur' ? 'ur' : 'en');
+  const lang = () => 'en'; // English-only UI: a saved 'ur' preference is ignored
   const rate = () => { const r = +prefs().rate; return r === 0.8 || r === 1.2 ? r : 1; };
   const voiceOn = () => prefs().voice !== false;
 
@@ -57,7 +57,6 @@
       '<div class="pz-ctl">' +
       (sup ? '<button type="button" id="pzWListen" class="pz-pill primary" aria-pressed="false"><span class="ico" aria-hidden="true">' + ic('play') + '</span> <span class="lb">' + t('listen') + '</span></button>' +
         '<button type="button" id="pzWRate" class="pz-pill" aria-label="' + t('speed') + '">' + rate() + 'x</button>' : '<button type="button" id="pzWListen" class="pz-pill primary" aria-pressed="false"><span class="ico" aria-hidden="true">' + ic('play') + '</span> <span class="lb">' + (rtl ? 'پلے' : 'Play') + '</span></button>') +
-      '<button type="button" id="pzWLang" class="pz-pill" aria-label="Language" title="English / اردو">' + (rtl ? 'اردو' : 'EN') + '</button>' +
       (sup ? '<button type="button" id="pzWMute" class="pz-pill" aria-pressed="' + (voiceOn() ? 'false' : 'true') + '" aria-label="' + t('mute') + '">' + ic(voiceOn() ? 'volume-2' : 'volume-x') + '</button>' : '') +
       '</div>' +
       '<p id="pzCap" class="pz-cap" aria-live="polite" lang="' + lang() + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"></p>' +
@@ -173,7 +172,6 @@
       switch (b.id) {
         case 'pzWListen': toggle(); break;
         case 'pzWRate': { const r = rate() === 1 ? 1.2 : rate() === 1.2 ? 0.8 : 1; setPref('rate', r); b.textContent = r + 'x'; try { if (tts() && PuzzleTTS.setRate) PuzzleTTS.setRate(r); } catch (er) { /* ignore */ } break; }
-        case 'pzWLang': { const was = playing, at = cur; pause(); setPref('lang', lang() === 'ur' ? 'en' : 'ur'); ex = getExplain(P); items = queueItems(); render(); showStep(at, false); if (was) { const k = items.findIndex((it) => it.step === at); ptr = k < 0 ? 0 : k; run(); } $('pzWLang').focus(); break; }
         case 'pzWMute': { const on = !voiceOn(); setPref('voice', on); try { if (PuzzleTTS.setEnabled) PuzzleTTS.setEnabled(on); } catch (er) { /* ignore */ } if (!on) { const w = playing; pause(); if (w) run(); } b.innerHTML = ic(on ? 'volume-2' : 'volume-x'); b.setAttribute('aria-pressed', on ? 'false' : 'true'); break; }
         case 'pzWResult': close(true); break;
         case 'pzWNext': pause(); close(false); PZ.next(); break;

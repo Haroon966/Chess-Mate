@@ -1,0 +1,67 @@
+/* vis/motion.css: owned by the "motion" visual task.
+ * Subtle motion: press feedback, colour transitions, gentle page entrance, sheets/dialogs that slide instead of pop.
+ * transform / opacity only (no layout shift); durations follow --dur / --dur-fast; nothing runs under prefers-reduced-motion. */
+:root{ --mo-ease:cubic-bezier(.2,.8,.25,1); --mo-spring:cubic-bezier(.2,.9,.3,1.15); }
+
+@media (prefers-reduced-motion:no-preference){
+
+  /* ---- press-down + smooth hover/colour on tappable things ----
+     :where() keeps specificity 0, so any transition a component already declares wins.
+     `scale` (the individual property) composes with existing transforms instead of replacing them. */
+  :where(button, .btn, .hbtn, .hgo, .hsec, .hd-play, .hd-resume, .hd-tile, .hd-me, .tab, .snl, .subt, .chip, .bcard, .lcard, .cc, .mc, .lv, .tog, .uirow, .ritem, .gr-main, .bbar-btn, .mlink, .navbtn, .ab-btn, .uihead-b){
+    transition:scale var(--dur-fast) var(--mo-ease), transform var(--dur-fast) var(--mo-ease), background-color var(--dur) ease, color var(--dur) ease, border-color var(--dur) ease, box-shadow var(--dur) ease, opacity var(--dur) ease;
+  }
+  :where(button, .btn, .hbtn, .hgo, .hsec, .hd-play, .hd-resume, .hd-tile, .hd-me, .chip, .bcard, .lcard, .cc, .mc, .lv, .ab-btn, .uihead-b):active:not(:disabled):not([aria-disabled="true"]){
+    scale:.97; transition-duration:60ms;
+  }
+  /* full-width rows / tabs: a smaller press so wide surfaces don't visibly shrink */
+  :where(.tab, .snl, .subt, .uirow, .ritem, .gr-main, .mlink, .navbtn):active:not(:disabled){ scale:.985; transition-duration:60ms; }
+  /* never on the board or other precise widgets */
+  :where(#board, .board, .sq, .bbar, .uiswitch, .seg, #ctl, .clocks, .ckface) :where(button, *):active,
+  :where(.sq, .bbar-btn, .bbar-main, input, select, textarea):active{ scale:none; }
+  .uirow.uiseg:active{ scale:none; }
+
+  /* ---- page entrance: #pgRoot content + home dashboard fade/slide in, slightly staggered ----
+     only while <html class="mo-in"> (set by motion.js for the first ~0.9 s), so later re-renders don't replay it */
+  @keyframes moIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+  @keyframes moFade{ from{ opacity:0; } to{ opacity:1; } }
+  html.mo-in #pgRoot > *,
+  html.mo-in #pgRoot > .homepg > *,
+  html.mo-in .hdash > *,
+  html.mo-in .hd-grid > *{ animation:moIn calc(var(--dur) * 1.4) var(--mo-ease) both; }
+  html.mo-in #pgRoot > .homepg, html.mo-in #pgRoot > .homepg > .hdash{ animation:none; }
+  html.mo-in #pgRoot > :nth-child(2), html.mo-in .homepg > :nth-child(2), html.mo-in .hdash > :nth-child(2), html.mo-in .hd-grid > :nth-child(1){ animation-delay:30ms; }
+  html.mo-in #pgRoot > :nth-child(3), html.mo-in .homepg > :nth-child(3), html.mo-in .hdash > :nth-child(3), html.mo-in .hd-grid > :nth-child(2){ animation-delay:60ms; }
+  html.mo-in #pgRoot > :nth-child(4), html.mo-in .homepg > :nth-child(4), html.mo-in .hdash > :nth-child(4){ animation-delay:90ms; }
+  html.mo-in #pgRoot > :nth-child(5), html.mo-in .homepg > :nth-child(5), html.mo-in .hdash > :nth-child(5){ animation-delay:120ms; }
+  html.mo-in #pgRoot > :nth-child(6), html.mo-in .homepg > :nth-child(6), html.mo-in .hdash > :nth-child(6){ animation-delay:150ms; }
+  html.mo-in #pgRoot > :nth-child(n+7), html.mo-in .homepg > :nth-child(n+7), html.mo-in .hdash > :nth-child(n+7){ animation-delay:170ms; }
+  /* the coach page renders its modal inline: keep it steady */
+  html.mo-in #pgRoot > #cmodal{ animation:moFade var(--dur) ease both; }
+
+  /* ---- dialogs ---- */
+  /* backdrop fades in each time #modal goes from display:none to flex */
+  #modal{ animation:moFade var(--dur) ease; }
+  /* desktop: centred card rises + scales in (phones already slide up via app.css mSheetUp) */
+  @keyframes moPop{ from{ opacity:0; transform:translateY(10px) scale(.97); } to{ opacity:1; transform:none; } }
+  @media (min-width:701px){ #modal .mcard:not(.rvsum){ animation:moPop calc(var(--dur) * 1.2) var(--mo-ease); } }
+
+  /* ---- shared bottom sheets (.uisheet: GameRow actions, trainer sheets) ---- */
+  @keyframes moSheetUp{ from{ transform:translateY(100%); } to{ transform:none; } }
+  .gr-sheetback{ animation:moFade var(--dur) ease; }
+  .gr-sheetback > .uisheet{ animation:moSheetUp calc(var(--dur) * 1.3) var(--mo-ease); }
+  @media (min-width:701px){ .gr-sheetback > .uisheet{ animation:moPop calc(var(--dur) * 1.2) var(--mo-ease); } }
+
+  /* game page: coach + actions sheets and their shared backdrop */
+  body.coach-sheet #sheetBack, body.menu-open #sheetBack{ animation:moFade var(--dur) ease; }
+  body[data-page="game"].coach-sheet #coachBox{ animation:moSheetUp calc(var(--dur) * 1.3) var(--mo-ease); }
+
+  /* clock confirm dialog + daily-goal popover */
+  #ckdlg:not([hidden]){ animation:moFade var(--dur) ease; }
+  #ckdlg:not([hidden]) .ckdlgbox{ animation:moPop calc(var(--dur) * 1.2) var(--mo-ease); }
+  .dg-pop{ animation:moPop var(--dur) var(--mo-ease); transform-origin:top right; }
+
+  /* ---- toast: slide up with an ease-out instead of `all .25s` linear-ish ---- */
+  html #toast{ transition:opacity var(--dur) ease, transform calc(var(--dur) * 1.3) var(--mo-spring); }
+}
+/* prefers-reduced-motion: reduce -> none of the above applies (everything sits inside no-preference), and --dur/--dur-fast are 0 there anyway. */

@@ -2,7 +2,6 @@
 // Globals below (positions moves sans evals view selected legalNow flipped over thinking …) are shared with coach/coach-ui.js.
 const NAME = { K:'king', Q:'queen', R:'rook', B:'bishop', N:'knight', P:'pawn' };
 const COLOR = { w:'white', b:'black' };
-const HEIGHT = { K:399, Q:387, R:331, B:360, N:330, P:266 };
 const PVAL = { P:1, N:3, B:3, R:5, Q:9 };
 const START_CNT = { P:8, N:2, B:2, R:2, Q:1 };
 const FILES = 'abcdefgh';
@@ -27,8 +26,8 @@ let gameId = null, noSave = false, reviewRec = null, hiddenAt = 0;
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 let page = MULTI ? 'game' : 'bots', clk = null, clkSnap = [], review = null, reviewJob = 0;
 const marks = { arrows:[], squares:[], draft:null };
-let SET = { theme:'walnut', anim:true, hints:true, coords:true, autoq:false, evalbar:true, haptics:true };
-const buzz = (ms) => { try { if (SET.haptics !== false && navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} };
+let SET = { theme:'walnut', anim:true, hints:true, coords:true, autoq:false, evalbar:true, haptics:true, simple:false };
+const buzz = (ms) => { try { if (SET.haptics !== false && navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} }; // move/capture/check/win haptics now come from sfx() in sound.js
 
 const mode = () => cfg.mode;
 const humanColor = () => (cfg.mode === 'two' ? null : cfg.human);
@@ -46,12 +45,14 @@ function applySettings() {
   if (window.Theme) SET.theme = Theme.applyBoard(SET.theme); // palette + highlight colours (maps old ids like 'green')
   else { const [l, d] = THEMES[SET.theme] || THEMES.green, r = document.documentElement.style; r.setProperty('--lightsq', l); r.setProperty('--darksq', d); }
   document.body.classList.toggle('nocoords', !SET.coords); document.body.classList.toggle('noeval', !SET.evalbar);
+  // Simple mode (game.html only): no engine bar, three big buttons Hint | Takeback | More on phones (app.css "simple mode")
+  document.body.classList.toggle('simple', !!SET.simple && document.body.dataset.page === 'game');
 }
 function openSettings() {
   const tog = (k, t) => `<div class="tog"><span>${t}</span><input type="checkbox" data-k="${k}" ${SET[k] ? 'checked' : ''}></div>`;
   modal({ title:'Settings', html:
     `<label>Board theme</label><div class="chips">${Object.entries(THEMES).map(([k, [l, d]]) => `<button class="sw ${SET.theme === k ? 'on' : ''}" data-t="${k}" title="${k}"><i style="background:${l}"></i><i style="background:${d}"></i></button>`).join('')}</div>` +
-    `<label>Gameplay</label>${tog('anim', 'Move animation')}${tog('hints', 'Show legal moves')}${tog('autoq', 'Always promote to queen')}${tog('coords', 'Board coordinates')}${tog('evalbar', 'Evaluation bar')}${tog('haptics', 'Haptic feedback')}`,
+    `<label>Gameplay</label>${tog('anim', 'Move animation')}${tog('hints', 'Show legal moves')}${tog('autoq', 'Always promote to queen')}${tog('coords', 'Board coordinates')}${tog('evalbar', 'Evaluation bar')}${tog('simple', 'Simple mode')}${tog('haptics', 'Haptic feedback')}`,
     buttons:[{ text:'Done', cls:'primary' }],
     init(b) {
       b.querySelectorAll('.sw').forEach((e) => (e.onclick = () => { SET.theme = e.dataset.t; b.querySelectorAll('.sw').forEach((x) => x.classList.toggle('on', x === e)); applySettings(); saveSettings(); }));
@@ -251,6 +252,7 @@ function setResult(r) {
   const human = humanColor();
   sfx(r.winner == null ? 'draw' : (!human || r.winner === human) ? 'win' : 'lose');
   render(); saveGame(); archiveGame(); setTimeout(showGameOver, 500);
+  if (cfg.mode === 'bot' && human && r.winner === human && !lesson()) setTimeout(() => { window.Rewards && Rewards.confetti(); }, 350); // vis/rewards.js
 }
 
 function resCode() { return !result ? '*' : result.winner === 'w' ? '1-0' : result.winner === 'b' ? '0-1' : '1/2-1/2'; }
@@ -379,7 +381,7 @@ function avatarOf(c) {
   return cfg.mode === 'bot' && c === botColor() ? `<div class="avatar" style="background:${cfg.bot.color}">${AV(cfg.bot)}</div>` : `<div class="avatar">${ic('user') || '🙂'}</div>`; }
 
 function renderBar(el, c, board) {
-  const caps = capturedBy(board, c).map((t) => `<img src="pieces/${COLOR[c === 'w' ? 'b' : 'w']}_${NAME[t]}.png">`).join('');
+  const caps = capturedBy(board, c).map((t) => `<img src="pieces/svg/${COLOR[c === 'w' ? 'b' : 'w']}_${NAME[t]}.svg">`).join('');
   const diff = material(board, c) - material(board, c === 'w' ? 'b' : 'w');
   el.innerHTML = `${avatarOf(c)}${nameOf(c)}<div class="caps">${caps}${diff > 0 ? `<span class="adv">+${diff}</span>` : ''}</div>${clk ? `<div class="clock" data-c="${c}">0:00</div>` : rvPlyClock(c)}`;
 }
@@ -407,7 +409,8 @@ const sigOf = () => startFen + '|' + moves.map((m) => m.from + '-' + m.to + (m.p
 
 // review / analysis view: a board move at ANY position explores a side line (review-ui.js explore); legal moves of the viewed position
 const legalHere = () => (atLatest() ? legalNow : Chess.legal(cur()));
-function syncHint() { const hb = $('hintBtn'); if (!hb || !positions) return; const cbx = $('coachBox'); hb.hidden = !cbx || cbx.style.display === 'none' || cfg.mode === 'two' || cfg.mode === 'import' || !$('cbHint'); hb.disabled = over || thinking || !atLatest(); }
+function syncHint() { const hb = $('hintBtn'); if (!hb || !positions) return; const cbx = $('coachBox'); hb.hidden = !cbx || cbx.style.display === 'none' || cfg.mode === 'two' || cfg.mode === 'import' || !$('cbHint'); hb.disabled = over || thinking || !atLatest();
+  const sh = $('gbHint'); if (sh) { sh.hidden = hb.hidden; sh.disabled = hb.disabled; } } // simple-mode phone bar mirrors the Hint button
 let kbSq = 60, kbFocus = false; // keyboard cursor on the board (roving tabindex)
 function render() {
   const s = cur(), board = $('board'); board.innerHTML = '';
@@ -441,8 +444,8 @@ function render() {
     const p = s.board[i];
     if (p) {
       const img = document.createElement('img');
-      img.src = `pieces/${COLOR[p[0]]}_${NAME[p[1]]}.png`;
-      img.style.height = (HEIGHT[p[1]] / 400 * 88) + '%'; img.draggable = false; img.alt = '';
+      img.src = `pieces/svg/${COLOR[p[0]]}_${NAME[p[1]]}.svg`;
+      img.draggable = false; img.alt = '';
       d.appendChild(img);
     }
     if (i === kingInCheck) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = st === 'checkmate' ? '#' : '+'; d.appendChild(b); }
@@ -677,6 +680,7 @@ function click(i) {
   // a selected piece + illegal target: let the coach explain why, keep the piece selected
   if (window.CoachUI && was !== -1 && i !== was && !(p && p[0] === s.turn) && CoachUI.onIllegal(s, was, i)) return;
   if (window.CoachUI && was === -1 && p && p[0] !== s.turn && CoachUI.onIllegal(s, i, i)) return;
+  if (was !== -1 && p && p[0] !== s.turn) sfx('illegal'); // tapped an enemy piece the selected piece can't take
   selected = p && p[0] === s.turn ? i : -1;
   if (selected !== -1 && selected !== was) sfx('pick');
   if (selected !== -1 && !legalNow.some((m) => m.from === selected)) noMoveSq = selected; // stuck (pinned / doesn't resolve check)
@@ -708,7 +712,7 @@ function askPromo(mv) {
   const box = $('promoChoices'); box.innerHTML = '';
   for (const m of mv) {
     const img = document.createElement('img');
-    img.src = `pieces/${COLOR[cur().turn]}_${NAME[m.promo]}.png`;
+    img.src = `pieces/svg/${COLOR[cur().turn]}_${NAME[m.promo]}.svg`;
     img.alt = 'Promote to ' + (PROMO_NAME[m.promo] || m.promo); img.tabIndex = 0; img.setAttribute('role', 'button');
     img.onclick = () => { $('promo').style.display = 'none'; attempt(m); };
     img.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); img.onclick(); } };
@@ -741,7 +745,6 @@ function play(m) {
   const mover = before.turn, next = Chess.apply(before, m), st = Chess.status(next);
   txt += st === 'checkmate' ? '#' : st === 'check' ? '+' : '';
   if (review) invalidateReview();
-  buzz(cap ? 14 : 8);
   positions.push(next); moves.push(m); sans.push(txt); clockAfterMove(mover);
   const end = detectEnd(before, next, st);
   evals.push(st === 'checkmate' ? (next.turn === 'w' ? -99000 : 99000) : st === 'stalemate' || st === 'insufficient' || (end && end.winner == null) ? 0 : Chess.score(next, 2));
@@ -1074,6 +1077,18 @@ window.openBoard = openBoard;
 // ---------------------------------------------------------------- wiring
 $('newBtn').onclick = () => guardQuit(() => { newGame(); sfx('start'); if (MULTI && /[?]/.test(location.search)) history.replaceState(null, '', 'game.html'); });
 $('undoBtn').onclick = takeback;
+// Simple mode, phones: Hint and More slots in the bottom bar (shell.js #gBar); CSS shows them only in body.simple.gb-game.
+// They reuse the existing buttons: Hint -> #hintBtn (-> coach #cbHint), More -> the Options sheet (#gbOpt: everything of #acts).
+(function simpleBar() {
+  const bar = $('gBar'), main = $('gbMain'); if (!bar || !main || document.body.dataset.page !== 'game') return;
+  const mk = (id, icon, t, aria) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'bbar-btn gbs'; b.id = id; b.innerHTML = `<i>${ic(icon)}</i><span>${t}</span>`; if (aria) b.setAttribute('aria-label', aria); return b; };
+  const hint = mk('gbHint', 'lightbulb', 'Hint', 'Hint: the coach points at a good move'), more = mk('gbMore', 'ellipsis', 'More', 'More game options');
+  hint.hidden = true; more.setAttribute('aria-haspopup', 'dialog');
+  hint.onclick = () => { const h = $('hintBtn'); if (h && !h.hidden && !h.disabled) h.click(); };
+  more.onclick = () => { const o = $('gbOpt'); if (o) o.click(); else if (window.Shell) Shell.setMenu(true); };
+  bar.insertBefore(hint, main); bar.appendChild(more);
+  const t = $('abTitle'); if (t) { const c = document.createElement('span'); c.id = 'abSimple'; c.className = 'abchip'; c.textContent = 'Simple'; c.title = 'Simple mode is on (Settings)'; t.after(c); }
+})();
 $('flipBtn').onclick = () => { flipped = !flipped; if (page === 'game') render(); };
 if ($('navFlip')) $('navFlip').onclick = $('flipBtn').onclick;
 $('resignBtn').onclick = resign; $('drawBtn').onclick = offerDraw; $('reviewBtn').onclick = startReview; $('pgnBtn').onclick = openShare;

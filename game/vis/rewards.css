@@ -1,0 +1,29 @@
+/* vis/rewards.css: owned by the "rewards" visual task. Confetti canvas, streak badge, progress ring (vis/rewards.js). */
+.rw-confetti{ position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:10000; }
+
+/* streak badge: gold pill with a flame and the day count */
+.rw-badge{ display:inline-flex; align-items:center; gap:3px; height:24px; padding:0 8px 0 6px; border-radius:999px;
+  background:var(--gold, #f2b705); color:#2a1f00; font-size:12.5px; font-weight:800; line-height:1; white-space:nowrap;
+  box-shadow:0 1px 0 rgba(0,0,0,.25); }
+.rw-badge svg{ flex:none; }
+.rw-badge b{ font-variant-numeric:tabular-nums; }
+
+/* progress ring */
+.rw-ring{ position:relative; display:inline-flex; align-items:center; justify-content:center; flex:none; vertical-align:middle; }
+.rw-ring svg{ display:block; }
+.rw-ring-bg{ stroke:var(--surface-3, var(--line, #3a3733)); }
+.rw-ring-fg{ stroke:var(--gold, #f2b705); transition:stroke-dashoffset .6s ease; }
+.rw-ring-t{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:800; color:var(--fg, #ececec); font-variant-numeric:tabular-nums; }
+:root[data-theme="light"] .rw-ring-bg{ stroke:rgba(0,0,0,.12); }
+:root[data-theme="light"] .rw-ring-fg{ stroke:#b8860b; }
+@media (prefers-reduced-motion: reduce){ .rw-ring-fg{ transition:none; } }
+
+/* Home tiles (.hd-tile): badge + ring sit in the top-right corner, beside the icon */
+.hd-tile.rw-tile{ position:relative; }
+.rw-tile > .rw-slot-ring{ position:absolute; top:10px; right:10px; line-height:0; }
+.rw-tile > .rw-slot-badge{ position:absolute; top:15px; right:12px; line-height:0; }
+.rw-tile:has(> .rw-slot-ring) > .rw-slot-badge{ top:18px; right:56px; }
+
+/* Learn page course bar */
+.lb-title.rw-lb{ display:flex; align-items:center; gap:10px; }
+.lb-title.rw-lb > .rw-slot-ring{ order:-1; line-height:0; }

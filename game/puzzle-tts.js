@@ -163,7 +163,7 @@
   function coachSettings() { try { return JSON.parse(root.localStorage.getItem(COACH_KEY) || 'null') || {}; } catch (e) { return {}; } }
   function cheer(kind, opts) {
     opts = opts || {}; kind = kind === 'miss' ? 'miss' : 'solved';
-    var cs = coachSettings(), lang = opts.lang === 'ur' || opts.lang === 'en' ? opts.lang : (cs.voice === 'ur' ? 'ur' : 'en');
+    var cs = coachSettings(), lang = 'en'; // English-only: a saved Urdu coach voice is ignored
     var fallback = function () { return speak(FALLBACK[kind][lang], { lang: lang }); };
     if (cs.off || cs.muted) return Promise.resolve(false); // the user silenced the coach
     if (!cs.coach || typeof root.Audio !== 'function') return fallback();

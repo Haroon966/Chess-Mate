@@ -61,7 +61,8 @@
 
   function empty(S) { // shared empty state (ui-kit .uiempty): icon, one line, the explanation, the two ways to get analysed games
     const two = S.total ? `<span class="sub">You have ${S.total} analysed two-player game${S.total === 1 ? '' : 's'}; insights need games where you played one side.</span>` : '';
-    return `<section class="card ins-empty uiempty">${ic('chart-line')}<p>No analysed games yet</p>
+    const pic = W.Shell && Shell.art ? Shell.art('chart') : '';
+    return `<section class="card ins-empty uiempty${pic ? ' has-art' : ''}">${pic || ic('chart-line')}<p>No analysed games yet</p>
 <span class="sub">Insights look at your analysed games and show where you lose points: in the opening, middlegame or endgame, with which colour, in which time control and in which openings.</span>${two}
 <div class="btnrow"><a class="btn primary" href="import.html">${ic('cloud-download')} Import games</a><a class="btn" href="#insBatch" id="insGoBatch">${ic('cpu')} Analyse your games</a></div></section>`;
   }
@@ -213,7 +214,9 @@ ${o.best.length ? `<h3 class="good">${ic('trending-up')} Your best</h3><ul class
     const notes = batch && batch.notes && batch.notes.length ? `<ul class="ins-notes" role="status">${batch.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '';
     let h = `<h2 id="insBatchH">${ic('cpu')} Analyse your recent games</h2>`;
     if (!P.length) {
-      h += `${notes}<div class="uiempty">${ic(history().length ? 'circle-check' : 'inbox')}<p>${history().length ? 'All your saved games are analysed.' : 'No saved games yet.'}</p><span class="sub">Play a game or import games to analyse more.</span><div class="btnrow"><a class="btn sm" href="import.html">${ic('cloud-download')} Import games</a><a class="btn sm" href="play.html">${ic('play')} Play</a></div></div>`;
+      const eI = history().length ? 'circle-check' : 'inbox', eL = history().length ? 'All your saved games are analysed.' : 'No saved games yet.', eS = 'Play a game or import games to analyse more.';
+      const eB = `<a class="btn sm" href="import.html">${ic('cloud-download')} Import games</a><a class="btn sm" href="play.html">${ic('play')} Play</a>`;
+      h += notes + (W.Shell && Shell.empty ? Shell.empty(eI, eL, eB, eS) : `<div class="uiempty">${ic(eI)}<p>${eL}</p><span class="sub">${eS}</span><div class="btnrow">${eB}</div></div>`);
       box.innerHTML = h; return;
     }
     const L = P.slice(0, BATCH_LIST);

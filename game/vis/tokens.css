@@ -1,0 +1,42 @@
+/* vis/tokens.css: owned by the "tokens" visual task.
+   A warm second accent (gold/amber) next to the green. Green stays the action colour
+   (buttons, selection, progress you are making); gold is only for rewards and highlights:
+   streaks, XP, stars, ratings going up, "best"/daily badges, completed lessons, achievements.
+
+   Tokens (both themes):
+     --gold         gold text / icons on the page surfaces (>= 4.5:1 on --bg, --panel, --panel2, --surface-1..3 and on --gold-soft)
+     --gold-strong  solid gold fill for badges, toasts, dots (pair with --on-gold for text on it)
+     --on-gold      text / icon colour on --gold-strong (>= 7:1)
+     --gold-soft    translucent gold tint for chip / tile backgrounds (put --gold or --fg text on it)
+     --gold-line    gold border / ring
+     --gold-bright  always-bright gold, for surfaces that stay dark in both themes (the Learn page) */
+:root{
+  --gold:#f6c945; --gold-strong:#f6c945; --on-gold:#2b2100;
+  --gold-soft:rgba(246,201,69,.14); --gold-line:rgba(246,201,69,.55); --gold-bright:#f6c945;
+}
+:root[data-theme="light"]{
+  --gold:#785100; --gold-strong:#f2bb2a; --on-gold:#2b2100;
+  --gold-soft:rgba(214,152,0,.15); --gold-line:#d9a520; --gold-bright:#f6c945;
+}
+
+/* ---------- Home dashboard: the Daily puzzle tile icon ---------- */
+:root .hd-grid .hd-tile[href^="puzzles.html?mode=daily"] .hd-ic{ background:var(--gold-soft); color:var(--gold); }
+
+/* ---------- Daily goal card (goals.js injects its CSS at runtime, hence the :root prefix) ---------- */
+:root .dg-fl:not(.cold) .lc{ color:var(--gold); }
+:root .dg-dot.on{ background:var(--gold-strong); border-color:var(--gold-strong); }
+:root .dg-done{ color:var(--gold); }
+
+/* ---------- Ratings / accuracy going up ---------- */
+:root .pz-dstats .up, :root .anum em.up, :root .ins-trend.up, :root .trendtop .up{ color:var(--gold); }
+
+/* ---------- Puzzles: XP, level badge, achievement badges, reward toast ---------- */
+:root .pz-xp, :root .pz-lvlbtn b{ color:var(--gold); }
+:root .pz-lvbadge, :root[data-theme="light"] .pz-lvbadge{ background:var(--gold-strong); color:var(--on-gold); }
+:root .pz-badgeitem.on .ic, :root[data-theme="light"] .pz-badgeitem.on .ic{ color:var(--gold); }
+:root .pz-toast{ background:var(--gold-strong); color:var(--on-gold); }
+
+/* ---------- Learn: stars, XP chip, "new best", completed lessons (Learn surfaces stay dark, so --gold-bright) ---------- */
+:root .lp-reward .stars, :root .nst, :root .node .nm .nst, :root .lp-chip2 .lc-star, :root .nst .lc-star{ color:var(--gold-bright); }
+:root .lp-reward .nb{ background:var(--gold-bright); color:var(--on-gold); }
+:root .lcard.done .lnum{ background:var(--gold-strong); color:var(--on-gold); }

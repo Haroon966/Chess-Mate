@@ -160,3 +160,8 @@ a.ckgo{ text-decoration:none; }
   .bkset .ckfoot{ position:static; padding:16px 0 0; } .bkset .ckfoot .ckgo{ width:100%; }
   #botpage{ padding-bottom:24px; }
 }
+/* Play -> Bots: Simple mode switch row (ClockUI.toggle = .cktog), right above the Start button (bot-page.js; same setting as Settings -> Simple mode) */
+.ckfoot .bksimple{ pointer-events:auto; width:min(560px,100%); margin:0 auto 8px; padding:0 16px; border-radius:var(--r-lg); background:var(--surface-1); box-shadow:0 6px 24px rgba(0,0,0,.35); }
+.bkset .ckfoot .bksimple{ width:100%; }
+@media (max-width:899px){ #botpage{ padding-bottom:156px; } } /* room for the fixed switch + Start button */
+@media (min-width:900px){ .ckfoot .bksimple{ box-shadow:none; } }
