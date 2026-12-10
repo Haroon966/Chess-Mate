@@ -2,6 +2,7 @@
 // Globals below (positions moves sans evals view selected legalNow flipped over thinking …) are shared with coach/coach-ui.js.
 const NAME = { K:'king', Q:'queen', R:'rook', B:'bishop', N:'knight', P:'pawn' };
 const COLOR = { w:'white', b:'black' };
+const HEIGHT = { K:399, Q:387, R:331, B:360, N:330, P:266 };
 const PVAL = { P:1, N:3, B:3, R:5, Q:9 };
 const START_CNT = { P:8, N:2, B:2, R:2, Q:1 };
 const FILES = 'abcdefgh';
@@ -381,7 +382,7 @@ function avatarOf(c) {
   return cfg.mode === 'bot' && c === botColor() ? `<div class="avatar" style="background:${cfg.bot.color}">${AV(cfg.bot)}</div>` : `<div class="avatar">${ic('user') || '🙂'}</div>`; }
 
 function renderBar(el, c, board) {
-  const caps = capturedBy(board, c).map((t) => `<img src="pieces/svg/${COLOR[c === 'w' ? 'b' : 'w']}_${NAME[t]}.svg">`).join('');
+  const caps = capturedBy(board, c).map((t) => `<img src="pieces/${COLOR[c === 'w' ? 'b' : 'w']}_${NAME[t]}.png">`).join('');
   const diff = material(board, c) - material(board, c === 'w' ? 'b' : 'w');
   el.innerHTML = `${avatarOf(c)}${nameOf(c)}<div class="caps">${caps}${diff > 0 ? `<span class="adv">+${diff}</span>` : ''}</div>${clk ? `<div class="clock" data-c="${c}">0:00</div>` : rvPlyClock(c)}`;
 }
@@ -444,8 +445,8 @@ function render() {
     const p = s.board[i];
     if (p) {
       const img = document.createElement('img');
-      img.src = `pieces/svg/${COLOR[p[0]]}_${NAME[p[1]]}.svg`;
-      img.draggable = false; img.alt = '';
+      img.src = `pieces/${COLOR[p[0]]}_${NAME[p[1]]}.png`;
+      img.style.height = (HEIGHT[p[1]] / 400 * 88) + '%'; img.draggable = false; img.alt = '';
       d.appendChild(img);
     }
     if (i === kingInCheck) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = st === 'checkmate' ? '#' : '+'; d.appendChild(b); }
@@ -712,7 +713,7 @@ function askPromo(mv) {
   const box = $('promoChoices'); box.innerHTML = '';
   for (const m of mv) {
     const img = document.createElement('img');
-    img.src = `pieces/svg/${COLOR[cur().turn]}_${NAME[m.promo]}.svg`;
+    img.src = `pieces/${COLOR[cur().turn]}_${NAME[m.promo]}.png`;
     img.alt = 'Promote to ' + (PROMO_NAME[m.promo] || m.promo); img.tabIndex = 0; img.setAttribute('role', 'button');
     img.onclick = () => { $('promo').style.display = 'none'; attempt(m); };
     img.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); img.onclick(); } };

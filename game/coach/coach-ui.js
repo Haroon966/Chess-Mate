@@ -684,7 +684,7 @@
       const d = off[i + 1] - off[i];
       road += `<path d="M ${X(i)} ${Y(i)} C ${X(i)} ${Y(i) - d / 2}, ${X(i + 1)} ${Y(i + 1) + d / 2}, ${X(i + 1)} ${Y(i + 1)}" fill="none" vector-effect="non-scaling-stroke" stroke="${p.done[ls[i].id] ? '#2fb5a5' : 'rgba(255,255,255,.10)'}" stroke-width="9" stroke-linecap="round" ${p.done[ls[i].id] ? '' : 'stroke-dasharray="2 14"'}/>`;
       const left = (X(i) + X(i + 1)) / 2 > 50;
-      deco += `<img class="deco" src="pieces/svg/white_${DECO[i % DECO.length]}.svg" alt="" style="top:${(Y(i) + Y(i + 1)) / 2}px;${left ? 'left:-34px' : 'right:-34px'}">`;
+      deco += `<img class="deco" src="pieces/white_${DECO[i % DECO.length]}.png" alt="" style="top:${(Y(i) + Y(i + 1)) / 2}px;${left ? 'left:-34px' : 'right:-34px'}">`;
     }
     ls.forEach((l, i) => {
       const done = !!p.done[l.id], st = p.step[l.id] || 0, cur = i === nextIdx;
@@ -726,7 +726,7 @@
   const GLYPH_IC = { board: 'grid-3x3', values: 'scale', opening: 'door-open', tactics: 'target', draws: 'handshake' };
   // lesson-data emoji icons drawn as Lucide icons (the lesson data keeps its emoji; piece glyphs like ♜# stay text)
   const LESSON_IC = { '🎁': 'gift', '🍴': 'share-2', '📌': 'pin', '🍢': 'crosshair', '💥': 'zap', '🇮🇹': 'flag', '🏰': 'castle', '🌋': 'flame', '🎓': 'graduation-cap', '⚔': 'swords', '⬜': 'square', '🛣': 'route', '🛡': 'shield', '🧱': 'layout-grid' };
-  function nodeIcon(l, i) { const id = l.id, li = l.icon && LESSON_IC[String(l.icon).replace(/\uFE0F/g, '')]; return PIECE_ICON[id] ? `<img src="pieces/svg/white_${id}.svg" alt="">` : `<span>${l.icon ? (li && LI(li)) || esc(l.icon) : (GLYPH_IC[id] && LI(GLYPH_IC[id])) || GLYPH[id] || i + 1}</span>`; }
+  function nodeIcon(l, i) { const id = l.id, li = l.icon && LESSON_IC[String(l.icon).replace(/\uFE0F/g, '')]; return PIECE_ICON[id] ? `<img src="pieces/white_${id}.png" alt="">` : `<span>${l.icon ? (li && LI(li)) || esc(l.icon) : (GLYPH_IC[id] && LI(GLYPH_IC[id])) || GLYPH[id] || i + 1}</span>`; }
 
   // bottom bar: course title + list button + green "Next Lesson"
   // next undone lesson after index i, else the next by index, else null

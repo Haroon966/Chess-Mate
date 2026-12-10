@@ -7,6 +7,7 @@
   'use strict';
   const KEY = 'chessPuzzlesV1', PREF = 'chessPuzzlePrefs', MISSED = 'chessMissedTactics';
   const NAMES = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' };
+  const HEIGHT = { K: 399, Q: 387, R: 331, B: 360, N: 330, P: 266 }; // same per-piece scale as app.js
   const $ = (id) => document.getElementById(id);
   const boardEl = $('pzBoard'), msgEl = $('pzMsg'), svgEl = $('pzArrows');
   const Prog = () => window.PZProg || { addXP() {}, noteSolve() {}, noteDaily() { return 1; }, noteRush() { return false; }, dailyStreak() { return 0; }, dailyDone() { return false; }, info() { return { level: 1 }; }, toast() {}, confetti() {}, sound() {}, openSheet() {}, reduced() { return false; } };
@@ -115,7 +116,7 @@
       const rank = (v & 7) === 0 ? `<i class="pz-co r">${8 - (flip ? 7 - (v >> 3) : v >> 3)}</i>` : '';
       const file = (v >> 3) === 7 ? `<i class="pz-co f">${'abcdefgh'[flip ? 7 - (v & 7) : v & 7]}</i>` : '';
       h += `<div class="${cls.join(' ')}" data-sq="${sq}" role="gridcell" aria-label="${sqName(sq)}${p ? ' ' + (p[0] === 'w' ? 'white ' : 'black ') + NAMES[p[1]] : ''}">${rank}${file}` +
-        (p ? `<img src="pieces/svg/${p[0] === 'w' ? 'white' : 'black'}_${NAMES[p[1]]}.svg" alt="" draggable="false">` : '') + '</div>';
+        (p ? `<img src="pieces/${p[0] === 'w' ? 'white' : 'black'}_${NAMES[p[1]]}.png" alt="" draggable="false" style="height:${(HEIGHT[p[1]] / 400 * 88).toFixed(1)}%">` : '') + '</div>';
     }
     boardEl.innerHTML = h;
     drawArrows(pv ? pv.arrows : extra.arrows);
