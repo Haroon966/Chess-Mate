@@ -58,7 +58,7 @@
     const top = [BOTS[1], BOTS[3], BOTS[4], BOTS[5], BOTS[6], BOTS[7], BOTS[8], BOTS[9], BOTS[0]].filter(Boolean);
     const r = d && resumeInfo(d);
     const tiles = [['white_king', 'dim'], ['white_queen', 'dim'], ['white_rook', 'mid'], ['white_bishop', 'lit'], ['white_knight', 'mid']]
-      .map(([p, k], i) => `<div class="tile ${k} t${i}"><img src="pieces/svg/${p}.svg" alt=""></div>`).join('');
+      .map(([p, k], i) => `<div class="tile ${k} t${i}"><img src="pieces/${p}.png" alt=""></div>`).join('');
     const pts = [0, .1, .15, .1, .4, .5, .3, -.9, -1.1, -.8, .2, 1.4, 1.8, 2.6, 3.4];
     const gd = pts.map((v, i) => `${i ? 'L' : 'M'}${(i / (pts.length - 1) * 300).toFixed(1)},${(60 - Math.max(-4, Math.min(4, v)) * 14).toFixed(1)}`).join(' ');
     const graph = `<svg viewBox="0 0 300 120" role="img" aria-label="Example evaluation graph with a blunder"><rect width="300" height="120" style="fill:var(--surface-1,#232220)" rx="8"/><line x1="0" x2="300" y1="60" y2="60" style="stroke:var(--line,#444)" stroke-dasharray="4 4"/><path d="${gd}L300,60L0,60Z" style="fill:color-mix(in srgb, var(--green,#81b64c) 18%, transparent)"/><path d="${gd}" fill="none" style="stroke:var(--green,#81b64c)" stroke-width="3"/><circle cx="150" cy="${60 + 0.9 * 14}" r="6" fill="#e0443e"/><text x="160" y="92" fill="#e0443e" font-size="11" font-weight="800">?? blunder</text></svg>`;
@@ -231,7 +231,7 @@
     if (TH) SET.theme = TH.boardId(SET.theme);
     // 4x4 preview of a palette: last-move tint, a selected square, a legal-move dot, one white and one black piece
     const mini = (b) => { let h = ''; for (let i = 0; i < 16; i++) { const r = i >> 2, c = i & 3, dk = (r + c) % 2 === 1; let x = '';
-      if (i === 5) x = '<img src="pieces/svg/white_knight.svg" alt="">'; else if (i === 10) x = '<img src="pieces/svg/black_queen.svg" alt="">';
+      if (i === 5) x = '<img src="pieces/white_knight.png" alt="">'; else if (i === 10) x = '<img src="pieces/black_queen.png" alt="">';
       const ov = i === 1 ? `<b style="background:${b.hl || 'transparent'}"></b>` : i === 6 ? `<b style="background:${b.hlTo || 'transparent'}"></b>` : i === 9 ? `<u style="background:${b.dot || 'rgba(0,0,0,.3)'}"></u>` : '';
       h += `<i style="background:${dk ? b.d : b.l}">${ov}${x}</i>`; } return h; };
     const MODE = TH ? TH.get() : 'dark';

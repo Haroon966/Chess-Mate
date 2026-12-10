@@ -10,6 +10,7 @@
   if (!root || !MC || !window.Chess) return;
   const SRS_KEY = 'chessMistakesSRS', TACTICS_KEY = (window.ReviewCore && ReviewCore.TACTICS_KEY) || 'chessMissedTactics';
   const NAMES = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' };
+  const HEIGHT = { K: 399, Q: 387, R: 331, B: 360, N: 330, P: 266 }; // same per-piece scale as app.js
   const KIND_ICON = { blunder: 'octagon-x', mistake: 'circle-x', miss: 'crosshair', inacc: 'circle-alert' }; // Lucide fallback for the 3D art
   const FILTER_KIND = [['all', 'All'], ['blunder', 'Blunders'], ['mistake', 'Mistakes'], ['miss', 'Misses'], ['inacc', 'Inaccuracies']];
   const FILTER_PHASE = [['all', 'All phases'], ['opening', 'Opening'], ['middlegame', 'Middlegame'], ['endgame', 'Endgame']];
@@ -232,7 +233,7 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
       const rank = (v & 7) === 0 ? `<i class="mk-co r">${8 - (sq >> 3)}</i>` : '';
       const file = (v >> 3) === 7 ? `<i class="mk-co f">${'abcdefgh'[sq & 7]}</i>` : '';
       h += `<div class="${cls.join(' ')}" data-sq="${sq}" role="gridcell" tabindex="${sq === T.focus ? 0 : -1}" aria-label="${sqName(sq)}${p ? ' ' + (p[0] === 'w' ? 'white ' : 'black ') + NAMES[p[1]] : ''}${sq === T.sel ? ', selected' : ''}">${rank}${file}` +
-        (p ? `<img src="pieces/svg/${p[0] === 'w' ? 'white' : 'black'}_${NAMES[p[1]]}.svg" alt="" draggable="false">` : '') + '</div>';
+        (p ? `<img src="pieces/${p[0] === 'w' ? 'white' : 'black'}_${NAMES[p[1]]}.png" alt="" draggable="false" style="height:${(HEIGHT[p[1]] / 400 * 88).toFixed(1)}%">` : '') + '</div>';
     }
     b.innerHTML = h;
     drawArrows(extra.arrows || (T.shown || T.solved || T.tries >= 2 || T.hints >= 2 ? bestArrow() : null));
