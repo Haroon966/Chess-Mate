@@ -367,7 +367,7 @@
   // The app's maker, shown at the top of About (and named in Settings). Leave a link '' to hide its row.
   const CREATOR = {
     name: 'Haroon Ali',
-    photo: 'icons/av/creator.webp', // GitHub profile picture, bundled so About works offline and makes no request to GitHub
+    photo: 'https://github.com/Haroon966.png?size=128', // live GitHub profile picture: follows any change on GitHub; offline it falls back to the initials
     role: 'Designed and built Chess Mate: the bots, the talking coach, the lessons and the artwork.',
     links: [
       ['code-xml', 'GitHub', '@Haroon966', 'https://github.com/Haroon966'],
