@@ -41,7 +41,7 @@
       if (!(d && d.v === 1 && !d.ana && !d.result && d.mode === 'bot' && Array.isArray(d.moves) && d.moves.length)) return '';
       const b = botOf(d.bot); if (!b) return '';
       const tc = d.tc ? C.fromKey(d.tc) : null;
-      return `<div class="resumebar"><span>${AV(b, 'in')} Game in progress vs ${esc(b.name)} · Move ${Math.floor(d.moves.length / 2) + 1} · ${esc(tc ? tc.name : 'No clock')}</span><a href="game.html?mode=bot" id="resumeBtn">Resume</a></div>`;
+      return `<div class="resumebar"><span>${AV(b, 'in')} Game in progress vs ${esc(b.name)}, Move ${Math.floor(d.moves.length / 2) + 1}, ${esc(tc ? tc.name : 'No clock')}</span><a href="game.html?mode=bot" id="resumeBtn">Resume</a></div>`;
     }
     function renderBots(keepFocus) {
       const b = botOf(selBot), tc = U.selected(), key = tc ? C.keyOf(tc) : 'none';
@@ -54,17 +54,17 @@
       const col = (k, t, ic) => `<label class="bkseg${selColor === k ? ' on' : ''}"><input type="radio" name="bkcol" value="${k}"${selColor === k ? ' checked' : ''}>${ic}<span>${t}</span></label>`;
       el.innerHTML = `<div class="ckscreen ckwide" id="botpage">${head('Play with Bots', '')}
 <div id="resume">${resume()}</div>
-${rt && rt.n ? `<div class="rtme" id="rtMe">${I('trending-up')}<span><b>${esc(Rating.fmt(rt))}</b> <small>your rating · ${rt.w} won, ${rt.d} drawn, ${rt.l} lost${rt.n < Rating.PROV ? ' · provisional' : ''}</small></span></div>` : ''}
+${rt && rt.n ? `<div class="rtme" id="rtMe">${I('trending-up')}<span><b>${esc(Rating.fmt(rt))}</b> <small>your rating, ${rt.w} won, ${rt.d} drawn, ${rt.l} lost${rt.n < Rating.PROV ? ', provisional' : ''}</small></span></div>` : ''}
 <p class="ckintro">${rt && rt.n ? 'Every finished bot game moves your rating: beat stronger bots to climb faster.' : 'Pick an opponent. Ratings are approximate. Finish a game to get your own rating.'}</p>
 <div class="bkmodes"><a class="ckpill" href="puzzles.html">${I('puzzle')} Puzzles</a><a class="ckpill" href="two-player.html">${I('users')} Two players</a></div>
 <div class="playwrap bkcols"><div id="botLeft"><div class="ckh2" role="heading" aria-level="2">Opponent</div>
 <ul class="cklist" id="bgrid" role="radiogroup" aria-label="Opponent">${BOTS.map(botRow).join('')}</ul>
 ${PERS.length ? `<div class="ckh2" role="heading" aria-level="2" id="bkpersh">Personalities</div><p class="bkpersi">Bots with a playing style: attackers, defenders, gambiteers and more.</p>
 <ul class="cklist" id="pgrid" role="radiogroup" aria-labelledby="bkpersh">${PERS.map(botRow).join('')}</ul>` : ''}</div>
-<div id="bsetup" class="bkset"><div class="bkcard"><span class="bkav lg" style="background:${b.color}" aria-hidden="true">${AV(b)}</span><div><b>${esc(b.name)}</b><span class="bkr">Rating ≈ ${b.elo}${b.tag ? ` · ${esc(b.tag)}` : ''}</span></div><p>${esc(b.bio)}</p></div>
+<div id="bsetup" class="bkset"><div class="bkcard"><span class="bkav lg" style="background:${b.color}" aria-hidden="true">${AV(b)}</span><div><b>${esc(b.name)}</b><span class="bkr">Rating ≈ ${b.elo}${b.tag ? `, ${esc(b.tag)}` : ''}</span></div><p>${esc(b.bio)}</p></div>
 <div class="bkgame"><div class="ckh2" role="heading" aria-level="2">Game</div>
 <ul class="cklist"><li class="bkcolrow"><span class="bklbl" id="bkcoll">Play as</span><div class="bksegs" role="radiogroup" aria-labelledby="bkcoll">${col('w', 'White', '♔')}${col('r', 'Random', I('dices'))}${col('b', 'Black', '♚')}</div></li>
-<li><button type="button" class="bkrowbtn" id="bkTc"><span class="bklbl">Time control</span><span class="bkval">${esc(tc ? tc.name : 'No clock')}</span>${I('chevron-right')}</button></li></ul></div>
+<li><button type="button" class="bkrowbtn" id="bkTc"><span class="bklbl">Time control</span><span class="bkval">${esc(tc ? tc.name : 'No clock')}</span></button></li></ul></div>
 <div class="ckfoot"><div class="bksimple">${toggle('bkSimple', 'Simple mode', simpleOn(), 'Fewer buttons and no engine bar')}</div><a class="ckgo" id="goBtn" href="${href}">${I('play')} Play ${esc(b.name.split(' ')[0])}</a></div></div></div></div>`;
       if (focusName) { const f = el.querySelector(`input[name="${focusName}"]:checked`); if (f) f.focus(); }
       else if (!keepFocus) { scrollTo(0, 0); }

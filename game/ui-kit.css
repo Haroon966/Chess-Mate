@@ -24,7 +24,7 @@
 @media (min-width:1001px){ .bbar.phone-only{ display:none; } }
 
 .uilist{ display:flex; flex-direction:column; margin:0; padding:0; list-style:none; }
-.uilist-h{ margin:18px 0 6px; padding:0 4px; color:var(--dim); font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.uilist-h{ margin:18px 0 6px; padding:0 4px; color:var(--dim); font-size:13px; font-weight:800; }
 .uirow{ display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 16px; border:0; border-bottom:1px solid var(--line); background:none; color:var(--fg);
   font:inherit; font-size:16px; font-weight:700; text-align:left; width:100%; cursor:pointer; text-decoration:none; }
 .uirow:last-child{ border-bottom:0; }
@@ -50,7 +50,7 @@
 @keyframes uispin{ to{ transform:rotate(360deg); } }
 
 .uibanner{ display:flex; align-items:center; gap:10px; min-height:48px; padding:8px 14px; border-radius:12px; background:var(--surface-2); color:var(--fg); font-weight:700; }
-.uibanner.ok{ background:color-mix(in srgb, var(--accent) 22%, transparent); } .uibanner.bad{ background:color-mix(in srgb, var(--danger, #d9534f) 22%, transparent); }
+.uibanner.ok{ background:color-mix(in srgb, var(--accent) 22%, transparent); } .uibanner.bad{ background:color-mix(in srgb, var(--danger, #d9544b) 22%, transparent); }
 .uibanner > i, .uibanner > .lc{ font-size:20px; flex:none; font-style:normal; }
 
 .uisheet{ background:var(--panel, var(--side)); color:var(--fg); border-radius:18px 18px 0 0; padding:8px 16px calc(16px + var(--sab,0px)); box-shadow:0 -8px 30px rgba(0,0,0,.35); }

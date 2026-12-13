@@ -51,7 +51,7 @@
 .hcard{ padding:var(--card-pad); border-radius:var(--card-radius); border-width:1px; border-color:var(--line); box-shadow:var(--shadow-card); gap:var(--space-2); }
 .hcard.hot{ border-color:var(--hot-line); }
 .ritem{ border-radius:var(--card-radius); padding:var(--card-pad-sm) var(--card-pad); gap:var(--space-3); border:var(--card-border); box-shadow:var(--shadow-card); }
-.trc{ border-radius:var(--card-radius); padding:var(--card-pad); gap:var(--space-3); box-shadow:inset 4px 0 var(--tc, var(--accent)), var(--shadow-card); }
+.trc{ border-radius:var(--card-radius); padding:var(--card-pad); gap:var(--space-3); box-shadow:var(--shadow-card); }
 .hd-tile{ border-radius:var(--card-radius); padding:var(--space-3) var(--card-pad-sm); background:var(--card-bg); border:var(--card-border); box-shadow:var(--shadow-card); }
 .hd-resume, .hd-play{ border-radius:var(--card-radius); padding:var(--space-3) var(--card-pad); gap:var(--space-3); }
 .hd-resume{ box-shadow:var(--shadow-card); }

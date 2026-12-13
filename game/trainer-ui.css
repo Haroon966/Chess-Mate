@@ -4,7 +4,7 @@
 /* status banner: one line of text with a leading icon; colours come from ui-kit .uibanner.ok/.bad */
 .uibanner{ line-height:1.35; }
 .uibanner.info{ background:var(--surface-2); }
-.uibanner.ok > i{ color:var(--accent); } .uibanner.bad > i{ color:var(--danger, #d9534f); } .uibanner.info > i{ color:var(--dim); }
+.uibanner.ok > i{ color:var(--accent); } .uibanner.bad > i{ color:var(--danger, #d9544b); } .uibanner.info > i{ color:var(--dim); }
 .uibanner .uibanner-t{ flex:1; min-width:0; }
 .uibanner .uibanner-t b{ font-weight:800; }
 
@@ -17,7 +17,7 @@
 /* modal scrim (result sheet and Options sheet): bottom sheet on phones, centred card from 701 px */
 .tr-scrim{ position:fixed; inset:0; z-index:70; display:flex; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.55); overscroll-behavior:contain; animation:trfade .18s ease-out; }
 :root[data-theme="light"] .tr-scrim{ background:rgba(30,28,25,.45); }
-.tr-scrim > .uisheet{ width:100%; max-width:520px; max-height:calc(var(--vh100, 100vh) - 24px); overflow-y:auto; overscroll-behavior:contain; animation:trrise .22s ease-out; }
+.tr-scrim > .uisheet{ width:100%; max-width:520px; max-height:calc(var(--vh100, 100svh) - 24px); overflow-y:auto; overscroll-behavior:contain; animation:trrise .22s ease-out; }
 @media (min-width:701px){ .tr-scrim{ align-items:center; padding:16px; } }
 .tr-scrim[hidden]{ display:none; }
 @keyframes trfade{ from{ opacity:0; } to{ opacity:1; } }
@@ -27,9 +27,9 @@
 /* result card (also used inline, e.g. inside the lesson pane) */
 .tr-res{ text-align:center; padding-top:18px; }
 .tr-res .tr-badge{ display:flex; align-items:center; justify-content:center; width:60px; height:60px; margin:0 auto 6px; border-radius:50%; background:var(--surface-3); color:var(--fg); font-size:32px; line-height:0; }
-.tr-res.ok .tr-badge{ background:var(--accent); color:var(--on-accent); } .tr-res.bad .tr-badge{ background:var(--danger, #d9534f); color:#fff; }
+.tr-res.ok .tr-badge{ background:var(--accent); color:var(--on-accent); } .tr-res.bad .tr-badge{ background:var(--danger, #d9544b); color:#fff; }
 .tr-res .tr-badge img{ width:70%; height:70%; object-fit:contain; }
-.tr-res .tr-title{ margin:4px 0 2px; font-size:22px; font-weight:800; outline:none; }
+.tr-res .tr-title{ margin:4px 0 2px; font-size:22px; font-weight:800; }
 .tr-res .tr-sub{ margin:0 0 10px; color:var(--dim); font-size:15px; }
 .tr-res .tr-text{ margin:6px 0 12px; padding:10px 12px; border-radius:12px; background:var(--surface-2); color:var(--fg); font-size:15px; line-height:1.45; text-align:start; }
 .tr-res .tr-text[dir="rtl"]{ font-size:18px; line-height:2; }

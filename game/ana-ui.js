@@ -118,14 +118,14 @@ function anaUiPaint() {
   const op = $('anaOpen');
   if (op) {
     const name = auOpeningText();
-    const h = exOn() && explore ? `<button type="button" class="ao-main" data-au="main" title="Back to the main line (Esc)">${auIc('undo-2')} Main line</button><span class="ao-t">Side line ${esc(ExploreCore.branchHead(explore.base, explore.off, explore.stash.sans[explore.base - 1]).replace(/^From /, 'from '))} · ${esc(name)}</span>`
+    const h = exOn() && explore ? `<button type="button" class="ao-main" data-au="main" title="Back to the main line (Esc)">${auIc('undo-2')} Main line</button><span class="ao-t">Side line ${esc(ExploreCore.branchHead(explore.base, explore.off, explore.stash.sans[explore.base - 1]).replace(/^From /, 'from '))}, ${esc(name)}</span>`
       : `<span class="ao-t">${esc(name)}</span>`;
     if (op.dataset.h !== h) { op.innerHTML = h; op.dataset.h = h; }
   }
   const ev = $('anaEvalH');
   if (ev) { // phones: a thin horizontal evaluation bar under the title (the vertical bar does not fit next to a full-width board)
     const e = rvEvalNow() || anaEval, pct = !e ? 50 : e.mate != null ? (e.cp >= 0 ? 100 : 0) : 50 + 50 * Math.tanh(e.cp / 600);
-    ev.firstChild.style.width = pct.toFixed(1) + '%'; ev.classList.toggle('flip', !!flipped);
+    ev.firstChild.style.transform = `scaleX(${(pct / 100).toFixed(3)})`; ev.classList.toggle('flip', !!flipped);
   }
   auPaintClasses();
   if (AU.exp) auExpUpdate();
@@ -166,7 +166,7 @@ function auExpRow(i, san, cells, label, cls) {
 function auExpRender() {
   const box = $('anaExp'); if (!box) return;
   const S = AU.expShow || {}, off = positions[0].turn === 'b' ? 1 : 0, num = (san) => ExploreCore.plyLabel(view, off, san);
-  let h = `<div class="ax-head"><span class="ax-t">${auIc('book-open')} Opening explorer</span><span class="ax-src">Master games · lichess.org</span>` +
+  let h = `<div class="ax-head"><span class="ax-t">${auIc('book-open')} Opening explorer</span><span class="ax-src">Master games from lichess.org</span>` +
     `<button type="button" class="ax-x" data-ax="close" aria-label="Close the explorer">${auIc('x')}</button></div>`;
   const name = S.ok && S.data.opening ? S.data.opening : null;
   if (name) h += `<div class="ax-name">${name.eco ? `<b>${esc(name.eco)}</b> ` : ''}${esc(name.name)}</div>`;
@@ -180,7 +180,7 @@ function auExpRender() {
     const M = S.data.moves;
     if (!M.length) h += `<div class="ax-note sub">No master games from this position.</div>${auStd() ? book() : ''}`;
     else {
-      h += `<div class="ax-cols" aria-hidden="true"><span>Move</span><span>Games</span><span>White · Draw · Black</span><span>Rating</span></div><div class="ax-list" role="list">`;
+      h += `<div class="ax-cols" aria-hidden="true"><span>Move</span><span>Games</span><span>White, draw, black</span><span>Rating</span></div><div class="ax-list" role="list">`;
       h += M.map((m, i) => {
         const seg = (c, v) => `<i class="${c}" style="width:${v}%">${v >= 14 ? `<b>${v}</b>` : ''}</i>`;
         return auExpRow(i, m.san, `<span class="ax-san">${esc(num(m.san))}</span><span class="ax-n">${esc(ExplorerCore.fmtCount(m.games))}</span><span class="ax-bar">${seg('w', m.w)}${seg('d', m.d)}${seg('b', m.b)}</span><span class="ax-avg">${m.avg ? m.avg : '–'}</span>`,
@@ -231,7 +231,7 @@ function auLoadSession(x) {
 function auPrevSheet() {
   const L = auSessions();
   const row = (x, i) => `<div class="uirow as-row"><button type="button" class="as-open" data-i="${i}"><i class="uirow-i">${auIc('book-marked')}</i><span class="uirow-t">${esc(auSessTitle(x))} <span class="uirow-v">${esc(x.res || '*')}</span>` +
-    `<span class="uirow-s">${esc(new Date(x.t).toLocaleDateString())} · ${x.n || x.mv.length} move${(x.n || x.mv.length) === 1 ? '' : 's'}${x.side ? ' · side line' : ''}${SetupCore.isStandardStart(x.fen) ? '' : ' · custom start'}</span></span></button>` +
+    `<span class="uirow-s">${esc(new Date(x.t).toLocaleDateString())}, ${x.n || x.mv.length} move${(x.n || x.mv.length) === 1 ? '' : 's'}${x.side ? ', side line' : ''}${SetupCore.isStandardStart(x.fen) ? '' : ', custom start'}</span></span></button>` +
     `<button type="button" class="as-del" data-d="${i}" aria-label="Delete ${esc(auSessTitle(x))}, ${esc(new Date(x.t).toLocaleDateString())}" title="Delete">${auIc('trash-2')}</button></div>`;
   modal({ title: 'Saved analyses', cls: 'optsheet', kind: 'anaprev', html: L.length ? `<div class="uilist">${L.map(row).join('')}</div>` : (window.Shell ? Shell.empty('book-marked', 'No saved analyses yet', '', 'Use Options › Save analysis to keep one here.') : '<p class="sub">No saved analyses yet.</p>'),
     buttons: [{ text: 'Close' }],
@@ -259,7 +259,7 @@ function auPractice() {
   let col = s.turn;
   const seg = () => `<span class="seg" role="radiogroup" aria-label="You play">${[['w', 'White'], ['b', 'Black']].map(([k, t]) => `<button type="button" role="radio" data-col="${k}" aria-checked="${col === k}" class="${col === k ? 'on' : ''}">${t}${k === s.turn ? ' (to move)' : ''}</button>`).join('')}</span>`;
   modal({ title: 'Practice vs computer', cls: 'optsheet', kind: 'anapractice', html:
-    `<div class="uilist"><div class="uirow uiseg"><i class="uirow-i">${auIc('user')}</i><span class="uirow-t">You play<span class="uirow-s">From this position · no clock</span></span>${seg()}</div></div>` +
+    `<div class="uilist"><div class="uirow uiseg"><i class="uirow-i">${auIc('user')}</i><span class="uirow-t">You play<span class="uirow-s">From this position, no clock</span></span>${seg()}</div></div>` +
     `<div class="uilist-h">Opponent</div><div class="uilist" role="radiogroup" aria-label="Opponent">${BOTS.map((b) => `<button type="button" class="uirow" role="radio" data-bot="${esc(b.id)}" aria-checked="${b.id === bot}"><i class="uirow-i au-av">${window.avatarHtml ? avatarHtml(b) : esc(b.avatar)}</i><span class="uirow-t">${esc(b.name)}<span class="uirow-s">≈ ${esc(b.elo)}</span></span><span class="uiradio"></span></button>`).join('')}</div>`,
     buttons: [{ text: 'Start game', cls: 'primary', icon: 'play', fn: () => { if (window.Store) Store.set('chessBot', bot); location.href = `game.html?new=bot&bot=${encodeURIComponent(bot)}&color=${col}&tc=none&fen=${encodeURIComponent(fen)}`; } }, { text: 'Cancel' }],
     init(b) {
@@ -312,10 +312,10 @@ function auHubOpen(auto) {
     });
   }
   const n = auSessions().length, has = positions && (moves.length || !auStd() || exOn()), t = auTitle();
-  const row = (h, icon, title, sub, tag) => `<${tag || 'button type="button"'} class="uirow ah-row" data-h="${h}"${tag ? ' href="history.html"' : ''}><i class="uirow-i ah-ic">${auIc(icon)}</i><span class="uirow-t">${title}<span class="uirow-s">${sub}</span></span><i class="ah-go" aria-hidden="true">${auIc('chevron-right')}</i></${tag ? 'a' : 'button'}>`;
+  const row = (h, icon, title, sub, tag) => `<${tag || 'button type="button"'} class="uirow ah-row" data-h="${h}"${tag ? ' href="history.html"' : ''}><i class="uirow-i ah-ic">${auIc(icon)}</i><span class="uirow-t">${title}<span class="uirow-s">${sub}</span></span></${tag ? 'a' : 'button'}>`;
   hub.innerHTML = `<div class="ah-card"><header class="uihead ah-head"><a class="uihead-b" href="history.html" aria-label="Back to My Games">${auIc('arrow-left')}</a><h1 id="anaHubT">${auIc('microscope')} Analysis</h1>` +
     `<button type="button" class="uihead-b" data-h="close" aria-label="Show the board" title="Show the board">${auIc('x')}</button></header>` +
-    (has ? `<div class="uilist ah-list ah-cont">${row('cont', 'play', 'Continue where you left off', `${esc(t.t)} · ${moves.length} move${moves.length === 1 ? '' : 's'}`)}</div>` : '') +
+    (has ? `<div class="uilist ah-list ah-cont">${row('cont', 'play', 'Continue where you left off', `${esc(t.t)}, ${moves.length} move${moves.length === 1 ? '' : 's'}`)}</div>` : '') +
     `<div class="uilist ah-list">` + row('paste', 'clipboard-paste', 'Paste PGN or FEN', 'Import any game or position') +
     row('setup', 'pencil', 'Set up position', 'Place the pieces, then analyse') + row('new', 'microscope', 'New analysis', 'Start with a new board') +
     row('games', 'history', 'My games', 'Pick a finished game to analyse', 'a') +

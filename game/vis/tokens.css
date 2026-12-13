@@ -11,12 +11,12 @@
      --gold-line    gold border / ring
      --gold-bright  always-bright gold, for surfaces that stay dark in both themes (the Learn page) */
 :root{
-  --gold:#f6c945; --gold-strong:#f6c945; --on-gold:#2b2100;
-  --gold-soft:rgba(246,201,69,.14); --gold-line:rgba(246,201,69,.55); --gold-bright:#f6c945;
+  --gold:#fbc745; --gold-strong:#fbc745; --on-gold:#2d2000;
+  --gold-soft:rgba(251,199,69,.14); --gold-line:rgba(251,199,69,.55); --gold-bright:#fbc745;
 }
 :root[data-theme="light"]{
-  --gold:#785100; --gold-strong:#f2bb2a; --on-gold:#2b2100;
-  --gold-soft:rgba(214,152,0,.15); --gold-line:#d9a520; --gold-bright:#f6c945;
+  --gold:#715504; --gold-strong:#f2bb2a; --on-gold:#2d2000;
+  --gold-soft:rgba(206,157,0,.15); --gold-line:#d7a61f; --gold-bright:#fbc745;
 }
 
 /* ---------- Home dashboard: the Daily puzzle tile icon ---------- */

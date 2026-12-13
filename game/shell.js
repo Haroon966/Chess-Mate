@@ -19,7 +19,7 @@
   // board palettes: id -> [light, dark]; single source is theme.js (window.Theme.boards). Old ids (green, brown, blue, gray,
   // purple) still resolve (non-enumerable aliases) so saved settings keep working; the default palette is Walnut.
   const THEMES = {};
-  ((root.Theme && root.Theme.boards) || [{ id: 'walnut', l: '#ecd9b9', d: '#a8754f' }]).forEach((b) => { THEMES[b.id] = [b.l, b.d]; });
+  ((root.Theme && root.Theme.boards) || [{ id: 'walnut', l: '#eadab9', d: '#a8754f' }]).forEach((b) => { THEMES[b.id] = [b.l, b.d]; });
   Object.entries((root.Theme && root.Theme.alias) || {}).forEach(([k, v]) => { if (THEMES[v]) Object.defineProperty(THEMES, k, { value: THEMES[v], enumerable: false }); });
   if (!THEMES.green) Object.defineProperty(THEMES, 'green', { value: THEMES.walnut || Object.values(THEMES)[0], enumerable: false });
   const tcOf = (k) => TCS.find((t) => t.k === k && t.base) || null;
@@ -63,7 +63,7 @@
   const nav = document.createElement('nav');
   nav.id = 'sidenav'; nav.setAttribute('aria-label', 'Main');
   nav.innerHTML = `<a class="brand" href="index.html"><img class="appicon" src="icons/icon-192.png" alt="" width="34" height="34">Chess Mate</a>${side}` +
-    `<div class="grow"></div>${sideEnd}<button class="snl" id="muteBtn" type="button"><i>${ico('soundOn')}</i><span>Sound: On</span></button><div class="ver">Local · v0.6</div>`;
+    `<div class="grow"></div>${sideEnd}<button class="snl" id="muteBtn" type="button"><i>${ico('soundOn')}</i><span>Sound: On</span></button><div class="ver">Local, v0.6</div>`;
 
   const tabs = document.createElement('nav');
   tabs.id = 'tabbar'; tabs.setAttribute('aria-label', 'Main');

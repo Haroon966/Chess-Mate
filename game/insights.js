@@ -120,7 +120,7 @@ ${lk ? `<p class="ins-big">${esc(lk.text)}</p>` : '<p>Not enough data yet.</p>'}
     const pe = S.phaseErr;
     const body = have < 1 ? hint('No phase data yet.')
       : IC.barChart(rows, { id: 'insPh', title: 'Accuracy by game phase', desc: rows.map((r) => `${r.label} ${pct(r.value)}`).join(', ') })
-        + `<p class="sub ins-note">Serious errors per game: ${IC.PHASES.map((p) => `${cap(p)} ${pe[p].perGame.toFixed(1)}`).join(' · ')}</p>`
+        + `<p class="sub ins-note">Serious errors per game: ${IC.PHASES.map((p) => `${cap(p)} ${pe[p].perGame.toFixed(1)}`).join(', ')}</p>`
         + srTable('Accuracy by phase', ['Phase', 'Accuracy', 'Serious errors per game'], IC.PHASES.map((p) => [cap(p), pct(S.phase[p]), pe[p].perGame.toFixed(1)]));
     return `<section class="card" aria-labelledby="insPhH"><h2 id="insPhH">${ic('route')} Game phases</h2>${body}</section>`;
   }
@@ -134,17 +134,17 @@ ${lk ? `<p class="ins-big">${esc(lk.text)}</p>` : '<p>Not enough data yet.</p>'}
       : IC.barChart(wdlRows(groups), { id: 'insTc', labelW: 70, title: 'Results by time control', desc: groups.map(([l, g]) => `${l}: ${g.win} won, ${g.draw} drawn, ${g.loss} lost`).join('; ') })
         + `<div class="ins-legend"><span><i class="win"></i>Won</span><span><i class="draw"></i>Drawn</span><span><i class="loss"></i>Lost</span><span class="dim">% = score</span></div>`
         + srTable('Results by time control', ['Time control', 'Games', 'Won', 'Drawn', 'Lost', 'Score', 'Accuracy'], groups.map(([l, g]) => [l, g.n, g.win, g.draw, g.loss, g.score == null ? '–' : g.score + '%', pct(g.acc)]))
-        + `<ul class="ins-mini">${groups.map(([l, g]) => `<li><b>${esc(l)}</b> ${g.n} game${g.n === 1 ? '' : 's'} · accuracy ${pct(g.acc)}</li>`).join('')}</ul>`;
+        + `<ul class="ins-mini">${groups.map(([l, g]) => `<li><b>${esc(l)}</b> ${g.n} game${g.n === 1 ? '' : 's'}, accuracy ${pct(g.acc)}</li>`).join('')}</ul>`;
     return `<section class="card" aria-labelledby="insTcH"><h2 id="insTcH">${ic('timer')} By time control</h2>${body}</section>`;
   }
   function colourCard(S) {
-    const c = (k, name) => { const g = S.byColor[k]; return `<div class="ins-col ${k}"><span class="ins-pc" aria-hidden="true"></span><div><b>${name}</b><span>${g.n} game${g.n === 1 ? '' : 's'} · score ${g.score == null ? '–' : g.score + '%'} · accuracy ${pct(g.acc)}</span></div></div>`; };
+    const c = (k, name) => { const g = S.byColor[k]; return `<div class="ins-col ${k}"><span class="ins-pc" aria-hidden="true"></span><div><b>${name}</b><span>${g.n} game${g.n === 1 ? '' : 's'}, score ${g.score == null ? '–' : g.score + '%'}, accuracy ${pct(g.acc)}</span></div></div>`; };
     return `<section class="card" aria-labelledby="insColH"><h2 id="insColH">${ic('scale')} By colour</h2><div class="ins-cols">${c('w', 'White')}${c('b', 'Black')}</div></section>`;
   }
   function openingsCard(S) {
     const o = S.openings;
     if (!o.all.length) return `<section class="card" aria-labelledby="insOpH"><h2 id="insOpH">${ic('book-open')} Openings</h2>${hint('Openings show up once you have 2 or more analysed games in the same opening (imported chess.com games carry the opening name).')}</section>`;
-    const li = (x) => `<li><span class="nm">${esc(x.name)}</span><span class="st">${x.n} games · ${x.win}/${x.draw}/${x.loss} · <b>${x.score}%</b>${x.acc != null ? ' · ' + pct(x.acc) + ' acc.' : ''}</span></li>`;
+    const li = (x) => `<li><span class="nm">${esc(x.name)}</span><span class="st">${x.n} games, ${x.win}/${x.draw}/${x.loss}, <b>${x.score}%</b>${x.acc != null ? ', ' + pct(x.acc) + ' acc.' : ''}</span></li>`;
     return `<section class="card" aria-labelledby="insOpH"><h2 id="insOpH">${ic('book-open')} Openings</h2>
 ${o.worst.length ? `<h3 class="bad">${ic('trending-down')} Your weakest</h3><ul class="ins-ops">${o.worst.map(li).join('')}</ul>` : ''}
 ${o.best.length ? `<h3 class="good">${ic('trending-up')} Your best</h3><ul class="ins-ops">${o.best.map(li).join('')}</ul>` : ''}
@@ -193,7 +193,7 @@ ${o.best.length ? `<h3 class="good">${ic('trending-up')} Your best</h3><ul class
     if (!opp && r.mode === 'bot' && r.bot && (W.BOTS || W.botById)) { const b = W.botById ? W.botById(r.bot) : W.BOTS.find((x) => x.id === r.bot); if (b) opp = b.name; }
     if (!opp) opp = r.mode === 'two' ? 'Two players' : r.white && r.black ? `${r.white} vs ${r.black}` : 'Opponent';
     const src = r.mode === 'import' ? (r.src === 'chess.com' ? 'chess.com' : r.src === 'lichess' ? 'Lichess' : 'PGN') : r.mode === 'bot' ? 'vs bot' : 'local';
-    return { opp, sub: [date(r.date), r.timeClass ? tcName(r.timeClass) : '', r.result || '', src].filter(Boolean).join(' · ') };
+    return { opp, sub: [date(r.date), r.timeClass ? tcName(r.timeClass) : '', r.result || '', src].filter(Boolean).join(', ') };
   }
 
   // one game of the picker: the shared GameRow (game-row.js) with a checkbox; falls back to a plain label without game-row.js
@@ -247,10 +247,10 @@ ${P.length > L.length ? `<p class="sub">Showing the newest ${L.length}.</p>` : '
       box.querySelector('#insCancel').onclick = cancel;
     }
     D.getElementById('insRunTxt').textContent = cur ? `Game ${b.i + 1} of ${N}` : 'Finishing…';
-    D.getElementById('insRunSub').textContent = lb ? `${lb.opp} · ${lb.sub} · ${Math.round((b.p || 0) * 100)}%` : '';
-    D.getElementById('insRunBar').style.width = overall + '%';
+    D.getElementById('insRunSub').textContent = lb ? `${lb.opp}, ${lb.sub}, ${Math.round((b.p || 0) * 100)}%` : '';
+    D.getElementById('insRunBar').style.transform = `scaleX(${overall / 100})`;
     D.getElementById('insRunPb').setAttribute('aria-valuenow', overall);
-    D.getElementById('insGameBar').style.width = Math.round((b.p || 0) * 100) + '%';
+    D.getElementById('insGameBar').style.transform = `scaleX(${Math.round((b.p || 0) * 100) / 100})`;
   }
 
   let blobUrl = null;

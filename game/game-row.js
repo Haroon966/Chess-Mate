@@ -112,9 +112,9 @@
     if (m.tc) meta.push((TC_ICON[m.timeClass] ? ic(TC_ICON[m.timeClass], 'gr-tci') : '') + esc(m.tc));
     if (m.moves) meta.push(esc(m.moves + (m.moves === 1 ? ' move' : ' moves')));
     if (m.reason) meta.push(esc(m.reason));
-    const ana = m.analysed ? `<span class="gr-ana" title="Analysed${m.acc != null ? ', your accuracy ' + esc(m.acc) + '%' : ''}">${ic('check')}Analysed${m.acc != null ? ` · ${esc(m.acc)}%` : ''}</span>` : '';
+    const ana = m.analysed ? `<span class="gr-ana" title="Analysed${m.acc != null ? ', your accuracy ' + esc(m.acc) + '%' : ''}">${ic('check')}Analysed${m.acc != null ? `, ${esc(m.acc)}%` : ''}</span>` : '';
     const inner = `${avatar(m)}<span class="gr-txt"><span class="gr-t">${title(m)}</span>` +
-      `<span class="gr-s">${meta.filter(Boolean).join(' · ')}</span>` +
+      `<span class="gr-s">${meta.filter(Boolean).join(', ')}</span>` +
       (m.opening ? `<span class="gr-s gr-op" title="${esc(m.opening)}">${esc(m.opening)}</span>` : '') +
       (m.note ? `<span class="gr-s gr-note">${esc(m.note)}</span>` : '') + (side ? `<span class="sr-only"> ${side}.</span>` : '') + `</span>` +
       `<span class="gr-r"><span class="gr-res ${out}">${esc(m.resText || '*')}</span>${ana || (opts.cta ? `<span class="gr-cta" aria-hidden="true">${esc(opts.cta)}</span>` : '')}</span>`;

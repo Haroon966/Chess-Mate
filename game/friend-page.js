@@ -11,7 +11,7 @@
     const d = Store.getJSON('chessGameV1', null);
     if (!(d && d.v === 1 && !d.ana && !d.result && d.mode === 'two' && Array.isArray(d.moves) && d.moves.length)) return '';
     const tc = d.tc ? C.fromKey(d.tc) : null;
-    return `<div class="resumebar" id="tresume"><span>${I('users')} Game in progress · Move ${Math.floor(d.moves.length / 2) + 1} · ${esc(tc ? tc.name : 'No clock')}</span><a href="game.html?mode=two">Resume</a></div>`;
+    return `<div class="resumebar" id="tresume"><span>${I('users')} Game in progress, Move ${Math.floor(d.moves.length / 2) + 1}, ${esc(tc ? tc.name : 'No clock')}</span><a href="game.html?mode=two">Resume</a></div>`;
   }
   const U = UI.mount({
     root, selKey: 'selFriend', title: 'Play a friend', back: '', noClock: true, startLabel: 'Start game', playerHint: ['White', 'Black'],

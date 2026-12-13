@@ -26,7 +26,7 @@
   const resumeInfo = (d) => {
     const bot = d.bot ? botOf(d.bot) : null, ply = d.moves.length, tc = d.tc ? tcOf(d.tc) : null;
     return { bot, ply, tc, title: bot ? `vs ${bot.name}` : 'Two players', icon: bot ? AV(bot) : I('users'), color: bot ? bot.color : '#4a4743', href: 'game.html?mode=' + (bot ? 'bot' : 'two'),
-      sub: `Move ${Math.floor(ply / 2) + 1} · ${tc ? tc.label : d.tc && d.tc !== 'none' ? 'Custom clock' : 'No clock'}` };
+      sub: `Move ${Math.floor(ply / 2) + 1}, ${tc ? tc.label : d.tc && d.tc !== 'none' ? 'Custom clock' : 'No clock'}` };
   };
   const outcome = (r) => { // from the player's point of view when playing a bot (or for an imported game, from r.color's side)
     if (r.mode === 'import' && (r.color === 'w' || r.color === 'b')) {
@@ -61,14 +61,14 @@
       .map(([p, k], i) => `<div class="tile ${k} t${i}"><img src="pieces/${p}.png" alt=""></div>`).join('');
     const pts = [0, .1, .15, .1, .4, .5, .3, -.9, -1.1, -.8, .2, 1.4, 1.8, 2.6, 3.4];
     const gd = pts.map((v, i) => `${i ? 'L' : 'M'}${(i / (pts.length - 1) * 300).toFixed(1)},${(60 - Math.max(-4, Math.min(4, v)) * 14).toFixed(1)}`).join(' ');
-    const graph = `<svg viewBox="0 0 300 120" role="img" aria-label="Example evaluation graph with a blunder"><rect width="300" height="120" style="fill:var(--surface-1,#232220)" rx="8"/><line x1="0" x2="300" y1="60" y2="60" style="stroke:var(--line,#444)" stroke-dasharray="4 4"/><path d="${gd}L300,60L0,60Z" style="fill:color-mix(in srgb, var(--green,#81b64c) 18%, transparent)"/><path d="${gd}" fill="none" style="stroke:var(--green,#81b64c)" stroke-width="3"/><circle cx="150" cy="${60 + 0.9 * 14}" r="6" fill="#e0443e"/><text x="160" y="92" fill="#e0443e" font-size="11" font-weight="800">?? blunder</text></svg>`;
-    const coaches = [['ayesha', '#e8572a'], ['sana', '#2b8bb5'], ['bilal', '#3f9a6c'], ['hamza', '#8f6bc9']]
+    const graph = `<svg viewBox="0 0 300 120" role="img" aria-label="Example evaluation graph with a blunder"><rect width="300" height="120" style="fill:var(--surface-1,#232220)" rx="8"/><line x1="0" x2="300" y1="60" y2="60" style="stroke:var(--line,#444)" stroke-dasharray="4 4"/><path d="${gd}L300,60L0,60Z" style="fill:color-mix(in srgb, var(--green,#7bb751) 18%, transparent)"/><path d="${gd}" fill="none" style="stroke:var(--green,#7bb751)" stroke-width="3"/><circle cx="150" cy="${60 + 0.9 * 14}" r="6" fill="#e0443e"/><text x="160" y="92" fill="#e0443e" font-size="11" font-weight="800">?? blunder</text></svg>`;
+    const coaches = [['ayesha', '#e9543b'], ['sana', '#3e87bb'], ['bilal', '#2f9b76'], ['hamza', '#936ac6']]
       .map(([id, c]) => `<div class="b9" style="background:${c}"><img class="avimg" src="icons/av/coach-${id}.webp" alt="" draggable="false" decoding="async"></div>`).join('');
     // phones: an app-style dashboard replaces the marketing hero (CSS shows .hdash and hides .hs.hero at <=820px)
     const pz = Store.getJSON('chessPuzzlesV1', null), pzR = pz && pz.v === 1 && pz.played ? Math.round(pz.rating) : null;
     const hdRt = () => { // rating.js: your bot-game rating (else the roster range)
       let s = null; try { if (window.Rating) { s = Rating.state(); if (!s.n) s = null; } } catch (e) {}
-      return s ? 'Your rating ' + Rating.fmt(s) + ' · ' + s.n + ' game' + (s.n === 1 ? '' : 's') : BOTS.length + ' bots · ' + lo + ' to ' + hi;
+      return s ? 'Your rating ' + Rating.fmt(s) + ', ' + s.n + ' game' + (s.n === 1 ? '' : 's') : BOTS.length + ' bots, ' + lo + ' to ' + hi;
     };
     const hr = new Date().getHours(), greet = hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
     // art: icons/home/<art>.webp (AI-drawn, sliced by scripts/slice-icon-sheet.py); tiles without art keep their Lucide icon
@@ -79,8 +79,8 @@
   <header class="hd-top"><img src="icons/icon-192.png" alt="" width="40" height="40"><span class="hd-brand"><b>Chess Mate</b><small>${greet}</small></span>
     <a class="hd-me" href="settings.html" aria-label="Profile and settings${rt ? ', rating ' + esc(rt.txt) : ''}" title="Profile and settings">${rt ? `${I('user-round')}<b>${esc(rt.txt)}</b>` : I('settings')}</a></header>
   <h1 class="hd-hi">Ready for a game?</h1>
-  ${r ? `<a class="hd-resume" id="hdResume" href="${r.href}"><span class="hd-av" style="background:${r.color}">${r.icon}</span><span class="hd-t"><b>Resume game</b><small>${esc(r.title)} · ${esc(r.sub)}</small></span>${I('chevron-right')}</a>` : ''}
-  <a class="hd-play" id="hdPlay" href="play.html">${art('play')}<span class="hd-t"><b>${r ? 'New game vs a bot' : 'Play a bot'}</b><small id="hdRating">${esc(hdRt())}</small></span>${I('chevron-right')}</a>
+  ${r ? `<a class="hd-resume" id="hdResume" href="${r.href}"><span class="hd-av" style="background:${r.color}">${r.icon}</span><span class="hd-t"><b>Resume game</b><small>${esc(r.title)}, ${esc(r.sub)}</small></span></a>` : ''}
+  <a class="hd-play" id="hdPlay" href="play.html">${art('play')}<span class="hd-t"><b>${r ? 'New game vs a bot' : 'Play a bot'}</b><small id="hdRating">${esc(hdRt())}</small></span></a>
   <div class="hd-grid">
     ${tile('puzzles.html?mode=daily', 'art:puzzles', 'Daily puzzle', pzR ? 'Rating ' + pzR : '2000 puzzles')}
     ${tile('learn.html', 'art:learn', 'Learn', doneN ? doneN + ' lessons done' : 'Guided lessons', 'hdLearnSub')}
@@ -101,7 +101,7 @@
   <div class="hvis">${window.HomeBoard ? HomeBoard.markup() : ''}</div>
   <div class="htxt"><h1>Play Chess<br>Right Here</h1><p>${BOTS.length} bots from ${lo} to ${hi}, guided lessons with a talking coach, and a full game review. Free, offline, no sign-up.</p>
     <a class="hgo" id="hGo" href="play.html">${r ? 'Play a New Game' : 'Get Started'}</a>
-    ${r ? `<a class="hsec" id="cResume" href="${r.href}">${I('play')} Resume game · ${esc(r.title)} · ${esc(r.sub)}</a>` : ''}</div>
+    ${r ? `<a class="hsec" id="cResume" href="${r.href}">${I('play')} Resume game, ${esc(r.title)}, ${esc(r.sub)}</a>` : ''}</div>
 </section>
 <div id="dailyGoal"></div>
 <section class="hs"><div class="htxt left"><h2>Improve Your Game with Lessons</h2><p id="lessonSub">${doneN ? doneN + ' lessons done. Pick up where you left off.' : 'Short, guided lessons from a coach who talks you through every move.'}</p><a class="hbtn" id="cLesson" href="learn.html">${I('graduation-cap')} ${doneN ? 'Continue Learning' : 'Start a Lesson'}</a></div>
@@ -142,7 +142,7 @@
         const ord = x.units.flatMap((u) => u.lessons).map((id) => by[id]).filter(Boolean); ls = ord.concat(ls.filter((l) => !ord.includes(l)));
       }
       const done = ls.filter((l) => prog.done && prog.done[l.id]).length, next = ls.find((l) => !(prog.done && prog.done[l.id]));
-      const xp = prog.xp | 0, extra = xp ? ` · ${xp} XP` : '';
+      const xp = prog.xp | 0, extra = xp ? `, ${xp} XP` : '';
       if (done) q('#lessonSub').textContent = (next ? `${done} of ${ls.length} lessons done. Next: ${next.title.en}` : `All ${ls.length} lessons done. Great work!`) + extra;
       else if (ls.length > 17) q('#lessonSub').textContent = `${ls.length} guided lessons from the board to endgames, with a coach who talks you through every move.`;
       const go = q('#cLesson'); if (go && next && done) go.href = 'learn.html?lesson=' + encodeURIComponent(next.id);
@@ -205,7 +205,7 @@
       qa('[data-col]').forEach((e) => (e.onclick = () => { selColor = e.dataset.col; Store.set('chessColor', selColor); render(); }));
       qa('[data-tc]').forEach((e) => (e.onclick = () => { selTc = e.dataset.tc; Store.set('chessTc', selTc); render(); }));
       const d = savedGame(), r = d && d.mode === 'bot' && resumeInfo(d);
-      q('#resume').innerHTML = r && r.bot ? `<div class="resumebar"><span>${AV(r.bot, 'in')} Game in progress ${esc(r.title)} · ${esc(r.sub)}</span><a href="${r.href}" id="resumeBtn">Resume</a></div>` : '';
+      q('#resume').innerHTML = r && r.bot ? `<div class="resumebar"><span>${AV(r.bot, 'in')} Game in progress ${esc(r.title)}, ${esc(r.sub)}</span><a href="${r.href}" id="resumeBtn">Resume</a></div>` : '';
     };
     render();
   }
@@ -240,7 +240,7 @@
     // Switches are real checkboxes (keyboard + screen readers) drawn as .uiswitch. Every storage key is unchanged.
     const sw = (attr, t, sub, on, ic) => `<label class="uirow setsw">${ic ? I(ic, 'seti') : ''}<span class="uirow-t">${t}${sub ? `<span class="uirow-s">${sub}</span>` : ''}</span><input type="checkbox" class="uisw-in" role="switch" ${attr} ${on ? 'checked' : ''}><span class="uiswitch" aria-hidden="true"></span></label>`;
     const tog = (k, t, sub, ic) => sw(`data-k="${k}"`, t, sub, SET[k], ic);
-    const link = (href, ic, t, sub, id) => `<a class="uirow" href="${href}"${id ? ` id="${id}"` : ''}>${I(ic, 'seti')}<span class="uirow-t">${t}${sub ? `<span class="uirow-s">${sub}</span>` : ''}</span>${I('chevron-right', 'setchev')}</a>`;
+    const link = (href, ic, t, sub, id) => `<a class="uirow" href="${href}"${id ? ` id="${id}"` : ''}>${I(ic, 'seti')}<span class="uirow-t">${t}${sub ? `<span class="uirow-s">${sub}</span>` : ''}</span></a>`;
     const act = (id, ic, t, sub, cls) => `<button type="button" class="uirow${cls ? ' ' + cls : ''}" id="${id}">${I(ic, 'seti')}<span class="uirow-t">${t}${sub ? `<span class="uirow-s">${sub}</span>` : ''}</span></button>`;
     const muted = () => (window.getMuted ? window.getMuted() : Store.get('chessMuted') === '1');
     root.innerHTML = Shell.head('Settings', { acts: [{ href: 'about.html', icon: 'info', label: 'About and credits' }], lead: 'Saved on this device only.' }) + `<div class="setpage">
@@ -271,7 +271,7 @@
 <p class="sub setnote">No account and no server: games, history, lesson progress and settings live in this browser. Export a backup to move them to another device or keep them safe. “Keep my data” asks the browser not to clear them when space runs low.</p>
 <div id="installSec"><h2 class="uilist-h">App</h2>
 <div class="uilist setlist">
-  <button type="button" class="uirow" id="installBtn" data-pwa-install style="display:none">${I('smartphone', 'seti')}<span class="uirow-t">Install app<span class="uirow-s">Full screen, works offline</span></span>${I('chevron-right', 'setchev')}</button>
+  <button type="button" class="uirow" id="installBtn" data-pwa-install style="display:none">${I('smartphone', 'seti')}<span class="uirow-t">Install app<span class="uirow-s">Full screen, works offline</span></span></button>
   <div class="uirow setblock"><p class="note" data-pwa-ios-hint style="display:none;margin:0">On iPhone or iPad: tap the Share button, then “Add to Home Screen”.</p><p class="sub m0" id="installState">Open this site in Chrome, Edge or Safari to install it.</p></div>
 </div></div>
 <h2 class="uilist-h">About</h2>
@@ -323,8 +323,8 @@
       q('#voiceSec').style.display = '';
       fetch('coach/coaches.json').then((r) => r.json()).then((j) => { q('#vCoach').innerHTML = j.coaches.map((c) => `<option value="${c.id}">${esc(c.name.en)}</option>`).join(''); }).catch(() => {});
       const paint = async () => {
-        let t = ''; try { const c = PWA.cachedVoices && await PWA.cachedVoices(); if (c) t = Object.entries(c).map(([id, l]) => Object.entries(l).filter(([lang]) => lang === 'en').map(([lang, v]) => `${id}: ${v.complete ? 'ready' : v.count + '/' + v.total}`).join(', ')).filter(Boolean).join(' · '); } catch (e) {}
-        try { const s = PWA.cacheSize && await PWA.cacheSize(); if (s) t += (t ? ' · ' : '') + 'cache ' + bytes(s.usage); } catch (e) {}
+        let t = ''; try { const c = PWA.cachedVoices && await PWA.cachedVoices(); if (c) t = Object.entries(c).map(([id, l]) => Object.entries(l).filter(([lang]) => lang === 'en').map(([lang, v]) => `${id}: ${v.complete ? 'ready' : v.count + '/' + v.total}`).join(', ')).filter(Boolean).join(', '); } catch (e) {}
+        try { const s = PWA.cacheSize && await PWA.cacheSize(); if (s) t += (t ? ', ' : '') + 'cache ' + bytes(s.usage); } catch (e) {}
         q('#vState').textContent = t || 'No voices downloaded yet.';
       };
       paint();
@@ -386,8 +386,8 @@
 <section class="card"><h2>Artwork</h2><ul class="plain"><li>Piece images and app icons were AI-generated by the project owner. Check the generator terms before commercial redistribution.</li></ul></section>
 <section class="card"><h2>Coach voices</h2><ul class="plain"><li>Clips were generated with Microsoft Edge neural text-to-speech voices via the unofficial <code>edge-tts</code> library. Confirm the licence terms before commercial redistribution; regenerate the audio with a clearly licensed voice if in doubt.</li></ul></section>
 <section class="card"><h2>Fonts</h2><ul class="plain"><li>Noto Nastaliq Urdu and Noto Naskh Arabic (SIL Open Font License 1.1), self-hosted with the app (the fonts/ folder) and cached for offline use. No request goes to Google or any other third party for fonts.</li></ul></section>
-<section class="card"><h2>chess.com and Lichess games</h2><ul class="plain"><li>“Analyse my games” fetches your games directly from your browser using chess.com’s and Lichess’s free public APIs (no key, no login). No server of ours is involved.</li><li>The username you type is saved only on this device. Imported games are stored in this browser like your own games and analysed by the engine on your device.</li><li>New games can take a few hours to appear in chess.com’s public data; you can paste a PGN instead.</li></ul></section>
-<section class="card"><h2>Trademarks</h2><p class="m0">“Chess Mate” is a working name. This game is not affiliated with, endorsed by or sponsored by Chess.com, Lichess, Microsoft or Google. Chess.com is a trademark of Chess.com, LLC, and Lichess of the Lichess.org association; they are named here only to say where imported games come from.</p></section>
+<section class="card"><h2>chess.com and Lichess games</h2><ul class="plain"><li><span class="hq">“</span>Analyse my games” fetches your games directly from your browser using chess.com’s and Lichess’s free public APIs (no key, no login). No server of ours is involved.</li><li>The username you type is saved only on this device. Imported games are stored in this browser like your own games and analysed by the engine on your device.</li><li>New games can take a few hours to appear in chess.com’s public data; you can paste a PGN instead.</li></ul></section>
+<section class="card"><h2>Trademarks</h2><p class="m0"><span class="hq">“</span>Chess Mate” is a working name. This game is not affiliated with, endorsed by or sponsored by Chess.com, Lichess, Microsoft or Google. Chess.com is a trademark of Chess.com, LLC, and Lichess of the Lichess.org association; they are named here only to say where imported games come from.</p></section>
 <section class="card"><h2>Version</h2><div class="kv"><span>Interface</span><span>v0.5 (multi-page)</span><span>Storage schema</span><span>${Store.SCHEMA}</span><span>App version</span><span id="swv">–</span></div></section>`;
     if (window.PWA && PWA.swVersion) PWA.swVersion().then((v) => { if (v) q('#swv').textContent = v; }).catch(() => {});
   }

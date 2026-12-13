@@ -3,11 +3,11 @@
    Used on the board (destination square of the move being reviewed), in the move list and in the review summary counts.
    --mv-* are the sticker fills (white glyph >= 3:1 on every one); --c-* (app.css) stay the text/label colours. */
 :root{
-  --mv-brilliant:#7c4dff; --mv-great:#0284c7; --mv-best:#c98500; --mv-excellent:#059669; --mv-good:#4c8f78;
+  --mv-brilliant:#7c4dff; --mv-great:#0284c7; --mv-best:#c98500; --mv-excellent:#01966E; --mv-good:#4f8f75;
   --mv-book:#8d6e63; --mv-inacc:#9a8414; --mv-mistake:#e0482e; --mv-blunder:#d81b55; --mv-miss:#64748b;
   --mv-shadow:drop-shadow(0 1px 1.5px rgba(0,0,0,.42));
 }
-:root[data-theme="light"]{ --mv-shadow:drop-shadow(0 1px 1.5px rgba(40,30,20,.32)); }
+:root[data-theme="light"]{ --mv-shadow:drop-shadow(0 1px 1.5px rgba(38,31,19,.32)); }
 
 /* ---- the sticker image (all three places) ---- */
 .rvb > img, .mk > img{ width:100%; height:100%; display:block; object-fit:contain; filter:var(--mv-shadow); }
@@ -39,8 +39,8 @@
 
 /* ---- class names / counts as text: >= 4.5:1 on both panels (dark values in app.css; light theme fills the missing ones) ---- */
 :root[data-theme="light"] .rvl.best, :root[data-theme="light"] .mk.best{ color:#8a5a00; }
-:root[data-theme="light"] .rvl.good, :root[data-theme="light"] .mk.good{ color:#3d6e5d; }
+:root[data-theme="light"] .rvl.good, :root[data-theme="light"] .mk.good{ color:#3f6e5b; }
 :root[data-theme="light"] .rvl.inacc, :root[data-theme="light"] .mk.inacc{ color:#76630b; }
-:root[data-theme="light"] .rvl.mistake, :root[data-theme="light"] .mk.mistake{ color:#b63a12; }
-:root[data-theme="light"] .mk.brilliant{ color:#5b32d6; } :root[data-theme="light"] .mk.great{ color:#0369a1; } :root[data-theme="light"] .mk.excellent{ color:#047857; }
-:root[data-theme="light"] .mk.book{ color:#7a5a4f; } :root[data-theme="light"] .mk.blunder{ color:#be123c; } :root[data-theme="light"] .mk.miss{ color:#475569; }
+:root[data-theme="light"] .rvl.mistake, :root[data-theme="light"] .mk.mistake{ color:#b73823; }
+:root[data-theme="light"] .mk.brilliant{ color:#612fd4; } :root[data-theme="light"] .mk.great{ color:#0369a1; } :root[data-theme="light"] .mk.excellent{ color:#047857; }
+:root[data-theme="light"] .mk.book{ color:#7a5a4f; } :root[data-theme="light"] .mk.blunder{ color:#bd1148; } :root[data-theme="light"] .mk.miss{ color:#475569; }

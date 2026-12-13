@@ -62,7 +62,7 @@
     const cv = $('pzFx'); if (!cv || !cv.getContext) return;
     const ctx = cv.getContext('2d'); if (!ctx) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr;
-    const cols = ['#81b64c', '#f6c945', '#e0443e', '#4aa3ff', '#ffffff', '#c78bff'];
+    const cols = ['#7bb751', '#fbc745', '#e0443e', '#5ca0ff', '#ffffff', '#c08fff'];
     const ps = []; n = n || 110;
     for (let i = 0; i < n; i++) ps.push({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .45, vx: (Math.random() - .5) * 14 * dpr, vy: (-Math.random() * 14 - 4) * dpr, r: (4 + Math.random() * 5) * dpr, c: cols[i % cols.length], a: Math.random() * 6, va: (Math.random() - .5) * .4 });
     const t0 = performance.now(); cv.hidden = false;

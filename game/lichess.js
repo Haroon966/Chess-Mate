@@ -29,9 +29,9 @@
   const VARIANTS = { chess960: 'Chess960', crazyhouse: 'Crazyhouse', antichess: 'Antichess', atomic: 'Atomic', horde: 'Horde', kingOfTheHill: 'King of the Hill',
     racingKings: 'Racing Kings', threeCheck: 'Three-check' };
   const SPEED = { ultraBullet: 'bullet', bullet: 'bullet', blitz: 'blitz', rapid: 'rapid', classical: 'rapid', correspondence: 'daily' };
-  const HOW = { mate: ' by checkmate', resign: ' by resignation', outoftime: ' on time', timeout: ' — opponent left the game', cheat: ' — cheat detected',
-    variantEnd: ' — variant ending', noStart: ' — opponent did not move' };
-  const DRAWS = { draw: 'Draw', stalemate: 'Draw by stalemate', insufficientMaterialClaim: 'Draw by insufficient material', outoftime: 'Draw — timeout vs insufficient material' };
+  const HOW = { mate: ' by checkmate', resign: ' by resignation', outoftime: ' on time', timeout: ', opponent left the game', cheat: ', cheat detected',
+    variantEnd: ', variant ending', noStart: ', opponent did not move' };
+  const DRAWS = { draw: 'Draw', stalemate: 'Draw by stalemate', insufficientMaterialClaim: 'Draw by insufficient material', outoftime: 'Draw: timeout vs insufficient material' };
   const NO_RESULT = new Set(['created', 'started', 'aborted', 'unknownFinish']);
 
   function normalizeUsername(input) {

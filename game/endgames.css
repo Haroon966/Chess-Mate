@@ -9,7 +9,7 @@
 .eg-next{ display:flex; align-items:center; gap:14px; width:100%; margin:6px 0 4px; padding:14px 16px; border:0; border-radius:14px; background:var(--panel); color:var(--fg);
   font:inherit; text-align:left; cursor:pointer; box-shadow:0 6px 24px rgba(0,0,0,.18); }
 .eg-next .eg-nic{ flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:12px; background:var(--accent); color:var(--on-accent); font-size:24px; line-height:0; }
-.eg-next .eg-nt{ flex:1; min-width:0; } .eg-next small{ display:block; color:var(--dim); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
+.eg-next .eg-nt{ flex:1; min-width:0; } .eg-next small{ display:block; color:var(--dim); font-size:12px; font-weight:800; }
 .eg-next b{ display:block; font-size:17px; } .eg-next .eg-ns{ display:block; color:var(--dim); font-size:14px; margin-top:2px; }
 .eg-next .eg-go{ flex:none; font-size:22px; color:var(--dim); line-height:0; }
 @media (hover:hover){ .eg-next:hover{ background:var(--surface-2); } }
@@ -24,23 +24,23 @@
 .eg-progress{ color:var(--dim); font-size:14px; margin:2px 4px 0; }
 
 /* ---------- drill screen ---------- */
-.eg-train{ --egbw:min(100%, 560px, calc(var(--vh100, 100vh) - 300px)); }
+.eg-train{ --egbw:min(100%, 560px, calc(var(--vh100, 100svh) - 300px)); }
 .eg-top{ display:flex; align-items:center; gap:8px; margin:0 0 10px; min-width:0; }
 .eg-top h1{ flex:1; min-width:0; margin:0; font-size:20px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .eg-count{ flex:none; color:var(--dim); font-weight:700; font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .eg-layout{ display:flex; flex-direction:column; gap:14px; }
 .eg-boardwrap{ position:relative; width:max(240px, var(--egbw)); aspect-ratio:1; margin:0 auto; border-radius:4px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,.3); }
 .eg-board{ width:100%; height:100%; display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); grid-template-rows:repeat(8,minmax(0,1fr)); touch-action:none; -webkit-user-select:none; user-select:none; }
-.eg-sq{ position:relative; min-width:0; min-height:0; cursor:pointer; outline:none; }
+.eg-sq{ position:relative; min-width:0; min-height:0; cursor:pointer; }
 .eg-sq.l{ background:var(--lightsq); } .eg-sq.d{ background:var(--darksq); }
 .eg-sq:focus-visible{ box-shadow:inset 0 0 0 3px #fff, inset 0 0 0 5px rgba(0,0,0,.5); z-index:3; }
 .eg-sq img{ position:absolute; z-index:1; width:auto; max-width:94%; left:50%; top:50%; transform:translate(-50%,-50%); object-fit:contain; pointer-events:none; filter:drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
 .eg-sq img.drag{ z-index:20; filter:drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
 .eg-sq.last::before, .eg-sq.sel::before, .eg-sq.chk::before{ content:""; position:absolute; inset:0; }
 .eg-sq.last::before{ background:var(--hl-to, rgba(246,246,105,.42)); }
-.eg-sq.sel::before{ background:var(--sel-bg, rgba(20,85,30,.45)); box-shadow:inset 0 0 0 3px var(--sel-ring, rgba(255,255,120,.9)); }
-.eg-sq.chk::before{ background:radial-gradient(circle,rgba(255,40,40,1) 0%,rgba(230,0,0,.7) 38%,rgba(169,0,0,0) 74%); }
-.eg-sq.can::after{ content:""; position:absolute; z-index:2; width:30%; height:30%; left:35%; top:35%; border-radius:50%; background:var(--dot, rgba(20,60,20,.35)); pointer-events:none; }
+.eg-sq.sel::before{ background:var(--sel-bg, rgba(44,82,8,.45)); box-shadow:inset 0 0 0 3px var(--sel-ring, rgba(255,255,120,.9)); }
+.eg-sq.chk::before{ background:rgba(229,38,41,.55); box-shadow:inset 0 0 0 4px rgba(190,18,26,.95); }
+.eg-sq.can::after{ content:""; position:absolute; z-index:2; width:30%; height:30%; left:35%; top:35%; border-radius:50%; background:var(--dot, rgba(32,58,9,.35)); pointer-events:none; }
 .eg-sq.can.cap::after{ width:100%; height:100%; left:0; top:0; background:none; border-radius:0; border:4px solid rgba(200,30,30,.55); box-sizing:border-box; }
 .eg-co{ position:absolute; z-index:2; font-style:normal; font-size:clamp(9px, 2.4vw, 12px); font-weight:700; pointer-events:none; line-height:1; }
 .eg-co.r{ left:3px; top:3px; } .eg-co.f{ right:3px; bottom:2px; }
@@ -90,6 +90,6 @@
 }
 @media (min-width:900px){
   .eg-layout{ flex-direction:row; align-items:flex-start; }
-  .eg-boardwrap{ flex:none; width:min(560px, calc(var(--vh100, 100vh) - 180px)); margin:0; }
+  .eg-boardwrap{ flex:none; width:min(560px, calc(var(--vh100, 100svh) - 180px)); margin:0; }
   .eg-side{ flex:1; position:sticky; top:20px; }
 }

@@ -7,19 +7,20 @@
   const W = 1080, H = 1350;
   const FONT = '"Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, "Noto Naskh Arabic", sans-serif';
   const CLS = [ // shown in two rows of four
-    { k: 'brilliant', img: 'brilliant', label: 'Brilliant', c: '#26c2a3' },
-    { k: 'great', img: 'great', label: 'Great', c: '#5c8bd6' },
-    { k: 'best', img: 'best', label: 'Best', c: '#81b64c' },
-    { k: 'excellent', img: 'excellent', label: 'Excellent', c: '#96bc4b' },
+    { k: 'brilliant', img: 'brilliant', label: 'Brilliant', c: '#40c195' },
+    { k: 'great', img: 'great', label: 'Great', c: '#588cd6' },
+    { k: 'best', img: 'best', label: 'Best', c: '#7bb751' },
+    { k: 'excellent', img: 'excellent', label: 'Excellent', c: '#84c05b' },
     { k: 'inacc', img: 'inaccuracy', label: 'Inaccuracy', c: '#f2c14a' },
-    { k: 'mistake', img: 'mistake', label: 'Mistake', c: '#e8932a' },
+    { k: 'mistake', img: 'mistake', label: 'Mistake', c: '#e1981b' },
     { k: 'miss', img: 'miss', label: 'Miss', c: '#ee6b55' },
     { k: 'blunder', img: 'blunder', label: 'Blunder', c: '#d23a35' },
   ];
   const KIND = { brilliant: 'Brilliant', great: 'Great move', best: 'Best move', excellent: 'Excellent', good: 'Good', book: 'Book', inacc: 'Inaccuracy', inaccuracy: 'Inaccuracy', mistake: 'Mistake', miss: 'Miss', blunder: 'Blunder' };
   const IMG_OF = { inacc: 'inaccuracy' };
-  const P = { bg0: '#141a33', bg1: '#24204a', bg2: '#0e3a45', panel: 'rgba(255,255,255,0.065)', line: 'rgba(255,255,255,0.10)', fg: '#f4f2ee', dim: '#b9b8c9', gold: '#f5c451', win: '#7fd38a', loss: '#f08a7e', draw: '#c9c7d6' };
+  const P = { bg0: '#151a33', bg1: '#1c224b', panel: 'rgba(255,255,255,0.065)', line: 'rgba(255,255,255,0.10)', fg: '#f4f2ee', dim: '#b9b8c9', gold: '#f5c451', win: '#99cf75', loss: '#f08a7e', draw: '#c8c7d6' };
 
+  const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const imgCache = {};
   function loadImg(name) {
     if (imgCache[name]) return imgCache[name];
@@ -75,12 +76,10 @@
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
     // background
-    const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, P.bg0); g.addColorStop(0.55, P.bg1); g.addColorStop(1, P.bg2);
+    // one navy, eased from the lighter to the darker shade (smoothstep stops, no banding); no glows
+    const g = ctx.createLinearGradient(0, 0, W * 0.4, H), A = hexRgb(P.bg1), B = hexRgb(P.bg0);
+    for (let k = 0; k <= 12; k++) { const t = k / 12, m = t * t * (3 - 2 * t); g.addColorStop(t, `rgb(${A.map((a, i) => Math.round(a + (B[i] - a) * m)).join(',')})`); }
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const glow = ctx.createRadialGradient(W * 0.85, 120, 10, W * 0.85, 120, 620); glow.addColorStop(0, 'rgba(245,196,81,0.18)'); glow.addColorStop(1, 'rgba(245,196,81,0)');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-    const glow2 = ctx.createRadialGradient(80, H - 80, 10, 80, H - 80, 700); glow2.addColorStop(0, 'rgba(38,194,163,0.16)'); glow2.addColorStop(1, 'rgba(38,194,163,0)');
-    ctx.fillStyle = glow2; ctx.fillRect(0, 0, W, H);
     ctx.textBaseline = 'alphabetic';
 
     // header: app name + date
@@ -92,7 +91,7 @@
     const oc = d.outcome === 'win' ? P.win : d.outcome === 'loss' ? P.loss : d.outcome === 'draw' ? P.draw : P.fg;
     ctx.textAlign = 'left'; ctx.fillStyle = oc;
     ctx.fillText(fit(ctx, headline(d), W - 128, 84, '800'), 64, 250);
-    const sub = [d.white && d.black ? d.white + ' vs ' + d.black : '', d.result && d.result !== '*' ? d.result.replace('1/2-1/2', '½-½') : ''].filter(Boolean).join('  ·  ');
+    const sub = [d.white && d.black ? d.white + ' vs ' + d.black : '', d.result && d.result !== '*' ? d.result.replace('1/2-1/2', '½-½') : ''].filter(Boolean).join(' ,  ');
     if (sub) { ctx.fillStyle = P.dim; ctx.fillText(fit(ctx, sub, W - 128, 34, '500'), 64, 308); }
 
     // accuracy panel
@@ -144,14 +143,14 @@
   // ---------- dialog ----------
   const CSS = `
 .sc-back{ position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.66); display:flex; align-items:center; justify-content:center; padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom)); box-sizing:border-box; }
-.sc-card{ background:var(--panel2,#2b2926); color:var(--fg,#ececec); border:1px solid var(--line,#3a3733); border-radius:18px; padding:16px; max-width:min(460px,100%); max-height:100%; display:flex; flex-direction:column; gap:12px; box-sizing:border-box; box-shadow:0 20px 50px rgba(0,0,0,.45); }
+.sc-card{ background:var(--panel2,#2b2926); color:var(--fg,#eeece9); border:1px solid var(--line,#3a3733); border-radius:18px; padding:16px; max-width:min(460px,100%); max-height:100%; display:flex; flex-direction:column; gap:12px; box-sizing:border-box; box-shadow:0 20px 50px rgba(0,0,0,.45); }
 .sc-card h2{ margin:0; font-size:18px; }
 .sc-prev{ flex:1 1 auto; min-height:0; display:flex; justify-content:center; }
-.sc-prev img{ max-width:100%; max-height:min(64vh,560px); width:auto; height:auto; border-radius:12px; display:block; aspect-ratio:1080/1350; background:#1b1f3b; }
-.sc-wait{ color:var(--dim,#a7a6a2); padding:40px 0; text-align:center; }
+.sc-prev img{ max-width:100%; max-height:min(64svh,560px); width:auto; height:auto; border-radius:12px; display:block; aspect-ratio:1080/1350; background:#1a1f3b; }
+.sc-wait{ color:var(--dim,#a8a6a2); padding:40px 0; text-align:center; }
 .sc-btns{ display:flex; gap:8px; flex-wrap:wrap; }
-.sc-btns button{ flex:1 1 0; font:inherit; font-weight:700; border:0; border-radius:10px; padding:11px 12px; min-height:44px; cursor:pointer; background:var(--line,#3a3733); color:var(--fg,#ececec); display:inline-flex; align-items:center; justify-content:center; gap:6px; }
-.sc-btns button.pri{ background:var(--accent,#81b64c); color:var(--on-accent,#14230b); }
+.sc-btns button{ flex:1 1 0; font:inherit; font-weight:700; border:0; border-radius:10px; padding:11px 12px; min-height:44px; cursor:pointer; background:var(--line,#3a3733); color:var(--fg,#eeece9); display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.sc-btns button.pri{ background:var(--accent,#7bb751); color:var(--on-accent,#14230b); }
 .sc-btns button[disabled]{ opacity:.5; cursor:default; } .sc-btns button[hidden]{ display:none; }
 `;
   function injectCSS() { if (document.getElementById('shareCardCss')) return; const s = document.createElement('style'); s.id = 'shareCardCss'; s.textContent = CSS; document.head.appendChild(s); }
@@ -208,7 +207,7 @@
       if (can) {
         sh.hidden = false;
         sh.onclick = () => {
-          navigator.share({ files: [file], title: 'Chess Mate: ' + headline(data), text: headline(data) + ' · accuracy ' + fmtAcc(data.accYou) })
+          navigator.share({ files: [file], title: 'Chess Mate: ' + headline(data), text: headline(data) + ', accuracy ' + fmtAcc(data.accYou) })
             .catch((e) => { if (e && e.name !== 'AbortError' && root.Shell && Shell.toast) Shell.toast('Could not share. Try Download.'); });
         };
         sh.focus();

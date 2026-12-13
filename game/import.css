@@ -70,13 +70,13 @@
 .imp-prof-r{ font-size:12px; color:var(--dim-2); white-space:nowrap; display:flex; gap:8px; }
 .imp-rt{ display:inline-flex; align-items:center; gap:2px; }
 .imp-rt .lc{ width:12px; height:12px; color:var(--dim); }
-.imp-me-ic{ color:#d9a400; fill:#e0b000; } /* gold star: readable on both themes */
+.imp-me-ic{ color:#d9a400; fill:#e4ae02; } /* gold star: readable on both themes */
 .imp-prof-x{ flex:none; width:36px; min-height:44px; border:0; background:none; color:var(--dim); cursor:pointer; border-radius:0 11px 11px 0; display:flex; align-items:center; justify-content:center; }
 .imp-prof-x .lc{ width:16px; height:16px; }
 @media (hover:hover){ .imp-prof-open:hover{ background:var(--surface-1); } .imp-prof-x:hover{ color:var(--err, var(--danger)); background:var(--surface-1); } }
 .imp-prof-open:focus-visible, .imp-prof-x:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
 .imp-add-ic{ width:22px !important; height:22px !important; color:var(--green); margin:0 4px; }
-.imp-ttl{ display:inline-block; padding:0 4px; border-radius:4px; background:#7c2a22; color:#fff; font-size:.72em; font-weight:800; letter-spacing:.3px; line-height:1.45; margin-right:5px; vertical-align:.12em; }
+.imp-ttl{ display:inline-block; padding:0 4px; border-radius:4px; background:#7c2a25; color:#fff; font-size:.72em; font-weight:800; letter-spacing:.3px; line-height:1.45; margin-right:5px; vertical-align:.12em; }
 .imp-prof-txt .imp-ttl{ margin-right:1px; }
 
 /* avatar: initial circle under the picture */
@@ -94,7 +94,7 @@
 .imp-head-top{ display:flex; align-items:center; gap:12px; }
 .imp-head-id{ flex:1; min-width:0; }
 .imp-head-id h2{ margin:0; font-size:20px; line-height:1.25; overflow-wrap:anywhere; }
-.imp-head-id h2:focus{ outline:none; } .imp-head-id h2:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.imp-head-id h2:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 .imp-head-id .sub{ display:block; font-size:13px; color:var(--dim-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .imp-ibtn{ flex:none; width:var(--tap); height:var(--tap); border:0; border-radius:10px; background:var(--surface-3); color:var(--fg); cursor:pointer; display:flex; align-items:center; justify-content:center; }
 .imp-ibtn .lc{ width:20px; height:20px; }
@@ -111,7 +111,7 @@
 @media (max-width:430px){ .pgpage .imp-head-acts .btn{ font-size:14px; padding-left:10px; padding-right:10px; gap:6px; } }
 .imp-head-acts .btn .lc{ width:18px; height:18px; }
 .pgpage .imp-mebtn.on{ background:color-mix(in srgb, #d9a400 22%, var(--btn, var(--surface-3))); color:var(--fg); }
-.imp-mebtn.on .lc{ fill:#e0b000; color:#d9a400; }
+.imp-mebtn.on .lc{ fill:#e4ae02; color:#d9a400; }
 .pgpage .btn:disabled{ opacity:.6; cursor:default; }
 
 /* month summary */

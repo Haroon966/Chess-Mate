@@ -38,13 +38,13 @@
   // status banner (shared look): kind 'ok' | 'bad' | 'info'; text is escaped by TrainerUI.banner
   const say = (t, k) => { if (TU) TU.banner(msgEl, k || 'info', t); else { msgEl.textContent = t; msgEl.className = 'pz-msg' + (k ? ' ' + k : ''); } };
   const side = () => (S && S.turn === 'b' ? 'Black' : 'White');
-  const yourTurn = () => 'Your turn · find ' + (P && P.goal === 'mate' ? 'the checkmate' : 'the best move') + ' for ' + side();
+  const yourTurn = () => 'Your turn: find ' + (P && P.goal === 'mate' ? 'the checkmate' : 'the best move') + ' for ' + side();
   const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); };
 
   // ---------- themes ----------
   const LABELS = { mateIn1: 'Mate in 1', mateIn2: 'Mate in 2', mateIn3: 'Mate in 3', mateIn4: 'Mate in 4', mateIn5: 'Mate in 5', fork: 'Fork', pin: 'Pin', skewer: 'Skewer', backRankMate: 'Back rank', smotheredMate: 'Smothered mate',
     endgame: 'Endgame', middlegame: 'Middlegame', opening: 'Opening', hangingPiece: 'Hanging piece', discoveredAttack: 'Discovered attack', sacrifice: 'Sacrifice', deflection: 'Deflection', attraction: 'Attraction', trappedPiece: 'Trapped piece',
-    xRayAttack: 'X-ray', quietMove: 'Quiet move', promotion: 'Promotion', advancedPawn: 'Advanced pawn', doubleCheck: 'Double check', exposedKing: 'Exposed king', kingsideAttack: 'Kingside attack', queensideAttack: 'Queenside attack',
+    xRayAttack: 'X-ray', quietMove: 'Calm move', promotion: 'Promotion', advancedPawn: 'Advanced pawn', doubleCheck: 'Double check', exposedKing: 'Exposed king', kingsideAttack: 'Kingside attack', queensideAttack: 'Queenside attack',
     clearance: 'Clearance', interference: 'Interference', capturingDefender: 'Capture the defender', defensiveMove: 'Defensive move', intermezzo: 'Intermezzo', rookEndgame: 'Rook endgame', pawnEndgame: 'Pawn endgame',
     bishopEndgame: 'Bishop endgame', knightEndgame: 'Knight endgame', queenEndgame: 'Queen endgame', zugzwang: 'Zugzwang', yourMistake: 'Your mistakes', arabianMate: 'Arabian mate', anastasiaMate: "Anastasia's mate",
     bodenMate: "Boden's mate", hookMate: 'Hook mate', dovetailMate: 'Dovetail mate', doubleBishopMate: 'Double bishop mate', enPassant: 'En passant', castling: 'Castling', underPromotion: 'Underpromotion', attackingF2F7: 'Attacking f2/f7', coercion: 'Coercion' };
@@ -84,7 +84,7 @@
 
   // ---------- board ----------
   const dcol = (sq) => (flip ? 7 - (sq & 7) : sq & 7), drow = (sq) => (flip ? 7 - (sq >> 3) : sq >> 3);
-  const COLS = ['#f0a020', '#4aa3ff', '#e0443e', '#81b64c'];
+  const COLS = ['#f0a020', '#5ca0ff', '#e0443e', '#7bb751'];
   function drawArrows(list) {
     if (!svgEl) return;
     let h = '';
@@ -283,7 +283,7 @@
       if (!m) { finish(); return; }
       S = Chess.apply(S, m); last = m; idx++; busy = false; draw(); slide(m); setButtons();
       Prog().sound(Chess.inCheck(S) ? 'check' : 'move');
-      say('Your turn · find the next move for ' + side());
+      say('Your turn: find the next move for ' + side());
     }, 450);
   }
   function isCorrect(m) {
@@ -367,7 +367,7 @@
     const used = rush.used, target = prog.rating - 350 + rush.score * 55;
     const p = nearest(puzzles, target, 6, (q) => used.has(q.id)) || nearest(puzzles, target, 6);
     used.add(p.id); start(p); paintRush();
-    say('Your turn · ' + side() + ' to move. Be quick!');
+    say('Your turn, ' + side() + ' to move. Be quick!');
   }
   function rushStart(opener) {
     leaveRush(); mode = 'rush'; hideDone(false);

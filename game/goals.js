@@ -129,7 +129,7 @@
 .dg-ring.off{ opacity:.55; }
 .dg-streak{ flex:1 1 220px; display:flex; flex-direction:column; gap:8px; align-items:flex-start; }
 .dg-fl{ display:flex; align-items:center; gap:8px; font-size:15px; color:var(--dim); }
-.dg-fl .lc{ width:30px; height:30px; color:#f08c2e; } .dg-fl.cold .lc{ color:var(--dim); opacity:.6; }
+.dg-fl .lc{ width:30px; height:30px; color:#f28a34; } .dg-fl.cold .lc{ color:var(--dim); opacity:.6; }
 .dg-fl b{ font-size:26px; color:var(--fg); }
 .dg-week{ display:flex; gap:8px; list-style:none; margin:0; padding:0; }
 .dg-week li{ display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11px; color:var(--dim); }
@@ -174,7 +174,7 @@
     const body = s.off
       ? `<p class="dg-offmsg">Daily goals are off. Use the settings button to turn them back on.</p>`
       : `<div class="dg-body"><ul class="dg-rings" aria-label="Today's progress">${ring('Analyse', s.counts.analysis, s.targets.analysis)}${ring('Puzzles', progress(s, 'puzzle'), s.targets.puzzle)}${ring('Play', s.counts.game, s.targets.game)}</ul>
-<div class="dg-streak"><div class="dg-fl${st ? '' : ' cold'}">${icon('flame')}<b>${st}</b><span>day streak · best ${s.best}</span></div>
+<div class="dg-streak"><div class="dg-fl${st ? '' : ' cold'}">${icon('flame')}<b>${st}</b><span>day streak, best ${s.best}</span></div>
 <ul class="dg-week" role="img" aria-label="${esc(wkLabel)}">${wk}</ul></div></div>`;
     const links = `<nav class="dg-links" aria-label="Goal shortcuts"><a href="import.html">${icon('download')} Analyse a game</a><a href="puzzles.html">${icon('puzzle')} Puzzles</a><a href="play.html">${icon('swords')} Play</a><a href="mistakes.html">${icon('target')} My mistakes</a></nav>`;
     const pop = popOpen ? `<div class="dg-pop" id="dgPop" role="dialog" aria-modal="false" aria-labelledby="dgPopH"><h3 id="dgPopH">Daily goal</h3>
