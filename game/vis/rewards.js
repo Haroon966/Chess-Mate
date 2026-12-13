@@ -18,7 +18,7 @@
     cv.className = 'rw-confetti'; cv.setAttribute('aria-hidden', 'true');
     cv.width = W * dpr; cv.height = H * dpr; document.body.appendChild(cv); ctx.scale(dpr, dpr);
     const css = getComputedStyle(document.documentElement), tok = (n, d) => (css.getPropertyValue(n) || '').trim() || d;
-    const cols = [tok('--gold', '#f2b705'), tok('--green', '#81b64c'), '#ffffff', '#4aa3ff', '#e0443e', '#c78bff'];
+    const cols = [tok('--gold', '#f2b705'), tok('--green', '#7bb751'), '#ffffff', '#5ca0ff', '#e0443e', '#c08fff'];
     const n = o.count || (W < 500 ? 70 : 110), ox = o.x != null ? o.x : W / 2, oy = o.y != null ? o.y : H * 0.42, ps = [];
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.1, sp = 6 + Math.random() * 9;

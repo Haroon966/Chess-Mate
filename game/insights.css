@@ -1,7 +1,7 @@
 /* insights.css: the Insights page (insights.html). Colours come from the theme variables so dark and light both work. */
-.pg-insights{ --ins-win:var(--accent); --ins-draw:#9a968f; --ins-loss:#d9534f;
-  --ins-bullet:#e0a33a; --ins-blitz:#d65db1; --ins-rapid:var(--accent); --ins-daily:#4f9bd9; --ins-other:#a982d6; }
-:root[data-theme="light"] .pg-insights{ --ins-draw:#8a857d; --ins-loss:#c0392b; --ins-bullet:#b97b12; --ins-blitz:#ad3f8c; --ins-daily:#2f78b8; --ins-other:#7d55b0; }
+.pg-insights{ --ins-win:var(--accent); --ins-draw:#9a968f; --ins-loss:#d9544b;
+  --ins-bullet:#d6a935; --ins-blitz:#d65db1; --ins-rapid:var(--accent); --ins-daily:#489dd7; --ins-other:#a783d7; }
+:root[data-theme="light"] .pg-insights{ --ins-draw:#8a857d; --ins-loss:#c03832; --ins-bullet:#b97b12; --ins-blitz:#ad3f8c; --ins-daily:#4274bb; --ins-other:#7d55b0; }
 .pg-insights h2{ display:flex; align-items:center; gap:8px; font-size:18px; margin:0 0 12px; }
 .pg-insights h3{ display:flex; align-items:center; gap:6px; font-size:15px; margin:16px 0 8px; }
 .pg-insights h3.bad{ color:var(--ins-loss); } .pg-insights h3.good{ color:var(--accent); }
@@ -40,7 +40,7 @@
 .ins-s0.ins-line{ stroke:var(--accent); } .ins-s0.ins-dot{ fill:var(--accent); }
 .ins-dot.o-win{ fill:var(--ins-win); } .ins-dot.o-draw{ fill:var(--ins-draw); } .ins-dot.o-loss{ fill:var(--ins-loss); }
 .ins-hit{ fill:transparent; }
-.ins-pt{ cursor:pointer; outline:none; }
+.ins-pt{ cursor:pointer; }
 .ins-pt:hover .ins-dot, .ins-pt:focus .ins-dot{ stroke:var(--fg); stroke-width:2.5; }
 .ins-pt:focus-visible .ins-hit{ stroke:var(--fg); stroke-width:1.5; }
 .ins-track{ fill:var(--line); }
@@ -58,7 +58,7 @@ rect.ins-win{ fill:var(--ins-win); } rect.ins-draw{ fill:var(--ins-draw); } rect
 .ins-col{ display:flex; align-items:center; gap:12px; background:var(--surface-2, var(--panel2)); border-radius:10px; padding:10px 12px; }
 .ins-col b{ display:block; } .ins-col span{ font-size:13px; color:var(--dim); }
 .ins-pc{ width:22px; height:22px; border-radius:50%; flex:none; border:2px solid var(--line); }
-.ins-col.w .ins-pc{ background:#f2f0ea; } .ins-col.b .ins-pc{ background:#1b1a18; }
+.ins-col.w .ins-pc{ background:#f3f0ea; } .ins-col.b .ins-pc{ background:#1b1a18; }
 
 .ins-ops{ list-style:none; margin:0; padding:0; display:grid; gap:6px; }
 .ins-ops li{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; padding:8px 10px; border-radius:8px; background:var(--surface-2, var(--panel2)); }
@@ -75,7 +75,7 @@ rect.ins-win{ fill:var(--ins-win); } rect.ins-draw{ fill:var(--ins-draw); } rect
 .ins-run{ font-size:17px; font-weight:600; margin:0 0 8px; }
 .ins-prog{ height:12px; border-radius:6px; background:var(--line); overflow:hidden; }
 .ins-prog.sm{ height:5px; margin-bottom:10px; }
-.ins-prog i{ display:block; height:100%; width:0; background:var(--accent); transition:width .25s; }
+.ins-prog i{ display:block; height:100%; background:var(--accent); transform-origin:0 50%; transform:scaleX(0); transition:transform .25s; }
 .ins-notes{ margin:0 0 10px; padding-left:20px; font-size:14px; } .ins-notes li:first-child{ font-weight:600; }
 .ins-empty p{ line-height:1.5; }
 

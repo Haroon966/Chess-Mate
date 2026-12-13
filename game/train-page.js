@@ -32,22 +32,22 @@
     return `<a class="trc" href="${o.href}" style="--tc:${o.color}">
   <span class="trc-ic" aria-hidden="true">${o.art ? `<img src="${o.art}" alt="" width="44" height="44" onerror="this.remove()">` : I(o.icon)}</span>
   <span class="trc-main"><b>${esc(o.title)}</b><span class="trc-sub">${o.sub}</span></span>
-  <span class="trc-go">${esc(o.cta)} ${I('chevron-right')}</span></a>`;
+  <span class="trc-go">${esc(o.cta)}</span></a>`;
   }
 
   function render() {
     const pz = puzzleInfo(), ls = lessonInfo(), mk = mistakeInfo();
     const mkSub = !mk ? 'Your own errors from analysed games, as puzzles.' : !mk.total ? 'Analyse a few games and your mistakes show up here.'
-      : `<b>${mk.due}</b> to practise today · ${mk.learned} of ${mk.total} learned`;
+      : `<b>${mk.due}</b> to practise today, ${mk.learned} of ${mk.total} learned`;
     const lead = 'Short, focused practice. Pick one, a few minutes a day is enough.';
     root.innerHTML = `${window.Shell && Shell.head ? Shell.head('Train', { acts: [{ href: 'insights.html', icon: 'chart-line', label: 'Insights' }], lead }) : `<h1>Train</h1><p class="lead">${lead}</p>`}
 <div id="dailyGoal"></div>
 <div class="trgrid">
 ${card({ href: 'mistakes.html', title: 'My Mistakes', color: '#f0644a', art: 'icons/moves/mistake.png', icon: 'crosshair', sub: mkSub, cta: mk && mk.due ? 'Practise' : 'Open' })}
-${card({ href: 'puzzles.html', title: 'Puzzles', color: '#f2b705', icon: 'puzzle', art: 'icons/moves/best.png', sub: `${pz.dailyDone ? 'Daily puzzle done' : 'Daily puzzle waiting'} · ${I('flame')} ${pz.streak} day streak`, cta: 'Solve' })}
+${card({ href: 'puzzles.html', title: 'Puzzles', color: '#f2b705', icon: 'puzzle', art: 'icons/moves/best.png', sub: `${pz.dailyDone ? 'Daily puzzle done' : 'Daily puzzle waiting'}, ${I('flame')} ${pz.streak} day streak`, cta: 'Solve' })}
 ${card({ href: 'learn.html', title: 'Lessons', color: '#7c4dff', icon: 'book-open', art: 'icons/moves/book.png', sub: ls.done ? `${ls.done} lessons done. Pick up where you left off.` : 'Guided lessons with a talking coach.', cta: ls.done ? 'Continue' : 'Start' })}
-${(() => { const op = openingInfo(); return card({ href: 'openings.html', title: 'Openings', color: '#16a34a', icon: 'book-marked', sub: op.due ? `<b>${op.due}</b> line${op.due === 1 ? '' : 's'} due for review · ${op.learned} learned` : op.learned ? `${op.learned} lines learned. Keep your repertoire fresh.` : 'Learn 12 popular openings and build your own repertoire.', cta: op.due ? 'Review' : 'Open' }); })()}
-${(() => { const eg = getJSON('chessEndgamesV1', {}) || {}, b = eg.best && typeof eg.best === 'object' ? eg.best : {}, done = Object.keys(b).filter((k) => b[k] > 0).length, st = Object.keys(b).reduce((a, k) => a + (+b[k] || 0), 0); return card({ href: 'endgames.html', title: 'Endgames', color: '#0d9488', icon: 'crown', sub: done ? `${done} drill${done === 1 ? '' : 's'} done · ${I('star')} ${st} stars` : 'Queen mate, opposition, Lucena and more, against the engine.', cta: done ? 'Continue' : 'Start' }); })()}
+${(() => { const op = openingInfo(); return card({ href: 'openings.html', title: 'Openings', color: '#5a9d1a', icon: 'book-marked', sub: op.due ? `<b>${op.due}</b> line${op.due === 1 ? '' : 's'} due for review, ${op.learned} learned` : op.learned ? `${op.learned} lines learned. Keep your repertoire fresh.` : 'Learn 12 popular openings and build your own repertoire.', cta: op.due ? 'Review' : 'Open' }); })()}
+${(() => { const eg = getJSON('chessEndgamesV1', {}) || {}, b = eg.best && typeof eg.best === 'object' ? eg.best : {}, done = Object.keys(b).filter((k) => b[k] > 0).length, st = Object.keys(b).reduce((a, k) => a + (+b[k] || 0), 0); return card({ href: 'endgames.html', title: 'Endgames', color: '#0d9488', icon: 'crown', sub: done ? `${done} drill${done === 1 ? '' : 's'} done, ${I('star')} ${st} stars` : 'Queen mate, opposition, Lucena and more, against the engine.', cta: done ? 'Continue' : 'Start' }); })()}
 ${card({ href: 'import.html', title: 'Analyse your games', color: '#0284c7', icon: 'download', art: 'icons/moves/great.png', sub: 'Import chess.com or Lichess games to find your mistakes.', cta: 'Import' })}
 </div>`;
     if (window.Goals && typeof Goals.render === 'function') try { Goals.render(); } catch (e) {}

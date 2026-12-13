@@ -30,9 +30,9 @@
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const VARIANTS = { bughouse: 'Bughouse', crazyhouse: 'Crazyhouse', threecheck: '3-check', kingofthehill: 'King of the Hill', oddschess: 'Odds chess' };
   const DRAWS = { agreed: 'Draw by agreement', repetition: 'Draw by repetition', stalemate: 'Draw by stalemate', insufficient: 'Draw by insufficient material',
-    '50move': 'Draw by the 50-move rule', timevsinsufficient: 'Draw — timeout vs insufficient material' };
-  const HOW = { checkmated: ' by checkmate', resigned: ' by resignation', timeout: ' on time', lose: '', kingofthehill: ' — king reached the hill',
-    threecheck: ' by three checks', bughousepartnerlose: ' — partner lost' };
+    '50move': 'Draw by the 50-move rule', timevsinsufficient: 'Draw: timeout vs insufficient material' };
+  const HOW = { checkmated: ' by checkmate', resigned: ' by resignation', timeout: ' on time', lose: '', kingofthehill: ', king reached the hill',
+    threecheck: ' by three checks', bughousepartnerlose: ', partner lost' };
   const SIDE = { w: 'White', b: 'Black' };
   const str = (v) => (v == null ? '' : String(v));
   const num = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
@@ -64,7 +64,7 @@
     code = str(code);
     if (!winner) return DRAWS[code] || 'Draw';
     const won = you ? you === winner : null, loser = winner === 'w' ? 'b' : 'w';
-    if (code === 'abandoned') return won === null ? `${SIDE[winner]} won — ${SIDE[loser]} abandoned` : won ? 'Won — opponent abandoned' : 'Lost — abandoned';
+    if (code === 'abandoned') return won === null ? `${SIDE[winner]} won: ${SIDE[loser]} abandoned` : won ? 'Won: opponent abandoned' : 'Lost: abandoned';
     const how = HOW[code] || '';
     return (won === null ? SIDE[winner] + ' won' : won ? 'Won' : 'Lost') + how;
   }

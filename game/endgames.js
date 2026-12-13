@@ -87,9 +87,9 @@
     const totalStars = D.reduce((a, d) => a + (P.best[d.id] || 0), 0);
     const lead = 'Learn the endings every player needs. Each drill explains the technique, then you play it against the engine at full strength.';
     let h = window.Shell && Shell.head ? Shell.head('Endgames', { back: 'train.html', backLabel: 'Back to Train', lead }) : `<h1>Endgames</h1><p class="lead">${lead}</p>`;
-    h += `<p class="eg-progress">${done} of ${D.length} drills done · ${totalStars} of ${D.length * 3} stars</p>`;
+    h += `<p class="eg-progress">${done} of ${D.length} drills done, ${totalStars} of ${D.length * 3} stars</p>`;
     if (nx) {
-      h += `<button type="button" class="eg-next" data-id="${esc(nx.id)}"><span class="eg-nic" aria-hidden="true">${I('play')}</span><span class="eg-nt"><small>Next up</small><b>${esc(nx.title)}</b><span class="eg-ns">${esc(nx.sub)}</span></span><span class="eg-go" aria-hidden="true">${I('chevron-right')}</span></button>`;
+      h += `<button type="button" class="eg-next" data-id="${esc(nx.id)}"><span class="eg-nic" aria-hidden="true">${I('play')}</span><span class="eg-nt"><small>Next up</small><b>${esc(nx.title)}</b><span class="eg-ns">${esc(nx.sub)}</span></span></button>`;
     } else h += `<div class="uibanner ok eg-done"><i aria-hidden="true">${I('trophy')}</i><span class="uibanner-t">Every drill done with 3 stars. Replay any of them to stay sharp.</span></div>`;
     ED.LEVELS.forEach((lv) => {
       const ds = D.filter((d) => d.level === lv.id); if (!ds.length) return;
@@ -122,7 +122,7 @@
 <div class="eg-layout">
   <div class="eg-boardwrap"><div id="egBoard" class="eg-board" role="grid" aria-label="Chess board, you play ${colour(d.user)}"></div><svg id="egArrows" class="eg-arrows" viewBox="0 0 80 80" aria-hidden="true"></svg></div>
   <div class="eg-side">
-    <p class="eg-goal"><i aria-hidden="true">${I(d.goal === 'draw' ? 'shield' : 'target')}</i><span>${esc(EC.summary(d))}<small>${esc(EC.target(d))} for 3 stars · hints cost a star</small></span></p>
+    <p class="eg-goal"><i aria-hidden="true">${I(d.goal === 'draw' ? 'shield' : 'target')}</i><span>${esc(EC.summary(d))}<small>${esc(EC.target(d))} for 3 stars, hints cost a star</small></span></p>
     <p id="egMsg" class="eg-msg uibanner info" role="status" aria-live="polite"></p>
     <div class="eg-acts"><button type="button" class="btn primary" id="egHint">${I('lightbulb')} Hint</button><button type="button" class="btn" id="egRestart">${I('rotate-ccw')} Restart</button><button type="button" class="btn" id="egNew">${I('dices')} New position</button><button type="button" class="btn" id="egExplain">${I('book-open')} Explanation</button><button type="button" class="btn" id="egOptsD">${I('list')} Options</button></div>
     <details class="eg-tech" id="egTech"${P.seen[d.id] ? '' : ' open'}><summary>${I('lightbulb')} How to do it</summary><ol class="eg-steps">${d.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p class="eg-tipline">${esc(d.tip)}</p></details>
@@ -357,7 +357,7 @@
       v.best = stars > prev && prev ? 'New best!' : '';
     } else sound('lose');
     const n = T.run.userMoves, d = T.d;
-    const sub = v.ok ? `${n} move${n === 1 ? '' : 's'}${d.goal !== 'draw' && d.par ? ' (target ' + d.par + ')' : ''}${T.run.hints ? ' · ' + T.run.hints + ' hint' + (T.run.hints === 1 ? '' : 's') : ''}${v.best ? ' · ' + v.best : ''}` : `After ${n} move${n === 1 ? '' : 's'}`;
+    const sub = v.ok ? `${n} move${n === 1 ? '' : 's'}${d.goal !== 'draw' && d.par ? ' (target ' + d.par + ')' : ''}${T.run.hints ? ', ' + T.run.hints + ' hint' + (T.run.hints === 1 ? '' : 's') : ''}${v.best ? ', ' + v.best : ''}` : `After ${n} move${n === 1 ? '' : 's'}`;
     const why = v.ok ? (stars === 3 ? '3 stars: done within the target without hints.' : stars === 2 ? '2 stars: done, but over the move target. Try a more direct plan for 3.' : '1 star: done with a hint. Try again without one.') : 'Tip: ' + d.tip;
     const mine = T;
     setTimeout(() => {

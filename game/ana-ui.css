@@ -1,8 +1,8 @@
 /* ana-ui.css - analyze.html additions (ana-ui.js): title row, opening name, explorer, start hub, position editor, phone layout.
    Theme tokens only. Loaded before ui-kit.css: the shared classes stay in charge; this file adds layout and the editor's own pieces.
    The white / draw / black colours of the explorer bars are side colours, defined once here for both themes. */
-:root{ --ax-white:#efede8; --ax-white-fg:#24221f; --ax-black:#2b2926; --ax-black-fg:#ecebe8; --ax-draw:var(--surface-4); }
-:root[data-theme="light"]{ --ax-white:#ffffff; --ax-black:#3a3734; --ax-draw:#b9b4ac; }
+:root{ --ax-white:#f0ede8; --ax-white-fg:#24221f; --ax-black:#2b2926; --ax-black-fg:#edebe8; --ax-draw:var(--surface-4); }
+:root[data-theme="light"]{ --ax-white:#ffffff; --ax-black:#393734; --ax-draw:#b9b4ac; }
 
 /* ---- title row (top of the side panel; its own grid row on phones) ---- */
 #anaHead{ display:flex; align-items:center; gap:2px; padding:4px 6px 4px 8px; border-bottom:1px solid var(--line); order:-1; flex:none; position:relative; min-width:0; }
@@ -32,7 +32,7 @@ body.ana-exp #anaExp{ display:block; }
 #anaExp .ax-x{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:var(--tap); height:var(--tap); margin-right:-8px; border:0; border-radius:50%; background:none; color:var(--dim); font-size:18px; cursor:pointer; }
 .ax-name{ margin:0 0 6px; font-weight:700; font-size:14px; } .ax-name b{ color:var(--dim); font-weight:800; margin-right:2px; }
 .ax-cols, #anaExp .ax-row{ display:grid; grid-template-columns:minmax(52px,.9fr) minmax(40px,.6fr) minmax(0,3fr) minmax(36px,.55fr); align-items:center; column-gap:8px; }
-.ax-cols{ padding:0 6px 2px; color:var(--dim); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; } .ax-cols span:nth-child(2), .ax-cols span:nth-child(4){ text-align:right; }
+.ax-cols{ padding:0 6px 2px; color:var(--dim); font-size:11px; font-weight:700; } .ax-cols span:nth-child(2), .ax-cols span:nth-child(4){ text-align:right; }
 .ax-list{ display:flex; flex-direction:column; }
 #anaExp .ax-row{ min-height:44px; width:100%; padding:2px 6px; border:0; border-radius:var(--r-md); background:none; color:var(--fg); font:inherit; font-weight:600; text-align:left; cursor:pointer; touch-action:manipulation; }
 #anaExp .ax-row + .ax-row{ box-shadow:0 -1px 0 var(--line); }
@@ -139,7 +139,7 @@ body.au-hub-open #gBar, body.au-ed-open #gBar{ visibility:hidden; }
   html:root body.gbar.bview[data-page="analyze"][data-page] #main{ grid-template-rows:calc(var(--mv-h) + var(--sat)) var(--ana-head) var(--ana-sp) var(--bar-h) var(--bs) var(--bv-slim) var(--ana-op) var(--bar-h) minmax(0,1fr); }
   html:root body.gbar.bview[data-page="analyze"] #anaHead{ grid-row:2; grid-column:1; padding:0 2px 0 4px; border-bottom:0; }
   html:root body.gbar.bview[data-page="analyze"] #anaEvalH{ display:block; position:absolute; left:12px; right:12px; bottom:2px; height:5px; border-radius:3px; overflow:hidden; background:var(--ax-black); }
-  html:root body.gbar.bview[data-page="analyze"] #anaEvalH i{ display:block; height:100%; background:var(--ax-white); transition:width var(--dur); }
+  html:root body.gbar.bview[data-page="analyze"] #anaEvalH i{ display:block; height:100%; background:var(--ax-white); transform-origin:0 50%; transform:scaleX(.5); transition:transform var(--dur); }
   html:root body.gbar.bview[data-page="analyze"] #anaEvalH.flip{ transform:scaleX(-1); }
   html:root body.gbar.bview.noeval[data-page="analyze"] #anaEvalH{ display:none; }
   html:root body.gbar.bview[data-page="analyze"] #anaExpBtn{ display:none; } /* phones: the Explorer bar slot */
@@ -160,7 +160,6 @@ body.au-hub-open #gBar, body.au-ed-open #gBar{ visibility:hidden; }
 @media (max-width:380px){ .ax-src{ font-size:11px; } .ax-cols, #anaExp .ax-row{ column-gap:6px; } .se-p img{ height:34px; } .se-pal{ grid-template-rows:repeat(2,46px); } }
 @media (min-width:701px), (orientation:landscape){ body[data-page="analyze"].ana-lines-off #anaBox{ display:none !important; } }
 @media (prefers-reduced-motion:reduce){ #anaEvalH i{ transition:none !important; } }
-.ah-card:focus, .se-card:focus{ outline:none; }
 .se-side:has(.se-err:not([hidden])) .se-hint{ display:none; } /* the error replaces the hint */
 .ax-t{ white-space:nowrap; }
 /* short phones: while the explorer is open the player strips step aside so the board keeps a usable size */

@@ -8,7 +8,7 @@
 .ckintro{ margin:0 0 12px; color:var(--dim); font-size:15px; line-height:1.4; }
 .ckone{ margin:6px 0 0; }
 .cktabs button small{ display:block; font-size:12px; font-weight:600; opacity:.8; }
-.ckhead h1{ flex:1; min-width:0; margin:0 0 0 4px; font-size:22px; font-weight:800; outline:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ckhead h1{ flex:1; min-width:0; margin:0 0 0 4px; font-size:22px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ckib{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:var(--tap); height:var(--tap); padding:0; border:0; border-radius:50%; background:none; color:var(--fg); font-size:22px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .ckib.sm{ font-size:19px; }
 .ckib.on{ background:var(--accent); color:var(--on-accent); }
@@ -17,7 +17,7 @@
 .ckib:focus-visible, .ckpill:focus-visible, .ckgo:focus-visible, .ckout:focus-visible, .ckcol:focus-visible, .cktabs button:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 .ckpill{ display:inline-flex; align-items:center; gap:8px; min-height:var(--tap); padding:0 18px; margin:2px 0 6px; border:0; border-radius:999px; background:var(--surface-3); color:var(--fg); font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
 .ckpill svg{ font-size:18px; }
-.ckh2{ margin:18px 0 6px; font-size:13px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); }
+.ckh2{ margin:18px 0 6px; font-size:13px; font-weight:800; color:var(--dim); }
 .cklist{ list-style:none; margin:0; padding:0; border-radius:var(--r-lg); background:var(--surface-1); overflow:hidden; }
 .cklist li{ display:flex; align-items:center; gap:2px; padding-right:6px; border-top:1px solid var(--line); }
 .cklist li:first-child{ border-top:0; }
@@ -60,8 +60,8 @@
 .ckcard{ margin-top:16px; padding:0 14px; border-radius:var(--r-lg); background:var(--surface-1); }
 .ckcard .cktog + .cktog{ border-top:1px solid var(--line); }
 /* clock theme colours (also the running colour of the clock) */
-.ckcol, #ckclock{ --ck-on:#81b64c; }
-[data-col=blue], #ckclock[data-theme=blue]{ --ck-on:#3b82d6; }
+.ckcol, #ckclock{ --ck-on:#7bb751; }
+[data-col=blue], #ckclock[data-theme=blue]{ --ck-on:#4281d7; }
 [data-col=orange], #ckclock[data-theme=orange]{ --ck-on:#e57d24; }
 [data-col=teal], #ckclock[data-theme=teal]{ --ck-on:#16a093; }
 [data-col=gold], #ckclock[data-theme=gold]{ --ck-on:#c99a12; }
@@ -92,20 +92,18 @@ body.ck-running #viewhost, body.ck-running #tabbar, body.ck-running #sidenav, bo
 .ckhalf.on{ background:var(--ck-on); color:#fff; }
 .ckhalf.held{ background:var(--ck-on); color:#fff; opacity:.6; }
 .ckhalf.flag{ background:var(--ck-flag); color:#fff; }
-.ckpad{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border-radius:inherit; outline:none; }
+.ckpad{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border-radius:inherit; }
 .ckpad:focus-visible{ box-shadow:inset 0 0 0 4px rgba(255,255,255,.85), inset 0 0 0 7px rgba(0,0,0,.5); }
-.ckdig{ font:800 min(26vw,16vh)/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:-.02em; white-space:nowrap; }
-.ckdig.long{ font-size:min(18vw,13vh); }
+.ckdig{ font:800 min(26vw,16svh)/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:-.02em; white-space:nowrap; }
+.ckdig.long{ font-size:min(18vw,13svh); }
 .cksub{ min-height:1.25em; font-size:16px; font-weight:700; opacity:.85; font-variant-numeric:tabular-nums; }
 .ckmoves{ position:absolute; left:16px; bottom:12px; font-size:15px; font-weight:700; opacity:.85; pointer-events:none; }
 .cktcn{ position:absolute; right:6px; bottom:4px; display:flex; align-items:center; gap:2px; max-width:60%; font-size:15px; font-weight:700; }
 .cktcn span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .cktcn .ckib{ color:inherit; }
 #ckclock:not(.ready) .cktcn{ display:none; }
-.ckhalf.low .ckdig{ animation:ckpulse 1s ease-in-out infinite; }
-@keyframes ckpulse{ 50%{ opacity:.6; } }
 .ckbar{ display:flex; align-items:center; justify-content:space-around; gap:4px; min-height:64px; padding:0 8px; }
-.ckbar button{ display:inline-flex; align-items:center; justify-content:center; width:60px; height:52px; padding:0; border:0; border-radius:14px; background:none; color:#ecebe7; font-size:27px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.ckbar button{ display:inline-flex; align-items:center; justify-content:center; width:60px; height:52px; padding:0; border:0; border-radius:14px; background:none; color:#edebe7; font-size:27px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .ckbar button:disabled{ opacity:.3; cursor:default; }
 .ckbar button:focus-visible{ outline:2px solid #fff; outline-offset:-2px; }
 @media (hover:hover){ .ckbar button:not(:disabled):hover{ background:rgba(255,255,255,.1); } }
@@ -115,9 +113,9 @@ body.ck-running #viewhost, body.ck-running #tabbar, body.ck-running #sidenav, bo
   #ckclock{ grid-template-rows:minmax(0,1fr); grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
   .ckhalf.top{ transform:none; }
   .ckbar{ flex-direction:column; min-height:0; min-width:64px; padding:8px 0; }
-  .ckdig{ font-size:min(13vw,28vh); } .ckdig.long{ font-size:min(9.5vw,22vh); }
+  .ckdig{ font-size:min(13vw,28svh); } .ckdig.long{ font-size:min(9.5vw,22svh); }
 }
-@media (prefers-reduced-motion:reduce){ .ckhalf.low .ckdig{ animation:none; } .ckhalf{ transition:none; } }
+@media (prefers-reduced-motion:reduce){ .ckhalf{ transition:none; } }
 
 /* ---------- Play -> Bots setup (bot-page.js): same list look; overrides the older .pg-play / #bsetup card rules in app.css + pages.css ---------- */
 .ckscreen.ckwide{ width:min(1040px,100%); }

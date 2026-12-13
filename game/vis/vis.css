@@ -1,4 +1,4 @@
-/* Visual refresh: one file per task, imported in this order (later files may build on the tokens defined earlier). */
+/* Visual refresh: one file per task, imported in this order (later files may build on the tokens defined earlier). rules.css is last: the house rules every page must meet. */
 @import url("tokens.css");
 @import url("type.css");
 @import url("spacing.css");
@@ -10,3 +10,4 @@
 @import url("boards.css");
 @import url("empty.css");
 @import url("brand.css");
+@import url("rules.css");

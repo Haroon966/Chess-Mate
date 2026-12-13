@@ -95,7 +95,7 @@
     h += `<section class="card mk-filters"><h2>Filters</h2>
 <div class="mk-flabel" id="mkfK">Kind</div><div class="chips" role="group" aria-labelledby="mkfK">${FILTER_KIND.map(([k, t]) => `<button type="button" class="chip${filt.kind === k ? ' on' : ''}" data-f="kind" data-v="${k}" aria-pressed="${filt.kind === k}">${esc(t)} <small>${kc(k)}</small></button>`).join('')}</div>
 <div class="mk-flabel" id="mkfP">Phase</div><div class="chips" role="group" aria-labelledby="mkfP">${FILTER_PHASE.map(([k, t]) => `<button type="button" class="chip${filt.phase === k ? ' on' : ''}" data-f="phase" data-v="${k}" aria-pressed="${filt.phase === k}">${esc(t)}</button>`).join('')}</div>
-${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select id="mkGame" class="mk-select"><option value="all">All games</option>${games.map((g) => `<option value="${esc(g.gid)}"${filt.gid === g.gid ? ' selected' : ''}>${esc((g.opp ? 'vs ' + g.opp : 'Game') + (g.date ? ' · ' + fmtDate(g.date) : ''))}</option>`).join('')}</select>` : ''}
+${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select id="mkGame" class="mk-select"><option value="all">All games</option>${games.map((g) => `<option value="${esc(g.gid)}"${filt.gid === g.gid ? ' selected' : ''}>${esc((g.opp ? 'vs ' + g.opp : 'Game') + (g.date ? ', ' + fmtDate(g.date) : ''))}</option>`).join('')}</select>` : ''}
 </section>`;
     const n = Math.min(cs.due, MC.SESSION);
     h += `<div class="mk-startrow"><button type="button" class="btn primary mk-start" id="mkStart"${sel.length ? '' : ' disabled'}>${I('play')} ${cs.due ? 'Start training (' + n + ')' : 'Practise anyway'}</button>
@@ -120,9 +120,9 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
     T = { it, S: Chess.fromFEN(it.fen), tries: 0, hints: 0, solved: false, shown: false, graded: false, last: null, sel: -1, focus: -1, flip: false };
     T.flip = T.S.turn === 'b';
     const art = MC.KIND_ART[it.kind] || 'miss', lbl = MC.KIND_LABEL[it.kind] || 'Mistake';
-    const meta = [it.opp ? 'vs ' + it.opp : '', fmtDate(it.date), cap(it.phase), typeof it.loss === 'number' && it.loss > 0 ? 'cost ' + Math.round(it.loss) + '% win chance' : ''].filter(Boolean).join(' · ');
+    const meta = [it.opp ? 'vs ' + it.opp : '', fmtDate(it.date), cap(it.phase), typeof it.loss === 'number' && it.loss > 0 ? 'cost ' + Math.round(it.loss) + '% win chance' : ''].filter(Boolean).join(', ');
     root.innerHTML = `<div class="mk-train">
-<div class="mk-top"><button type="button" class="btn sm" id="mkBack">${I('arrow-left')} Back</button><div class="mk-prog" role="img" aria-label="Position ${qi + 1} of ${queue.length}"><span style="width:${(qi / queue.length) * 100}%"></span></div><span class="mk-count">${qi + 1} / ${queue.length}</span></div>
+<div class="mk-top"><button type="button" class="btn sm" id="mkBack">Back</button><div class="mk-prog" role="img" aria-label="Position ${qi + 1} of ${queue.length}"><span style="transform:scaleX(${qi / queue.length})"></span></div><span class="mk-count">${qi + 1} / ${queue.length}</span></div>
 <div class="mk-layout">
   <div class="mk-boardwrap"><div id="mkBoard" class="mk-board" role="grid" aria-label="Chess board, you play ${T.S.turn === 'w' ? 'White' : 'Black'}"></div><svg id="mkArrows" class="mk-arrows" viewBox="0 0 80 80" aria-hidden="true"></svg></div>
   <div class="mk-side">
@@ -130,7 +130,7 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
     <p class="mk-task">Find a better move than <b>${esc(it.played || 'the one you played')}</b></p>
     ${meta ? `<p class="mk-meta">${esc(meta)}</p>` : ''}
     <p id="mkMsg" class="mk-msg uibanner info" role="status" aria-live="polite"></p>
-    <div class="btnrow mk-acts"><button type="button" class="btn" id="mkHint">${I('lightbulb')} Hint</button><button type="button" class="btn" id="mkSol">${I('eye')} Show solution</button><button type="button" class="btn primary" id="mkNext">${qi + 1 < queue.length ? 'Next' : 'Finish'} ${I('arrow-right')}</button></div>
+    <div class="btnrow mk-acts"><button type="button" class="btn" id="mkHint">${I('lightbulb')} Hint</button><button type="button" class="btn" id="mkSol">${I('eye')} Show solution</button><button type="button" class="btn primary" id="mkNext">${qi + 1 < queue.length ? 'Next' : 'Finish'}</button></div>
     ${it.gid && it.inHist ? `<a class="mk-open" href="game.html?review=${encodeURIComponent(it.gid)}">${I('external-link')} Open in game</a>` : ''}
   </div>
 </div></div>`;
@@ -151,7 +151,7 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
     draw(); say(yourTurn()); syncButtons();
   }
   const backHome = () => { gradeIfNeeded(); home(); };
-  const yourTurn = () => 'Your turn · find a better move for ' + (T.S.turn === 'w' ? 'White' : 'Black');
+  const yourTurn = () => 'Your turn: find a better move for ' + (T.S.turn === 'w' ? 'White' : 'Black');
   // status banner (shared TrainerUI look): kind 'ok' | 'bad' | 'info'
   const say = (t, k) => { const m = document.getElementById('mkMsg'); if (!m) return; if (TU) TU.banner(m, k || 'info', t); else { m.textContent = t; m.className = 'mk-msg' + (k ? ' ' + k : ''); } };
   function syncButtons() { // side buttons (desktop) and the phone bar

@@ -20,8 +20,8 @@ const games = FX.month.games;
   ok(CC.reasonText('checkmated', 'w', 'w') === 'Won by checkmate', 'reason win mate');
   ok(CC.reasonText('timeout', 'w', 'b') === 'Lost on time', 'reason lost on time');
   ok(CC.reasonText('repetition', null, 'w') === 'Draw by repetition', 'reason draw rep');
-  ok(CC.reasonText('timevsinsufficient', null, null) === 'Draw — timeout vs insufficient material', 'reason tvi');
-  ok(CC.reasonText('abandoned', 'b', 'b') === 'Won — opponent abandoned', 'reason abandoned');
+  ok(CC.reasonText('timevsinsufficient', null, null) === 'Draw: timeout vs insufficient material', 'reason tvi');
+  ok(CC.reasonText('abandoned', 'b', 'b') === 'Won: opponent abandoned', 'reason abandoned');
   ok(CC.reasonText('resigned', 'w', null) === 'White won by resignation', 'reason neutral');
 
   // --- normalizeGame on every fixture game
@@ -46,7 +46,7 @@ const games = FX.month.games;
   ok(N[6].reason === 'Won by checkmate' && N[2].reason === 'Won on time', 'mate/time reasons');
   const n960 = N.find((n) => n.rules === 'chess960'), n0 = N.find((n) => n.plies === 0);
   ok(n960 && !n960.supported && n960.unsupportedReason === 'Chess960 games are not supported yet', 'chess960 unsupported');
-  ok(n0 && !n0.supported && n0.unsupportedReason === 'No moves were played' && n0.reason === 'Won — opponent abandoned', 'no-moves unsupported');
+  ok(n0 && !n0.supported && n0.unsupportedReason === 'No moves were played' && n0.reason === 'Won: opponent abandoned', 'no-moves unsupported');
   ok(N.filter((n) => n.supported).length === games.length - 2, 'others supported');
   ok(CC.normalizeGame(games[0]).you === null && CC.normalizeGame(games[0]).outcome === null && CC.normalizeGame(games[0]).reason === 'White won by resignation', 'no username -> neutral');
   const bh = CC.normalizeGame(Object.assign({}, games[0], { rules: 'bughouse' }));

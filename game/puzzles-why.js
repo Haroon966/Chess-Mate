@@ -61,7 +61,7 @@
       '</div>' +
       '<p id="pzCap" class="pz-cap" aria-live="polite" lang="' + lang() + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"></p>' +
       (sup ? '' : '<p class="pz-note">' + t('noVoice') + '</p>') +
-      '<ol class="pz-steps" lang="' + lang() + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"><li><button type="button" class="pz-step" data-i="-1"><span class="n">•</span><span class="tx">' + t('start') + '</span></button></li>' + steps + '</ol>' +
+      '<ol class="pz-steps" lang="' + lang() + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"><li><button type="button" class="pz-step" data-i="-1"><span class="n" aria-hidden="true"></span><span class="tx">' + t('start') + '</span></button></li>' + steps + '</ol>' +
       (ex.summary ? '<p class="pz-summary" lang="' + lang() + '" dir="' + (rtl ? 'rtl' : 'ltr') + '">' + esc(ex.summary) + '</p>' : '') + pats +
       '<div class="pz-wfoot"><button type="button" id="pzWResult" class="pz-pill">' + t('result') + '</button><button type="button" id="pzWNext" class="pz-pill primary">' + t('next') + '</button></div>';
     markListen();

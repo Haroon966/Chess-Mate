@@ -43,7 +43,7 @@
   // short description under a list row
   function describe(c) {
     const one = (l) => l.map((s, i) => (l.length > 1 ? `${i + 1}: ` : '') + fmtSec(s.t) + (s.mode !== 'none' && s.a ? (s.mode === 'fischer' ? ` +${s.a}s` : s.mode === 'bronstein' ? ` Bronstein ${s.a}s` : ` delay ${s.a}s`) : '') + (s.m ? ` for ${s.m} moves` : '')).join(', ');
-    return c.same ? one(c.p[0]) : `P1 ${one(c.p[0])} · P2 ${one(c.p[1])}`;
+    return c.same ? one(c.p[0]) : `P1 ${one(c.p[0])}, P2 ${one(c.p[1])}`;
   }
   const fmtSec = (t) => { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`; };
 

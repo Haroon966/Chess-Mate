@@ -10,11 +10,13 @@
   const NAME = { P: 'pawn', N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king' };
   const HEIGHT = { K: 399, Q: 387, R: 331, B: 360, N: 330, P: 266 };
   let timer = 0;
-  const pos = (i) => `left:${(i % 8) * 12.5}%;top:${(i >> 3) * 12.5}%`;
+  // each piece / highlight is one square (12.5%) placed at the top-left corner and moved with transform, so the slide runs
+  // on the compositor and keeps its frame rate (translate percentages are of the element: 100% = one square)
+  const pos = (i) => `transform:translate(${(i % 8) * 100}%,${(i >> 3) * 100}%)`;
   function heroBoard() {
     let q = '';
     for (let i = 0; i < 64; i++) q += `<div class="${((i >> 3) + i) % 2 === 0 ? 'l' : 'd'}"></div>`;
-    return `<div class="hboard" id="heroBoard">${q}<div class="hl" id="hlA"></div><div class="hl" id="hlB"></div><div id="hpieces"></div></div><div class="hcap">Live demo · the pieces never stop moving</div>`;
+    return `<div class="hboard" id="heroBoard">${q}<div class="hl" id="hlA"></div><div class="hl" id="hlB"></div><div id="hpieces"></div></div><div class="hcap">Live demo: the pieces never stop moving</div>`;
   }
   function startLoop() {
     clearTimeout(timer);
@@ -57,7 +59,7 @@
   function evalGraph() {
     const pts = [0, .1, .15, .1, .4, .5, .3, -.9, -1.1, -.8, .2, 1.4, 1.8, 2.6, 3.4];
     const d = pts.map((v, i) => `${i ? 'L' : 'M'}${(i / (pts.length - 1) * 300).toFixed(1)},${(60 - Math.max(-4, Math.min(4, v)) * 14).toFixed(1)}`).join(' ');
-    return `<svg viewBox="0 0 300 120"><rect width="300" height="120" style="fill:var(--surface-1,#232220)" rx="8"/><line x1="0" x2="300" y1="60" y2="60" style="stroke:var(--line,#444)" stroke-dasharray="4 4"/><path d="${d}L300,60L0,60Z" style="fill:color-mix(in srgb, var(--green,#81b64c) 18%, transparent)"/><path d="${d}" fill="none" style="stroke:var(--green,#81b64c)" stroke-width="3"/><circle cx="150" cy="${60 + 0.9 * 14}" r="6" fill="#e0443e"/><text x="160" y="92" fill="#e0443e" font-size="11" font-weight="800">?? blunder</text></svg>`;
+    return `<svg viewBox="0 0 300 120"><rect width="300" height="120" style="fill:var(--surface-1,#232220)" rx="8"/><line x1="0" x2="300" y1="60" y2="60" style="stroke:var(--line,#444)" stroke-dasharray="4 4"/><path d="${d}L300,60L0,60Z" style="fill:color-mix(in srgb, var(--green,#7bb751) 18%, transparent)"/><path d="${d}" fill="none" style="stroke:var(--green,#7bb751)" stroke-width="3"/><circle cx="150" cy="${60 + 0.9 * 14}" r="6" fill="#e0443e"/><text x="160" y="92" fill="#e0443e" font-size="11" font-weight="800">?? blunder</text></svg>`;
   }
   function render() {
     const bots = window.BOTS || [];
@@ -67,7 +69,7 @@
     $('homePage').innerHTML = `
 <section class="hs hero">
   <div class="hvis">${heroBoard()}</div>
-  <div class="htxt"><h1>Play Chess<br>Right Here</h1><p>${bots.length} bots from ${lo} to ${hi}, guided lessons, and a full engine game review — free, offline, no sign-up.</p>
+  <div class="htxt"><h1>Play Chess<br>Right Here</h1><p>${bots.length} bots from ${lo} to ${hi}, guided lessons, and a full engine game review: free, offline, no sign-up.</p>
     <button class="hgo" data-go="bots">Play a Bot</button>
     ${inprog ? '<button class="hsec" data-go="game">' + I('play') + ' Resume game</button>' : ''}</div>
 </section>

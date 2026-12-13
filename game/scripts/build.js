@@ -25,7 +25,7 @@ const EXCLUDE_FILES = [/\.md$/i, /^lessons-src\.js$/, /^SPEC\.md$/, /^test_.*\.j
   /^\.gitignore$/, /^\.DS_Store$/, /\.log$/, /\.map$/, /~$/, /^precache-manifest\.json$/];
 // ---- what is precached (app shell). audio, 404.html, sw.js, sf/ and anything > PRECACHE_MAX_BYTES are deliberately not ----
 const PRECACHE_EXT = new Set(['.html', '.js', '.css', '.png', '.jpg', '.svg', '.ico', '.webmanifest', '.json', '.woff2', '.woff', '.ttf', '.webp', '.wasm']);
-const PRECACHE_SKIP = [/^sw\.js$/, /^404\.html$/, /^\.nojekyll$/, /^coach\/audio\/(?!manifest\.json$)/];
+const PRECACHE_SKIP = [/^sw\.js$/, /^404\.html$/, /^\.nojekyll$/, /^coach\/audio\/(?!manifest\.json$)/, /^icons\/og-image\.png$/]; // og-image: link previews only, never shown in the app
 // Anything bigger than this is never precached automatically (it is runtime-cached on first use instead by sw.js, see RUNTIME_PATHS there).
 // sf/* (Stockfish WASM, currently the 1.8 MB lite build) is therefore precached while small, and becomes runtime-cached automatically if a bigger build is dropped in.
 const PRECACHE_MAX_BYTES = 5 * 1048576;
@@ -124,6 +124,9 @@ for (const f of files.filter((x) => /^[^/]+\.html$/.test(x) && !['offline.html',
   const t = read(f); for (const [n, re] of HEAD_REQUIRED) if (!re.test(t)) err(`${f} is missing PWA head tag: ${n}`);
 }
 for (const need of ['index.html', 'offline.html', '404.html', 'sw.js', 'pwa.js', '.nojekyll']) if (!shipped.has(need)) err(`required file missing: ${need}`);
+// house rules (focus ring, svh, hues, share tags ...): scripts/lint-rules.js, which also runs hues.js and meta.js --check
+{ const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'lint-rules.js')], { encoding: 'utf8' });
+  if (r.status) err('house rules: ' + (r.stdout + r.stderr).trim().split('\n').join('\n  ')); }
 
 // ---- precache list + version ----
 const precache = files.filter((f) => PRECACHE_EXT.has(path.extname(f)) && !PRECACHE_SKIP.some((re) => re.test(f)) && size(f) <= PRECACHE_MAX_BYTES);

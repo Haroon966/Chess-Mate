@@ -23,7 +23,7 @@
       fens: ['8/8/8/3k4/8/8/8/Q3K3 w - - 0 1', '8/8/2k5/8/8/8/6K1/7Q w - - 0 1', '8/5k2/8/8/8/8/1Q6/6K1 w - - 0 1'],
       steps: [
         'Use the queen to cut the king into a box: put it a knight\'s move away from the king so it takes away whole ranks and files.',
-        'Keep shrinking the box with quiet queen moves (each move mirrors the king\'s step) until the king is stuck on the edge.',
+        'Keep shrinking the box with calm queen moves (each move mirrors the king\'s step) until the king is stuck on the edge.',
         'Stop! Once the king has only two squares on the edge, do not move the queen again: bring your own king up instead.',
         'When your king protects the queen (or stands in front of the enemy king), give mate on the edge.',
         'Watch out for stalemate: before every queen move, check the enemy king still has a legal move.'],

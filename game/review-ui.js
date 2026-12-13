@@ -151,11 +151,11 @@ function rvArrowOf(k) { const L = rvLines(k), ln = L[revSel] || L[0]; return ln 
 function rvBoardArrows() { // extra arrows drawn by drawMarks()
   try {
     if (explore) return exArrows();
-    if (retry) return retry.showAns && retry.best ? [{ from: retry.best.from, to: retry.best.to, col: '#3aa655' }] : [];
+    if (retry) return retry.showAns && retry.best ? [{ from: retry.best.from, to: retry.best.to, col: '#64a135' }] : [];
     if (!rvOn() || !revArrow || view < 1) return [];
     const a = rvArrowOf(view - 1); if (!a) return [];
     if (a.idx === 0 && rvSame(a.ln.move, moves[view - 1])) return []; // you played the best move already
-    return [{ from: a.ln.move.from, to: a.ln.move.to, col: a.idx === 0 ? '#3aa655' : '#4aa3df' }];
+    return [{ from: a.ln.move.from, to: a.ln.move.to, col: a.idx === 0 ? '#64a135' : '#4aa3df' }];
   } catch (e) { return []; }
 }
 function rvMoveMark(k) { // move-list mark for ply k (0-based) -> '<span>' or ''
@@ -188,24 +188,24 @@ function rvGraph(R, W, H, cur, id) {
   const T = rc.E.map((e) => Math.tanh(e / 500)), hi = Math.max(0.3, ...T), lo = Math.min(-0.3, ...T), pad = 7;
   const Y = (e) => pad + (hi - Math.tanh(e / 500)) / (hi - lo) * (H - 2 * pad), mid = Y(0);
   const pts = `0,${mid.toFixed(1)} ` + rc.E.map((e, i) => `${X(i).toFixed(1)},${Y(e).toFixed(1)}`).join(' ') + ` ${W},${mid.toFixed(1)}`;
-  const COL = { mistake: '#f0644a', blunder: '#ff5f8f', miss: '#9fb0c6', brilliant: '#a98bff' }; // = --c-* in app.css
+  const COL = { mistake: '#f0644a', blunder: '#fe6380', miss: '#a0b0c6', brilliant: '#9f90fe' }; // = --c-* in app.css
   let dots = '', txt = '';
   rc.cls.forEach((c, k) => { if (COL[c]) dots += `<circle cx="${X(k + 1).toFixed(1)}" cy="${Y(rc.E[k + 1]).toFixed(1)}" r="3.4" fill="${COL[c]}"/>`; });
   for (let i = 0; i < n; i++) {
     const m = rc.mateE[i]; if (m == null) continue;
     const p = rc.mateE[i - 1]; if (i > 0 && p != null && (p === 0 || m === 0 || (p > 0) === (m > 0))) continue;
     const x = Math.max(16, Math.min(W - 16, X(i))), top = rc.E[i] >= 0;
-    txt += `<text x="${x.toFixed(1)}" y="${top ? 13 : H - 5}" text-anchor="middle" font-size="12" font-weight="800" fill="${top ? '#81b64c' : '#ff7769'}">${rvEvalText({ cp: rc.E[i], mate: m })}</text>`;
+    txt += `<text x="${x.toFixed(1)}" y="${top ? 13 : H - 5}" text-anchor="middle" font-size="12" font-weight="800" fill="${top ? '#7bb751' : '#ff7769'}">${rvEvalText({ cp: rc.E[i], mate: m })}</text>`;
   }
-  return `<svg ${id ? `id="${id}"` : ''} class="evgraph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evaluation graph"><rect width="${W}" height="${H}" fill="#2a2926" style="fill:var(--graph-bg,#2a2926)"/><polygon points="${pts}" fill="#e8e8e8" opacity=".9"/>` +
+  return `<svg ${id ? `id="${id}"` : ''} class="evgraph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evaluation graph"><rect width="${W}" height="${H}" fill="#2b2926" style="fill:var(--graph-bg,#2b2926)"/><polygon points="${pts}" fill="#eae8e5" opacity=".9"/>` +
     `<line x1="0" y1="${mid.toFixed(1)}" x2="${W}" y2="${mid.toFixed(1)}" stroke="#777" stroke-width="1" stroke-dasharray="3 3"/>${dots}${txt}` +
-    (cur != null ? `<line class="evcur" x1="${X(cur)}" x2="${X(cur)}" y1="0" y2="${H}" stroke="#81b64c" stroke-width="2"/>` : '') + '</svg>';
+    (cur != null ? `<line class="evcur" x1="${X(cur)}" x2="${X(cur)}" y1="0" y2="${H}" stroke="#7bb751" stroke-width="2"/>` : '') + '</svg>';
 }
 
 // ---------------------------------------------------------------- review panel (right-hand panel, under the status line) + eval bar text
 function rvAccLine() {
   const rc = review.rc, p = (v) => (v == null ? '–' : Math.round(v) + '%');
-  return review.you ? `${esc(rvYouName())} ${p(rc.accYou)} · ${rvOppName(true) ? esc(rvOppName(true)) : 'Opp.'} ${p(rc.accOpp)}` : `White ${p(rc.acc.w)} · Black ${p(rc.acc.b)}`;
+  return review.you ? `${esc(rvYouName())} ${p(rc.accYou)}, ${rvOppName(true) ? esc(rvOppName(true)) : 'Opp.'} ${p(rc.accOpp)}` : `White ${p(rc.acc.w)}, Black ${p(rc.acc.b)}`;
 }
 function renderReviewPanel() {
   const el = $('revLine'); if (!el) return;
@@ -219,7 +219,7 @@ function renderReviewPanel() {
   let h = `<div class="rvhead"><b>${rvIc('chart-column')} Game analysis</b><span class="rvacc">${rvAccLine()}</span><span class="rvbtns"><button data-rv="sum">Summary</button><button data-rv="close" title="Hide review panel (Review button brings it back)" aria-label="Hide review">${rvIc('x') || '✕'}</button></span></div>`;
   const ev = { cp: rc.E[view], mate: rc.mateE[view] }, pct = ev.mate != null ? (ev.cp >= 0 ? 100 : 0) : 50 + 50 * Math.tanh(ev.cp / 600);
   const from = rvBarPct == null ? pct : rvBarPct; rvBarPct = pct;
-  h += `<div class="rvbar" title="Evaluation (White's view)"><i style="width:${from.toFixed(1)}%" data-w="${pct.toFixed(1)}"></i><span class="${ev.cp >= 0 ? 'wl' : 'bl'}">${rvEvalText(ev)}</span></div>`;
+  h += `<div class="rvbar" title="Evaluation (White's view)"><i style="transform:scaleX(${(from / 100).toFixed(3)})" data-w="${(pct / 100).toFixed(3)}"></i><span class="${ev.cp >= 0 ? 'wl' : 'bl'}">${rvEvalText(ev)}</span></div>`;
   h += `<div class="rvg" data-rv="graph">${rvGraph(R, 300, 54, view)}</div>`;
   if (k >= 0) {
     const c = rc.cls[k], lines = rvLines(k), playedEv = { cp: rc.E[k + 1], mate: rc.mateE[k + 1] };
@@ -230,8 +230,8 @@ function renderReviewPanel() {
     if (showBest) sub.push(`Best was <b>${esc(rc.bestSan[k])}</b>${rc.loss[k] > 20 ? ` <span class="sub">(−${(rc.loss[k] / 100).toFixed(1)})</span>` : ''}`);
     else if (c === 'brilliant' || c === 'great') sub.push(c === 'brilliant' ? 'A hard-to-find sacrifice that works.' : 'The only move that keeps your edge.');
     else if (c === 'book') sub.push('Opening theory.');
-    if (sub.length) h += `<div class="rvsub">${sub.join(' · ')}</div>`;
-    if (rvIsTactic(R, k)) h += `<div class="rvsub rvtac">${rvIc('target')} <b>Missed tactic</b>${rc.tactic[k].mate ? ` (mate in ${rc.tactic[k].mate})` : ` (the best move was worth +${(rc.tactic[k].cp / 100).toFixed(1)} more)`} · <a href="./puzzles.html?set=mistakes" style="color:inherit;font-weight:700">Practice this</a></div>`;
+    if (sub.length) h += `<div class="rvsub">${sub.join(', ')}</div>`;
+    if (rvIsTactic(R, k)) h += `<div class="rvsub rvtac">${rvIc('target')} <b>Missed tactic</b>${rc.tactic[k].mate ? ` (mate in ${rc.tactic[k].mate})` : ` (the best move was worth +${(rc.tactic[k].cp / 100).toFixed(1)} more)`}, <a href="./puzzles.html?set=mistakes" style="color:inherit;font-weight:700">Practice this</a></div>`;
     h += '</div></div>';
     if (lines.length) {
       h += `<div class="rvlines"><div class="rvlh">Engine lines <label class="rvarr"><input type="checkbox" data-rv="arrow" ${revArrow ? 'checked' : ''}> arrow</label></div>`;
@@ -244,13 +244,13 @@ function renderReviewPanel() {
   } else h += `<div class="rvsub" style="padding:6px 0">Step through the game with ${rvIc('chevron-left') || '◀'} ${rvIc('chevron-right') || '▶'} (or ← →), or jump straight to your mistakes. ${rc.mistakeIdx.length ? '<b>' + rc.mistakeIdx.length + '</b> to look at.' : 'No mistakes found.'}</div>`;
   const mi = rc.mistakeIdx, prev = mi.slice().reverse().find((x) => x + 1 < view), next = mi.find((x) => x + 1 > view);
   const canRetry = k >= 0 && RV_BAD.includes(rc.cls[k]) && (!R.you || R.states[k].turn === R.you) && !!R.res[k] && !!R.res[k].move;
-  h += `<div class="rvnav"><button data-rv="prevm" ${prev == null ? 'disabled' : ''} title="Previous mistake (P)">${rvIc('chevron-left')} Mistake</button><button data-rv="nextm" ${next == null ? 'disabled' : ''} title="Next mistake (N)">Mistake ${rvIc('chevron-right')}</button>` +
+  h += `<div class="rvnav"><button data-rv="prevm" ${prev == null ? 'disabled' : ''} title="Previous mistake (P)">Previous mistake</button><button data-rv="nextm" ${next == null ? 'disabled' : ''} title="Next mistake (N)">Next mistake</button>` +
     (canRetry ? `<button class="primary" data-rv="retry" title="Retry this position (R)">${rvIc('rotate-ccw')} Retry this position</button>` : '') + '</div>';
-  if (R.deepRun) h += `<div class="rvdeep"><span>Deeper check of key moments… <b id="rvDeepPct">${Math.round((R.deepP || 0) * 100)}%</b></span><div class="bar2"><i id="rvDeepBar" style="width:${Math.round((R.deepP || 0) * 100)}%"></i></div><button data-rv="stopdeep">Skip</button></div>`;
+  if (R.deepRun) h += `<div class="rvdeep"><span>Deeper check of key moments… <b id="rvDeepPct">${Math.round((R.deepP || 0) * 100)}%</b></span><div class="bar2"><i id="rvDeepBar" style="transform:scaleX(${Math.round((R.deepP || 0) * 100) / 100})"></i></div><button data-rv="stopdeep">Skip</button></div>`;
   else if (!R.deep && R.lvl === 'quick') h += '<div class="rvdeep"><span class="sub">Quick analysis. Re-run as Standard for a deeper check.</span></div>';
   if (rvEngName(R)) h += `<div class="rvsub" style="padding:4px 0;opacity:.7"><small>Engine: ${rvEngName(R)}</small></div>`;
   el.className = 'rvp'; el.innerHTML = h; rvBind(el);
-  const bar = el.querySelector('.rvbar i'); if (bar && bar.style.width !== bar.dataset.w + '%') requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = bar.dataset.w + '%'; }));
+  const bar = el.querySelector('.rvbar i'), sx = bar && `scaleX(${bar.dataset.w})`; if (bar && bar.style.transform !== sx) requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transform = sx; }));
 }
 function rvBind(el) {
   el.onclick = (e) => {
@@ -300,12 +300,12 @@ function startReviewDialog() {
   const sf = rvSfOn(), canSf = !!(window.SfEngine && SfEngine.supported() && !SfEngine.failReason());
   const opt = (k, t, s) => `<button class="chip ${lvl === k ? 'on' : ''}" data-lvl="${k}">${t}<small>${s}</small></button>`;
   const eopt = (v, t) => `<button class="chip ${(v === 'sf') === sf ? 'on' : ''}" data-eng="${v}">${t}</button>`;
-  modal({ title: 'Analyse game', html: `<div class="sub">The engine checks every move and labels it (Brilliant … Blunder, Miss).</div><label>Depth</label><div class="chips" id="rvLvl">${opt('quick', 'Quick', sf ? 'depth 10 · fastest' : 'depth 4 · fastest')}${opt('standard', 'Standard', sf ? 'depth 12 + deeper pass on key moments' : 'depth 5 + deeper pass on key moments')}</div>` +
+  modal({ title: 'Analyse game', html: `<div class="sub">The engine checks every move and labels it (Brilliant … Blunder, Miss).</div><label>Depth</label><div class="chips" id="rvLvl">${opt('quick', 'Quick', sf ? 'depth 10, fastest' : 'depth 4, fastest')}${opt('standard', 'Standard', sf ? 'depth 12 + deeper pass on key moments' : 'depth 5 + deeper pass on key moments')}</div>` +
     (canSf ? `<label>Engine</label><div class="chips" id="rvEng">${eopt('sf', 'Stockfish')}${eopt('bi', 'Built-in')}</div><div class="sub"><small>Stockfish (WASM) is stronger and downloads once (about 2 MB); it falls back to the built-in engine if it cannot load.</small></div>` : ''),
     buttons: [{ text: 'Analyse', cls: 'primary', fn: () => { rvStore.set('chessReviewLvl', lvl); runReview(lvl); } }, { text: 'Cancel' }],
     init(b) {
       b.querySelectorAll('[data-lvl]').forEach((x) => (x.onclick = () => { lvl = x.dataset.lvl; b.querySelectorAll('[data-lvl]').forEach((y) => y.classList.toggle('on', y === x)); }));
-      b.querySelectorAll('[data-eng]').forEach((x) => (x.onclick = () => { SfEngine.setEnabled(x.dataset.eng === 'sf'); b.querySelectorAll('[data-eng]').forEach((y) => y.classList.toggle('on', y === x)); const on = rvSfOn(), q = b.querySelector('[data-lvl="quick"] small'), t = b.querySelector('[data-lvl="standard"] small'); if (q) q.textContent = on ? 'depth 10 · fastest' : 'depth 4 · fastest'; if (t) t.textContent = on ? 'depth 12 + deeper pass on key moments' : 'depth 5 + deeper pass on key moments'; }));
+      b.querySelectorAll('[data-eng]').forEach((x) => (x.onclick = () => { SfEngine.setEnabled(x.dataset.eng === 'sf'); b.querySelectorAll('[data-eng]').forEach((y) => y.classList.toggle('on', y === x)); const on = rvSfOn(), q = b.querySelector('[data-lvl="quick"] small'), t = b.querySelector('[data-lvl="standard"] small'); if (q) q.textContent = on ? 'depth 10, fastest' : 'depth 4, fastest'; if (t) t.textContent = on ? 'depth 12 + deeper pass on key moments' : 'depth 5 + deeper pass on key moments'; }));
     } });
 }
 function runReview(lvl) {
@@ -313,7 +313,7 @@ function runReview(lvl) {
   const job = ++reviewJob, states = positions.slice(), mv = moves.slice(), sig = sigOf(), you = rvYou();
   const P = rvParams(lvl);
   modal({ title: 'Analysing game…', html: '<div class="sub">The engine is checking every move.</div><div class="bar2"><i id="rvBar"></i></div>', sticky: true, buttons: [{ text: 'Cancel', fn: () => { reviewJob++; rvCancelPool(); } }] });
-  const pool = revPool = rvPoolRun({ states, time: P.time, depth: P.depth, multipv: 3, workerUrl: rvWorkerUrl(), onProgress: (p) => { const b = $('rvBar'); if (b && job === reviewJob) b.style.width = Math.round(p * 100) + '%'; } });
+  const pool = revPool = rvPoolRun({ states, time: P.time, depth: P.depth, multipv: 3, workerUrl: rvWorkerUrl(), onProgress: (p) => { const b = $('rvBar'); if (b && job === reviewJob) b.style.transform = 'scaleX(' + Math.round(p * 100) / 100 + ')'; } });
   pool.promise.then((r) => {
     if (revPool === pool) revPool = null;
     if (job !== reviewJob) return;
@@ -351,7 +351,7 @@ function rvDeepPass(R, job) {
 }
 function rvDeepTick() {
   const p = review && review.deepP != null ? Math.round(review.deepP * 100) : 0;
-  const a = $('rvDeepPct'), b = $('rvDeepBar'), s = $('rvSumDeep'); if (a) a.textContent = p + '%'; if (b) b.style.width = p + '%'; if (s) s.textContent = `Deeper check of key moments… ${p}%`;
+  const a = $('rvDeepPct'), b = $('rvDeepBar'), s = $('rvSumDeep'); if (a) a.textContent = p + '%'; if (b) b.style.transform = `scaleX(${p / 100})`; if (s) s.textContent = `Deeper check of key moments… ${p}%`;
 }
 function rvFinish(R) { rvStoreTactics(R); rvCoach(R); }
 
@@ -370,7 +370,7 @@ function rvRecord(R) {
   try {
     if (!window.ReviewHistory) return;
     const rc = R.rc, two = !R.you;
-    ReviewHistory.add({ id: cfg.mode === 'import' && reviewRec ? 'rv_' + reviewRec.id : R.id, t: R.t, opp: cfg.mode === 'import' ? `${R.you ? rvOppName(false) : `${(cfg.names && cfg.names.w) || 'White'} vs ${(cfg.names && cfg.names.b) || 'Black'}`} · ${rvSrcName()}` : cfg.mode === 'bot' && cfg.bot ? `${cfg.bot.name} (${cfg.bot.elo})` : 'Two players', mode: cfg.mode, you: R.you, res: resCode(),
+    ReviewHistory.add({ id: cfg.mode === 'import' && reviewRec ? 'rv_' + reviewRec.id : R.id, t: R.t, opp: cfg.mode === 'import' ? `${R.you ? rvOppName(false) : `${(cfg.names && cfg.names.w) || 'White'} vs ${(cfg.names && cfg.names.b) || 'Black'}`}, ${rvSrcName()}` : cfg.mode === 'bot' && cfg.bot ? `${cfg.bot.name} (${cfg.bot.elo})` : 'Two players', mode: cfg.mode, you: R.you, res: resCode(),
       gid: typeof reviewRec !== 'undefined' && reviewRec ? reviewRec.id : gameId,
       acc: two ? (rc.acc.w != null && rc.acc.b != null ? (rc.acc.w + rc.acc.b) / 2 : null) : rc.accYou, accOpp: two ? null : rc.accOpp, perf: two ? null : rc.perfYou, n: R.mv.length, lvl: R.lvl + (R.deep ? '+' : '') });
   } catch (e) {}
@@ -404,7 +404,7 @@ function rvBurst(power) { // short confetti burst on a full-screen canvas (< 1 s
     cv.className = 'rvburst'; cv.width = W * dpr; cv.height = H * dpr; cv.setAttribute('aria-hidden', 'true');
     document.body.appendChild(cv);
     const g = cv.getContext('2d'); g.scale(dpr, dpr);
-    const COL = ['#a98bff', '#4cb8f0', '#81b64c', '#f7c045', '#ff7769', '#ffffff'], N = Math.round(70 * (power || 1));
+    const COL = ['#9f90fe', '#5ab5f5', '#7bb751', '#f4c244', '#ff7769', '#ffffff'], N = Math.round(70 * (power || 1));
     const ps = Array.from({ length: N }, () => {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.9, v = 7 + Math.random() * 8;
       return { x: W / 2 + (Math.random() - 0.5) * W * 0.25, y: H * 0.62, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.5, w: 5 + Math.random() * 5, h: 3 + Math.random() * 4, c: COL[(Math.random() * COL.length) | 0] };
@@ -443,7 +443,7 @@ function showSummary() {
   const nm = (c) => (you ? (c === you ? esc(rvYouName()) : rvOppName(true) ? esc(rvOppName(true)) : 'Opponent') : c === 'w' ? 'White' : 'Black');
   const pct = (v) => (v == null ? '–' : Math.round(v) + '%');
   const res = rvResult();
-  const head = res.code !== '*' ? `<div class="rvsres ${res.outcome || ''}">${res.outcome === 'win' ? `${esc(rvYouName())} won` : res.outcome === 'loss' ? `${esc(rvYouName())} lost` : res.outcome === 'draw' ? 'Draw' : 'Result'} · ${esc(res.code)}</div>` : '';
+  const head = res.code !== '*' ? `<div class="rvsres ${res.outcome || ''}">${res.outcome === 'win' ? `${esc(rvYouName())} won` : res.outcome === 'loss' ? `${esc(rvYouName())} lost` : res.outcome === 'draw' ? 'Draw' : 'Result'}, ${esc(res.code)}</div>` : '';
   const cards = sides.map((c) => `<div class="acc${you && c === you ? ' you' : ''}"><span class="accn"><i class="pc ${c}"></i>${nm(c)}</span><b ${rc.acc[c] != null ? `data-count="${Math.round(rc.acc[c])}"` : ''}>${pct(rc.acc[c])}</b><span>accuracy</span>${rc.perf[c] ? `<small>≈ ${rc.perf[c]} performance</small>` : ''}</div>`).join('');
   const seg = (v) => `<span class="rvph${v == null ? ' na' : v >= 80 ? ' hi' : v >= 60 ? ' mid' : ' lo'}">${pct(v)}</span>`;
   const phase = `<div class="rvphase"><div class="rvphh"><span></span><span>Opening</span><span>Middle</span><span>End</span></div>` +
@@ -454,7 +454,7 @@ function showSummary() {
   const km = rc.keyMoments.map((m) => {
     const mover = R.states[m.i].turn, who = you ? nm(mover) : mover === 'w' ? 'White' : 'Black';
     const best = rc.mateMissed[m.i] || (rc.bestSan[m.i] ? 'best was ' + rc.bestSan[m.i] : '');
-    return `<button data-i="${m.i}">${rvBadge(m.kind, true)} <b>${esc(rvMoveLabel(m.i))}</b> <span class="rvl ${m.kind}">${RV_NAME[m.kind]}</span> <span class="sub">${who}${best ? ' — ' + esc(best) : ''}${RV_BAD.includes(m.kind) ? ` (−${(m.loss / 100).toFixed(1)})` : ''}</span></button>`;
+    return `<button data-i="${m.i}">${rvBadge(m.kind, true)} <b>${esc(rvMoveLabel(m.i))}</b> <span class="rvl ${m.kind}">${RV_NAME[m.kind]}</span> <span class="sub">${who}${best ? ', ' + esc(best) : ''}${RV_BAD.includes(m.kind) ? ` (−${(m.loss / 100).toFixed(1)})` : ''}</span></button>`;
   }).join('');
   const note = R.deepRun ? `<span id="rvSumDeep">Deeper check of key moments… ${Math.round((R.deepP || 0) * 100)}%</span>` : R.deep ? 'Key moments re-checked at greater depth.' : R.lvl === 'quick' ? 'Quick analysis.' : '';
   const mi = rc.mistakeIdx, tac = R.rc.tactic && R.rc.tactic.some((t, i) => t && rvIsTactic(R, i));
@@ -519,7 +519,7 @@ function rvRetryHtml() {
   const r = retry, mover = positions[0].turn === 'w' ? 'White' : 'Black';
   let h = `<div class="rvhead"><b>${rvIc('rotate-ccw')} Retry position</b><span class="rvacc">${mover} to move</span></div>`;
   h += `<div class="rvretry ${r.done ? 'ok' : r.tries ? 'bad' : ''}">${esc(r.msg)}</div>`;
-  h += '<div class="rvnav">' + (r.done ? '<button class="primary" data-rv="nextretry">Next mistake ' + rvIc('chevron-right') + '</button><button data-rv="exitretry">Back to review</button>'
+  h += '<div class="rvnav">' + (r.done ? '<button class="primary" data-rv="nextretry">Next mistake</button><button data-rv="exitretry">Back to review</button>'
     : '<button data-rv="ans">Show answer</button><button data-rv="exitretry">Exit retry</button>') + '</div>';
   return h;
 }
@@ -615,7 +615,7 @@ function exMsg() { // status line while exploring (app.js render)
   const r = ExploreCore.resultOf(cur(), Chess);
   if (explore.busy) return 'Engine is thinking…';
   if (r) return 'Exploring: ' + r.text;
-  return `Exploring — ${cur().turn === 'w' ? 'White' : 'Black'} to move`;
+  return `Exploring: ${cur().turn === 'w' ? 'White' : 'Black'} to move`;
 }
 function exTerminal(s) {
   if (!Chess.legal(s).length) { const m = Chess.inCheck(s); return { move: null, score: m ? -100000 : 0, mate: m ? 0 : null, pv: [], alts: [], depth: 0 }; }
@@ -678,7 +678,7 @@ function exShowCands() { return !(exAuto() && explore.me && cur().turn !== explo
 function exArrows() {
   if (cfg.ana || !revArrow || !exShowCands() || explore.busy) return []; // analysis board: app.js anaArrows
   const C = exCands() || [];
-  return C.map((c, i) => ({ from: c.move.from, to: c.move.to, col: i === 0 ? '#3aa655' : '#4aa3df', w: i === 0 ? 16 : 9, op: i === 0 ? 0.85 : 0.5 })).reverse(); // best drawn last (on top), thickest
+  return C.map((c, i) => ({ from: c.move.from, to: c.move.to, col: i === 0 ? '#64a135' : '#4aa3df', w: i === 0 ? 16 : 9, op: i === 0 ? 0.85 : 0.5 })).reverse(); // best drawn last (on top), thickest
 }
 function exPanelHtml() {
   const x = explore, b = x.base, off = x.off, bs = sans.slice(b), cls = exClassNow(), here = cur(), fin = ExploreCore.resultOf(here, Chess);
@@ -704,7 +704,7 @@ function exPanelHtml() {
   h += `<div class="rvnav exctl"><button data-ex="prev" ${view <= b ? 'disabled' : ''} aria-label="Previous move in the side line">${rvIc('chevron-left') || '◀'}</button><button data-ex="next" ${view >= positions.length - 1 ? 'disabled' : ''} aria-label="Next move in the side line">${rvIc('chevron-right') || '▶'}</button>` +
     `<button data-ex="reply" ${x.busy || fin ? 'disabled' : ''} title="The engine plays its best move once">${rvIc('cpu')} Show reply</button></div>`;
   const ev = exEvalAt(view);
-  if (ev) { const pct = ev.mate != null ? (ev.cp >= 0 ? 100 : 0) : 50 + 50 * Math.tanh(ev.cp / 600); h += `<div class="rvbar" title="Evaluation (White's view)"><i style="width:${pct.toFixed(1)}%"></i><span class="${ev.cp >= 0 ? 'wl' : 'bl'}">${rvEvalText(ev)}</span></div>`; }
+  if (ev) { const pct = ev.mate != null ? (ev.cp >= 0 ? 100 : 0) : 50 + 50 * Math.tanh(ev.cp / 600); h += `<div class="rvbar" title="Evaluation (White's view)"><i style="transform:scaleX(${(pct / 100).toFixed(3)})"></i><span class="${ev.cp >= 0 ? 'wl' : 'bl'}">${rvEvalText(ev)}</span></div>`; }
   const k = view - 1;
   if (k >= b) {
     const c = cls[k - b] || {}, sn = sans[k];
@@ -714,14 +714,14 @@ function exPanelHtml() {
   }
   if (!fin) {
     const C = exCands(), show = exShowCands(), side = here.turn === 'w' ? 'White' : 'Black';
-    h += `<div class="rvlines exsug"><div class="rvlh"><span>${x.busy ? 'Engine is thinking…' : show ? `Suggested moves · ${side}` : `${side} (engine) to move`}${busy ? ' <i class="exspin" aria-label="Thinking"></i>' : ''}</span><label class="rvarr"><input type="checkbox" data-ex="arrow" ${revArrow ? 'checked' : ''}> arrows</label></div>`;
+    h += `<div class="rvlines exsug"><div class="rvlh"><span>${x.busy ? 'Engine is thinking…' : show ? `Suggested moves, ${side}` : `${side} (engine) to move`}${busy ? ' <i class="exspin" aria-label="Thinking"></i>' : ''}</span><label class="rvarr"><input type="checkbox" data-ex="arrow" ${revArrow ? 'checked' : ''}> arrows</label></div>`;
     if (show && C) C.forEach((c, i) => {
       h += `<button class="rvline exc" data-ex="cand" data-i="${i}" aria-label="Play ${esc(c.san)}, ${RV_NAME[c.cls]}, evaluation ${rvEvalText(c.ev)}"><span class="rvev">${rvEvalText(c.ev)}</span><b>${esc(c.san)}</b><span class="rvl ${c.cls}">${i === 0 ? 'Best' : RV_NAME[c.cls]}</span><span class="rvpv">${esc(c.pv)}</span></button>`;
     });
     else if (show && !C) h += '<div class="sub exwaitln">Looking for the best moves…</div>';
     h += '</div>';
   }
-  h += `<div class="rvsub" style="padding:4px 0;opacity:.7"><small>Quick engine: ${x.eng === 'sf' && rvSfOn() ? 'Stockfish' : 'Built-in'} · side lines are not saved</small></div>`;
+  h += `<div class="rvsub" style="padding:4px 0;opacity:.7"><small>Quick engine: ${x.eng === 'sf' && rvSfOn() ? 'Stockfish' : 'Built-in'}, side lines are not saved</small></div>`;
   return h;
 }
 function exAct(a, el) {
@@ -877,15 +877,15 @@ function rvmSlimHtml() { // one line between the board and your row: the move's 
   if (explore) return '';
   if (!rvOK()) return `<span class="sub">${rvIc('sparkles')} Tap <b>Review</b> for the engine analysis</span>`;
   const k = view - 1, R = review, rc = R.rc;
-  if (k < 0) return `<span class="sub">Start position · ${rc.mistakeIdx.length ? `<b>${rc.mistakeIdx.length}</b> mistake${rc.mistakeIdx.length === 1 ? '' : 's'} to look at` : 'no mistakes found'}</span>`;
+  if (k < 0) return `<span class="sub">Start position, ${rc.mistakeIdx.length ? `<b>${rc.mistakeIdx.length}</b> mistake${rc.mistakeIdx.length === 1 ? '' : 's'} to look at` : 'no mistakes found'}</span>`;
   const c = rc.cls[k], best = rc.bestSan[k] && !['book', 'best', 'brilliant', 'great'].includes(c) && rc.bestSan[k] !== PGN.sanFull(R.mv[k], R.states[k]);
-  return `${rvBadge(c, true)}<b>${esc(rvMoveLabel(k))}</b> <span class="rvl ${c}">${RV_NAME[c]}</span>${best ? ` <span class="sub">· Best was <b>${esc(rc.bestSan[k])}</b></span>` : ''} <span class="rvev">${rvEvalText({ cp: rc.E[view], mate: rc.mateE[view] })}</span>`;
+  return `${rvBadge(c, true)}<b>${esc(rvMoveLabel(k))}</b> <span class="rvl ${c}">${RV_NAME[c]}</span>${best ? ` <span class="sub">, best was <b>${esc(rc.bestSan[k])}</b></span>` : ''} <span class="rvev">${rvEvalText({ cp: rc.E[view], mate: rc.mateE[view] })}</span>`;
 }
 function anaSlimHtml() { // analyze.html: the engine's top line + evaluation (or the status: who is to move, mate, stalemate)
   if (rvOn() || (explore && !cfg.ana)) return rvmSlimHtml();
   const s = positions[view], who = s.turn === 'w' ? 'White' : 'Black', a = typeof anaSt !== 'undefined' ? anaSt : null;
   const ev = typeof anaEval !== 'undefined' && anaEval ? `<span class="rvev">${rvEvalText(anaEval)}</span>` : '';
-  if (a && a.s === s && a.rows && a.rows[0]) { const r = a.rows[0]; return `<span class="sub">Best · ${who}</span> <b>${esc(r.san)}</b> <span class="sub">${esc(r.line.slice(1, 5).join(' '))}</span>${ev}`; }
+  if (a && a.s === s && a.rows && a.rows[0]) { const r = a.rows[0]; return `<span class="sub">Best, ${who}</span> <b>${esc(r.san)}</b> <span class="sub">${esc(r.line.slice(1, 5).join(' '))}</span>${ev}`; }
   const box = $('anaBox'), t = box && !box.classList.contains('hide') ? box.textContent.trim() : '', st = $('status');
   return `<span class="sub">${esc(t && /checkmate|stalemate|no legal|calculating/i.test(t) ? t : st && st.textContent ? st.textContent : who + ' to move')}</span>${ev}`;
 }

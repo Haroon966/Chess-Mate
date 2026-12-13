@@ -49,10 +49,10 @@ API
   function resultOf(state, Ch) {
     if (!state || !Ch) return null;
     const st = Ch.status(state), side = state.turn === 'w' ? 'Black' : 'White';
-    if (st === 'checkmate') return { kind: 'mate', text: `Checkmate — ${side} wins` };
-    if (st === 'stalemate') return { kind: 'stalemate', text: 'Stalemate — draw' };
-    if (st === 'insufficient') return { kind: 'insufficient', text: 'Draw — insufficient material' };
-    if ((state.half || 0) >= 100) return { kind: 'fifty', text: 'Draw — 50-move rule' };
+    if (st === 'checkmate') return { kind: 'mate', text: `Checkmate: ${side} wins` };
+    if (st === 'stalemate') return { kind: 'stalemate', text: 'Stalemate: draw' };
+    if (st === 'insufficient') return { kind: 'insufficient', text: 'Draw: insufficient material' };
+    if ((state.half || 0) >= 100) return { kind: 'fifty', text: 'Draw: 50-move rule' };
     return null;
   }
   const moverCp = (ln) => (!ln ? 0 : ln.mate != null ? (ln.mate === 0 ? -1500 : (ln.mate > 0 ? 1 : -1) * (1500 - 5 * Math.min(60, Math.abs(ln.mate)))) : Math.max(-1500, Math.min(1500, ln.score || 0)));

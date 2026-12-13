@@ -97,7 +97,7 @@
     } else {
       h += `<div class="uilist op-list" role="list" aria-labelledby="opMineH">${custom.map((c) => {
         const L = OC.customLine(c), r = srs[L.key], name = openingName(c.sans);
-        const sub = [`As ${COLOR[c.color]}`, plural(Math.ceil(c.sans.length / 2), 'move'), name, OC.learned(r) ? 'learned' : '', dueIn(r, now)].filter(Boolean).join(' · ');
+        const sub = [`As ${COLOR[c.color]}`, plural(Math.ceil(c.sans.length / 2), 'move'), name, OC.learned(r) ? 'learned' : '', dueIn(r, now)].filter(Boolean).join(', ');
         return `<div class="uirow op-row" role="listitem"><span class="op-sw ${c.color}" aria-hidden="true"></span><span class="uirow-t">${esc(c.name)}<span class="uirow-s">${esc(sub)}</span>${c.note ? `<span class="uirow-s op-note">${esc(c.note)}</span>` : ''}</span>
   <a class="btn sm primary" href="#line/${encodeURIComponent(L.key)}" aria-label="Practise ${esc(c.name)}">${I('play')}<span class="op-hide-xs">Practise</span></a>
   <button type="button" class="op-more" data-more="${esc(c.id)}" aria-label="More for ${esc(c.name)}">${I('ellipsis')}</button></div>`;
@@ -109,8 +109,8 @@
       const cs = COURSES.filter((c) => c.group === g); if (!cs.length) return;
       h += `<h2 class="uilist-h" id="opG-${g}">${esc(title)}</h2><div class="uilist op-list" aria-labelledby="opG-${g}">${cs.map((c) => {
         const k = OC.counts(c.lines, srs, now);
-        const sub = `${k.learned} of ${plural(k.total, 'line')} learned` + (k.due ? ` · <b class="op-duec">${k.due} due</b>` : k.seen ? '' : ' · new');
-        return `<a class="uirow op-row" href="#c/${encodeURIComponent(c.id)}"><span class="op-sw ${c.color}" aria-hidden="true"></span><span class="uirow-t">${esc(c.name)}<span class="uirow-s">${sub}</span>${progressHtml(k)}</span><span class="op-chev" aria-hidden="true">${I('chevron-right')}</span></a>`;
+        const sub = `${k.learned} of ${plural(k.total, 'line')} learned` + (k.due ? `, <b class="op-duec">${k.due} due</b>` : k.seen ? '' : ', new');
+        return `<a class="uirow op-row" href="#c/${encodeURIComponent(c.id)}"><span class="op-sw ${c.color}" aria-hidden="true"></span><span class="uirow-t">${esc(c.name)}<span class="uirow-s">${sub}</span>${progressHtml(k)}</span></a>`;
       }).join('')}</div>`;
     });
     root.innerHTML = `<div class="op-home">${h}</div>`;
@@ -158,11 +158,11 @@
     view = 'course';
     const srs = loadSrs(), now = Date.now(), k = OC.counts(c.lines, srs, now);
     let h = head(c.name, '#', null, esc(c.blurb));
-    h += `<div class="op-chead"><span class="op-sw ${c.color}" aria-hidden="true"></span><span>You play <b>${COLOR[c.color]}</b> · ${k.learned} of ${plural(k.total, 'line')} learned${k.due ? ' · ' + k.due + ' due' : ''}</span></div>${progressHtml(k)}
+    h += `<div class="op-chead"><span class="op-sw ${c.color}" aria-hidden="true"></span><span>You play <b>${COLOR[c.color]}</b>, ${k.learned} of ${plural(k.total, 'line')} learned${k.due ? ', ' + k.due + ' due' : ''}</span></div>${progressHtml(k)}
 <div class="btnrow op-cbtns"><button type="button" class="btn primary" id="opPracAll">${I('play')} Practise all lines</button>${k.due ? `<button type="button" class="btn" id="opDueC">${I('repeat')} Review due (${k.due})</button>` : ''}</div>
 <h2 class="uilist-h" id="opLinesH">Lines</h2><div class="uilist op-list" role="list" aria-labelledby="opLinesH">${c.lines.map((l) => {
       const r = srs[l.key], st = OC.learned(r) ? 'Learned' : r ? 'Practised' : '';
-      const sub = [plural(Math.ceil(l.sans.length / 2), 'move'), st, dueIn(r, now)].filter(Boolean).join(' · ');
+      const sub = [plural(Math.ceil(l.sans.length / 2), 'move'), st, dueIn(r, now)].filter(Boolean).join(', ');
       return `<div class="uirow op-row" role="listitem"><span class="op-lic${OC.learned(r) ? ' on' : ''}" aria-hidden="true">${I(OC.learned(r) ? 'circle-check' : 'route')}</span><span class="uirow-t">${esc(l.name)}<span class="uirow-s">${esc(sub)}</span><span class="uirow-s op-mv">${esc(l.sans.slice(0, 6).map((s, i) => (i % 2 ? s : (i >> 1) + 1 + '.' + s)).join(' '))}…</span></span>
 <a class="btn sm" href="#learn/${encodeURIComponent(l.key)}" aria-label="Learn ${esc(l.name)}">${I('book-open')}<span class="op-hide-xs">Learn</span></a><a class="btn sm primary" href="#line/${encodeURIComponent(l.key)}" aria-label="Practise ${esc(l.name)}">${I('play')}<span class="op-hide-xs">Practise</span></a></div>`;
     }).join('')}</div>`;
@@ -308,11 +308,11 @@
     LN = { line: l, i: 0 };
     resetBoard(Chess.newGame(), l.color === 'b');
     const c = l.course ? courseById(l.course) : null;
-    runShell({ back: backOf(l), backLabel: c ? 'Back to ' + c.name : 'Back to Openings', title: l.name, sub: (c ? c.name + ' · ' : 'My repertoire · ') + 'Learn · you play ' + COLOR[l.color], boardLabel: 'Chess board, learn mode', prog: true,
+    runShell({ back: backOf(l), backLabel: c ? 'Back to ' + c.name : 'Back to Openings', title: l.name, sub: (c ? c.name + ', ' : 'My repertoire, ') + 'Learn, you play ' + COLOR[l.color], boardLabel: 'Chess board, learn mode', prog: true,
       side: `<div id="opExp" class="op-exp" aria-live="polite"></div>
 <div class="op-moves" id="opMoves" role="group" aria-label="Moves of the line">${l.sans.map((s, i) => `<button type="button" class="op-mvb${OC.sideOf(i) === l.color ? ' mine' : ''}" data-i="${i + 1}">${esc(mvLabel(i, s))}</button>`).join('')}</div>
 <p class="op-keys sub">Tip: use the ← and → keys to step through the line.</p>
-<div class="btnrow op-acts"><button type="button" class="btn" id="opPrev" aria-label="Previous move">${I('chevron-left')} Back</button><button type="button" class="btn" id="opNext" aria-label="Next move">Forward ${I('chevron-right')}</button><a class="btn primary" id="opPrac" href="#line/${encodeURIComponent(l.key)}">${I('play')} Practise this line</a></div>`,
+<div class="btnrow op-acts"><button type="button" class="btn" id="opPrev" aria-label="Previous move">Back</button><button type="button" class="btn" id="opNext" aria-label="Next move">Forward</button><a class="btn primary" id="opPrac" href="#line/${encodeURIComponent(l.key)}">${I('play')} Practise this line</a></div>`,
       bar: [{ id: 'opOpt', icon: 'list', label: 'Options', onClick: (b) => optionsSheet(b, [{ act: 'start', icon: 'skip-back', label: 'Back to the start' }, { act: 'back', icon: 'arrow-left', label: 'Leave', href: backOf(l) }], { start: () => learnGo(0) }) },
         { id: 'opBPrac', icon: 'play', label: 'Practise', main: true, onClick: () => go('line/' + l.key) },
         { id: 'opBPrev', icon: 'chevron-left', label: 'Back', onClick: () => learnGo(LN.i - 1) },
@@ -375,7 +375,7 @@
     resetBoard(Chess.newGame(), run.color === 'b');
     const one = lines.length === 1 ? lines[0] : null, c = opts.course || (one && one.course ? courseById(one.course) : null);
     const title = one ? one.name : c.name;
-    const sub = (opts.due ? 'Review ' + (opts.qi + 1) + ' of ' + opts.queue.length : one ? (c ? c.name : 'My repertoire') : plural(lines.length, 'line')) + ' · you play ' + COLOR[run.color];
+    const sub = (opts.due ? 'Review ' + (opts.qi + 1) + ' of ' + opts.queue.length : one ? (c ? c.name : 'My repertoire') : plural(lines.length, 'line')) + ', you play ' + COLOR[run.color];
     const back = opts.due ? (c ? '#c/' + c.id : '#') : one ? backOf(one) : '#c/' + c.id;
     runShell({ back, title, sub, boardLabel: 'Chess board, you play ' + COLOR[run.color], prog: true,
       side: `<p id="opMsg" class="op-msg uibanner info" role="status" aria-live="polite"></p><div id="opExp" class="op-exp"></div>

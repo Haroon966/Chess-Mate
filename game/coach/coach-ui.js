@@ -233,7 +233,7 @@
     let h = ''; const sq = (i, cls) => { if (i == null || i < 0 || i > 63) return; const p = bpos(i); h += `<div class="hlsq ${cls}" style="left:${p.c * 12.5}%;top:${p.r * 12.5}%"></div>`; };
     P.squares.forEach((i) => sq(i, 'lesson')); P.tapped.forEach((i) => sq(i, 'ok'));
     T.squares.forEach((i) => sq(toIdx(i), 'info')); T.flash.forEach((i) => sq(i, 'bad'));
-    const col = { best: '#7fc24b', threat: '#e0443e', pending: '#f0a030' };
+    const col = { best: '#7fc24b', threat: '#e0443e', pending: '#eda22b' };
     let svg = '';
     T.arrows.forEach((a) => {
       const f = bpos(toIdx(a.from)), to = bpos(toIdx(a.to)), c = col[a.kind] || col.best;
@@ -612,7 +612,7 @@
   function syncBanner() {
     const el = $('lpBanner'); if (!el || !TU() || !L.step) return;
     const st = L.step, kind = st.type === 'show' ? 'info' : L.done ? 'ok' : L.bad ? 'bad' : 'info';
-    const txt = st.type === 'show' ? t('t_show') : L.done ? t('correct') : L.bad ? t('notQuite') : t('yourTurn') + ' · ' + t('t_' + st.type);
+    const txt = st.type === 'show' ? t('t_show') : L.done ? t('correct') : L.bad ? t('notQuite') : t('yourTurn') + ': ' + t('t_' + st.type);
     TU().banner(el, kind, { html: H(txt) });
   }
   function openLessonOptions(opener) {
@@ -682,7 +682,7 @@
     let road = '', deco = '', nodes = '', banners = '';
     for (let i = 0; i < n - 1; i++) {
       const d = off[i + 1] - off[i];
-      road += `<path d="M ${X(i)} ${Y(i)} C ${X(i)} ${Y(i) - d / 2}, ${X(i + 1)} ${Y(i + 1) + d / 2}, ${X(i + 1)} ${Y(i + 1)}" fill="none" vector-effect="non-scaling-stroke" stroke="${p.done[ls[i].id] ? '#2fb5a5' : 'rgba(255,255,255,.10)'}" stroke-width="9" stroke-linecap="round" ${p.done[ls[i].id] ? '' : 'stroke-dasharray="2 14"'}/>`;
+      road += `<path d="M ${X(i)} ${Y(i)} C ${X(i)} ${Y(i) - d / 2}, ${X(i + 1)} ${Y(i + 1) + d / 2}, ${X(i + 1)} ${Y(i + 1)}" fill="none" vector-effect="non-scaling-stroke" stroke="${p.done[ls[i].id] ? '#2bb5a9' : 'rgba(255,255,255,.10)'}" stroke-width="9" stroke-linecap="round" ${p.done[ls[i].id] ? '' : 'stroke-dasharray="2 14"'}/>`;
       const left = (X(i) + X(i + 1)) / 2 > 50;
       deco += `<img class="deco" src="pieces/white_${DECO[i % DECO.length]}.png" alt="" style="top:${(Y(i) + Y(i + 1)) / 2}px;${left ? 'left:-34px' : 'right:-34px'}">`;
     }
@@ -696,11 +696,11 @@
       const first = ls.findIndex((l) => uOf[l.id] === k); if (first < 0) return;
       const ids = u.lessons.filter((id) => ls.some((l) => l.id === id)), dn = ids.filter((id) => p.done[id]).length;
       const y = first === 0 ? Y(0) + 96 : (Y(first - 1) + Y(first)) / 2;
-      banners += `<div class="ubanner${dn === ids.length ? ' ok' : ''}" style="top:${y}px;--uc:${u.color || '#2fb5a5'}"><b class="${ur ? 'ur' : ''}">${H(t('unitN') + ' ' + (k + 1) + ' · ' + pick(u.title))}</b><span>${dn}/${ids.length}</span></div>`;
+      banners += `<div class="ubanner${dn === ids.length ? ' ok' : ''}" style="top:${y}px;--uc:${u.color || '#2bb5a9'}"><b class="${ur ? 'ur' : ''}">${H(t('unitN') + ' ' + (k + 1) + ', ' + pick(u.title))}</b><span>${dn}/${ids.length}</span></div>`;
     });
     const due = ls.filter((l) => isDue(p, l.id)).length, stk = streakNow(p);
     const acts = (nDone === 0 && !p.placed && allLessons().some((l) => l.placement) ? `<button class="lp-act${lc()}" id="lpPlace">${HI('placeBtn')}</button><span class="lp-tip${lc()}">${H(t('placeTip'))}</span>` : '') +
-      (nDone > 0 ? `<button class="lp-act${lc()}" id="lpPractice">${HI('practiceBtn')}${due ? ` · ${due} ${H(t('dueT'))}` : ''}</button>` : '');
+      (nDone > 0 ? `<button class="lp-act${lc()}" id="lpPractice">${HI('practiceBtn')}${due ? `, ${due} ${H(t('dueT'))}` : ''}</button>` : '');
     pane.innerHTML = `<div class="lp-head stick"><h3 class="${lc()}">${H(t('lessonsT'))}</h3><span class="lp-sum">${nDone} / ${n} ${H(t('doneN'))}</span>` +
       `<span class="lp-chip2" title="${esc(t('streakT'))}">${LI('flame')} ${stk}</span><span class="lp-chip2" title="${esc(t('xpT'))}">${LI('star', 'on')} ${p.xp}</span><button class="pill" id="lpFree">${H(t('free'))}</button></div>` +
       (acts ? `<div class="lp-acts">${acts}</div>` : '') +
@@ -758,7 +758,7 @@
     const p = prog(), ls = lessonList(), panel = $('panel'), o = document.createElement('div'); o.className = 'lp-list';
     o.innerHTML = `<div class="lh"><span class="${lc()}">${H(t('listT'))}</span><button class="cbb p6-12" id="lpListX" aria-label="Close">${LI('x') || '✕'}</button></div><div class="lb">` + ls.map((l, i) => {
       const done = !!p.done[l.id], st = p.step[l.id] || 0, u = hasUr(l.title), go = done ? t('redo') : st > 0 ? t('resume') : t('start');
-      return `<div class="lcard lrow${done ? ' done' : ''}" data-lid="${l.id}"><div class="lnum">${done ? LI('check') || '✓' : i + 1}</div><div class="lbody ${u ? 'ur-text' : ''}" ${u ? 'dir="rtl" lang="ur"' : ''}><b>${H(pick(l.title))}</b><span>${H(pick(l.summary))}</span></div><div class="lgo${lc()}" style="display:block;position:static;transform:none;background:none;color:#9fc4be;animation:none;padding:0">${H(go)} ${LI('chevron-right') || '›'}</div></div>`;
+      return `<div class="lcard lrow${done ? ' done' : ''}" data-lid="${l.id}"><div class="lnum">${done ? LI('check') || '✓' : i + 1}</div><div class="lbody ${u ? 'ur-text' : ''}" ${u ? 'dir="rtl" lang="ur"' : ''}><b>${H(pick(l.title))}</b><span>${H(pick(l.summary))}</span></div><div class="lgo${lc()}" style="display:block;position:static;transform:none;background:none;color:#9fc4bf;animation:none;padding:0">${H(go)}</div></div>`;
     }).join('') + '</div>';
     panel.appendChild(o);
     $('lpListX').onclick = closeList;
@@ -825,7 +825,7 @@
   const tapN = (st) => new Set(st.tap || []).size;
   function renderRunner() {
     const pane = $('lessonPane'), l = L.lesson, st = L.step, n = l.steps.length, last = L.idx === n - 1;
-    const u = hasUr(l.title), tapInfo = st.type === 'tap' ? ` · ${L.tapped.size} / ${tapN(st)}` : '';
+    const u = hasUr(l.title), tapInfo = st.type === 'tap' ? `, ${L.tapped.size} / ${tapN(st)}` : '';
     pane.innerHTML = `<div class="lp run"><div class="lp-row"><button id="lpBack" class="${lc()}">${HI('back')}</button>` +
       `<span class="lp-title ${u ? 'ur-text' : ''}" style="flex:2;text-align:center" ${u ? 'dir="rtl" lang="ur"' : ''}>${H(pick(l.title))}</span></div>` +
       `<div class="lp-row jc-sb"><span class="lp-sum${lc()}">${H(t('step'))} ${L.idx + 1} / ${n}${tapInfo}</span><span class="lp-chip${lc()}">${H(t('t_' + st.type))}</span></div>` +
@@ -921,7 +921,7 @@
     }
     const nt = pick(tg.title), auto = S.auto && tg === nx && !skipped;
     const links = skipped ? [] : linkBtns(l);
-    resultCard({ kind: skipped ? 'info' : 'ok', icon: LI('check'), title: t('lessonCompleteT'), rw, sub: `<span id="lpCount">${H(t('nextLesson') + ': ' + nt)}${auto ? ' — ' + H(t('startingIn')) + ' 5…' : ''}</span>`,
+    resultCard({ kind: skipped ? 'info' : 'ok', icon: LI('check'), title: t('lessonCompleteT'), rw, sub: `<span id="lpCount">${H(t('nextLesson') + ': ' + nt)}${auto ? ', ' + H(t('startingIn')) + ' 5…' : ''}</span>`,
       buttons: [{ id: 'lpNow', label: H(t('startNow')), primary: true }].concat(auto ? [{ id: 'lpStay', label: H(t('stay')) }] : [], [{ id: 'lpMenu', label: H(t('toMenu')) }], links) });
     $('lpNow').onclick = () => { cancelNext(); startLesson(tg.id); };
     $('lpMenu').onclick = showMenu; renderLearnBar();
@@ -932,7 +932,7 @@
         const m = $('cmodal'); if (m && m.classList.contains('open')) return; // hold the countdown while the setup modal is open
         n--; const c = $('lpCount');
         if (n <= 0) { cancelNext(); if (L.active && !L.step) startLesson(tg.id); return; }
-        if (c) c.innerHTML = H(t('nextLesson') + ': ' + nt) + ' — ' + H(t('startingIn')) + ' ' + n + '…';
+        if (c) c.innerHTML = H(t('nextLesson') + ': ' + nt) + ', ' + H(t('startingIn')) + ' ' + n + '…';
       }, 1000);
     }
   }

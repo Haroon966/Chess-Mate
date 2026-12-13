@@ -29,7 +29,7 @@ const h = G.html(G.fromHistory({ id: XSS, result: '1-0', color: 'w', mode: 'impo
   { main: { tag: 'a', href: 'game.html?review=' + encodeURIComponent(XSS), label: XSS }, srcTag: true, menu: true, attrs: { 'data-i': XSS, 'bad attr': 'x' }, acts: [{ act: XSS, label: XSS, icon: 'x' }] });
 ok(!/<img src=x|<script|onerror=alert[^&]*>/.test(h.replace(/&lt;img src=x onerror=alert\(1\)&gt;/g, '')), 'no raw markup from data');
 ok(!h.includes('"\'&') && h.includes('&lt;img src=x onerror=alert(1)&gt;&quot;&#39;&amp;'), 'strings escaped');
-ok(/class="gr gr-win"/.test(h) && /gr-res win">Win</.test(h) && /Analysed · 81%/.test(h) && /gr-src">Lichess</.test(h) && /data-gr="menu"/.test(h) && !/bad attr/.test(h), 'row parts ' + h.slice(0, 120));
+ok(/class="gr gr-win"/.test(h) && /gr-res win">Win</.test(h) && /Analysed, 81%/.test(h) && /gr-src">Lichess</.test(h) && /data-gr="menu"/.test(h) && !/bad attr/.test(h), 'row parts ' + h.slice(0, 120));
 ok(/<a class="gr-main" href="game.html\?review=/.test(h), 'link main');
 ok(/You played White/.test(h) && /white_pawn\.png/.test(h), 'your colour shown');
 const hb = G.html(G.fromHistory({ id: 'b', result: '1-0', bot: 'evil', color: 'b', mode: 'bot' }, { bots: BOTS }), { main: { tag: 'button', act: 'ana' } });

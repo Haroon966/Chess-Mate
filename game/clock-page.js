@@ -62,9 +62,10 @@
       if (txt !== h.txt) { h.txt = txt; h.dig.textContent = txt; h.dig.classList.toggle('long', txt.length > 5); }
       const cls = h.el.classList; cls.toggle('on', on); cls.toggle('flag', clk.flag === p); cls.toggle('low', on && C.isLow(clk, p, t)); cls.toggle('held', clk.paused && clk.active === p && clk.flag == null);
       const dl = C.delayLeft(clk, p, t), l = clk.cfg.p[p];
-      h.sub.textContent = clk.flag === p ? 'Time is up' : dl > 0 && on ? `Delay ${(Math.ceil(dl / 100) / 10).toFixed(1)}` : l.length > 1 ? `Stage ${clk.stage[p] + 1} of ${l.length}` : clk.started ? (clk.white === p ? 'White' : 'Black') : '';
+      const low = on && C.isLow(clk, p, t);
+      h.sub.textContent = clk.flag === p ? 'Time is up' : low ? 'Low time' : dl > 0 && on ? `Delay ${(Math.ceil(dl / 100) / 10).toFixed(1)}` : l.length > 1 ? `Stage ${clk.stage[p] + 1} of ${l.length}` : clk.started ? (clk.white === p ? 'White' : 'Black') : '';
       h.mv.textContent = 'Moves: ' + clk.moves[p];
-      const state = clk.flag === p ? 'out of time' : !clk.started ? 'tap to start the other clock' : on ? 'running, tap to end your move' : clk.paused ? 'paused' : 'waiting';
+      const state = clk.flag === p ? 'out of time' : !clk.started ? 'tap to start the other clock' : on ? (low ? 'low time, ' : '') + 'running, tap to end your move' : clk.paused ? 'paused' : 'waiting';
       const lab = `${NAMES[p]} clock, ${txt}, ${state}`; if (lab !== h.lab) { h.lab = lab; h.pad.setAttribute('aria-label', lab); }
     }
     ov.classList.toggle('ready', !clk.started); ov.classList.toggle('paused', clk.paused && clk.flag == null);

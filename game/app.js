@@ -179,7 +179,9 @@ function paintClocks() {
     const el = document.querySelector(`.clock[data-c="${c}"]`); if (!el) continue;
     const live = atLatest(), ms = live ? remain(c) : (clkSnap[view] ? clkSnap[view][c] : remain(c));
     el.textContent = fmtClock(ms == null ? 0 : ms);
-    el.classList.toggle('on', live && clk.run === c && !over); el.classList.toggle('low', ms != null && ms < 10000); el.classList.toggle('dead', !!over && clk[c] <= 0);
+    const low = ms != null && ms < 10000 && !over;
+    el.classList.toggle('on', live && clk.run === c && !over); el.classList.toggle('low', low); el.classList.toggle('dead', !!over && clk[c] <= 0);
+    const tag = document.querySelector(`.clk-low[data-c="${c}"]`); if (tag && tag.hidden === low) tag.hidden = !low;
   }
 }
 let lastTick = Date.now();
@@ -200,7 +202,7 @@ function canMate(board, color) { // can `color` possibly checkmate? (material on
 function timeoutLoss(c) {
   clk[c] = 0; clk.run = null; clkSnap[positions.length - 1] = { w:clk.w, b:clk.b };
   const win = opp(c), name = win === 'w' ? 'White' : 'Black';
-  if (!canMate(last().board, win)) setResult({ winner:null, kind:'timeout', text:'Draw — time out vs insufficient material' });
+  if (!canMate(last().board, win)) setResult({ winner:null, kind:'timeout', text:'Draw: time out vs insufficient material' });
   else setResult({ winner:win, kind:'timeout', text:`${name} wins on time` });
 }
 
@@ -237,12 +239,12 @@ function newGame(fen) {
 
 function detectEnd(prev, next, st) {
   const mover = prev.turn, name = mover === 'w' ? 'White' : 'Black';
-  if (st === 'checkmate') return { winner:mover, kind:'mate', text:`Checkmate — ${name} wins!` };
-  if (st === 'stalemate') return { winner:null, kind:'stalemate', text:'Stalemate — draw' };
-  if (st === 'insufficient') return { winner:null, kind:'insufficient', text:'Draw — insufficient material' };
+  if (st === 'checkmate') return { winner:mover, kind:'mate', text:`Checkmate: ${name} wins!` };
+  if (st === 'stalemate') return { winner:null, kind:'stalemate', text:'Stalemate: draw' };
+  if (st === 'insufficient') return { winner:null, kind:'insufficient', text:'Draw: insufficient material' };
   const k = Chess.posKey(next);
-  if (positions.filter((p) => Chess.posKey(p) === k).length >= 3) return { winner:null, kind:'repetition', text:'Draw — threefold repetition' };
-  if ((next.half || 0) >= 100) return { winner:null, kind:'fifty', text:'Draw — 50-move rule' };
+  if (positions.filter((p) => Chess.posKey(p) === k).length >= 3) return { winner:null, kind:'repetition', text:'Draw: threefold repetition' };
+  if ((next.half || 0) >= 100) return { winner:null, kind:'fifty', text:'Draw: 50-move rule' };
   return null;
 }
 
@@ -266,7 +268,7 @@ function showGameOver() {
   if (cfg.mode === 'bot') b.push({ text:'Other bots', fn:() => showPage('bots') });
   if (MULTI) b.push({ text:'History', fn:() => { location.href = 'history.html'; } });
   b.push({ text:'PGN', fn:openShare }, { text:'Close' });
-  modal({ title, html:`<div style="font-size:17px">${esc(r.text)}</div>${cfg.bot ? `<div class="sub mtop6">${AV(cfg.bot, 'in')} ${esc(cfg.bot.name)} · ${cfg.bot.elo}</div>` : ''}${overLine(r, human)}${ratedLine()}`, buttons:b });
+  modal({ title, html:`<div style="font-size:17px">${esc(r.text)}</div>${cfg.bot ? `<div class="sub mtop6">${AV(cfg.bot, 'in')} ${esc(cfg.bot.name)}, ${cfg.bot.elo}</div>` : ''}${overLine(r, human)}${ratedLine()}`, buttons:b });
 }
 function overLine(r, human) { // personality bot's reaction (escaped); win/lose are from the bot's side
   const k = r.winner == null ? 'draw' : !human ? '' : r.winner === human ? 'lose' : 'win', t = k && cfg.mode === 'bot' ? botLine(k) : '';
@@ -384,14 +386,13 @@ function avatarOf(c) {
 function renderBar(el, c, board) {
   const caps = capturedBy(board, c).map((t) => `<img src="pieces/${COLOR[c === 'w' ? 'b' : 'w']}_${NAME[t]}.png">`).join('');
   const diff = material(board, c) - material(board, c === 'w' ? 'b' : 'w');
-  el.innerHTML = `${avatarOf(c)}${nameOf(c)}<div class="caps">${caps}${diff > 0 ? `<span class="adv">+${diff}</span>` : ''}</div>${clk ? `<div class="clock" data-c="${c}">0:00</div>` : rvPlyClock(c)}`;
+  el.innerHTML = `${avatarOf(c)}${nameOf(c)}<div class="caps">${caps}${diff > 0 ? `<span class="adv">+${diff}</span>` : ''}</div>${clk ? `<span class="clk-low" data-c="${c}" hidden>Low time</span><div class="clock" data-c="${c}">0:00</div>` : rvPlyClock(c)}`;
 }
 
 function renderEval() {
   const rve = rvEvalNow() || (cfg.ana && document.body.dataset.page === 'analyze' ? (anaEval || { cp:0, mate:null }) : null), cp = rve ? rve.cp : evals[view] || 0, big = !rve && Math.abs(cp) > 90000;
   const pct = rve && rve.mate != null ? (cp >= 0 ? 100 : 0) : 50 + 50 * Math.tanh(cp / 600);
-  $('evalFill').style.height = pct + '%';
-  $('evalFill').style.bottom = flipped ? 'auto' : '0'; $('evalFill').style.top = flipped ? '0' : 'auto';
+  $('evalFill').style.transform = `scaleY(${pct / 100})`; $('evalFill').style.transformOrigin = flipped ? '50% 0' : '50% 100%';
   $('eval').style.background = flipped ? '#fff' : '#403d39';
   $('evalFill').style.background = flipped ? '#403d39' : '#fff';
   const t = $('evalTxt'); t.textContent = rve ? rvEvalText(rve) : big ? '#' : (cp / 100).toFixed(1).replace(/^(\d)/, '+$1').replace('+0.0', '0.0');
@@ -465,14 +466,14 @@ function render() {
   const lastState = last(), real = Chess.status(lastState);
   let msg, end = false;
   if (!inLesson && over && result) { msg = result.text; end = true; }
-  else if (real === 'checkmate') { msg = `Checkmate — ${lastState.turn === 'w' ? 'Black' : 'White'} wins!`; end = true; }
-  else if (real === 'stalemate') { msg = 'Stalemate — draw'; end = true; }
-  else if (real === 'insufficient') { msg = 'Draw — insufficient material'; end = true; }
-  else if (!atLatest()) msg = 'Reviewing moves — jump to the latest move to resume';
+  else if (real === 'checkmate') { msg = `Checkmate: ${lastState.turn === 'w' ? 'Black' : 'White'} wins!`; end = true; }
+  else if (real === 'stalemate') { msg = 'Stalemate: draw'; end = true; }
+  else if (real === 'insufficient') { msg = 'Draw: insufficient material'; end = true; }
+  else if (!atLatest()) msg = 'Reviewing moves: jump to the latest move to resume';
   else if (thinking) msg = `${cfg.bot ? cfg.bot.name : 'Bot'} is thinking…` + (premove ? '' : ' (you can premove)');
   else {
     const mine = !botColor() || lastState.turn === humanColor();
-    msg = (botColor() ? (mine ? 'Your move' : "Bot's move") : (lastState.turn === 'w' ? 'White to move' : 'Black to move')) + (real === 'check' ? ' — CHECK!' : '');
+    msg = (botColor() ? (mine ? 'Your move' : "Bot's move") : (lastState.turn === 'w' ? 'White to move' : 'Black to move')) + (real === 'check' ? ', in check' : '');
   }
   if (retry) { msg = retry.msg; end = false; }
   if (exOn()) { msg = exMsg(); end = false; }
@@ -483,9 +484,9 @@ function render() {
 
   // ---- game info / review line
   $('gameInfo').innerHTML = reviewRec && cfg.mode === 'import' ? importInfo(reviewRec)
-    : reviewRec ? `<span>${ic('chart-column')} <b>Review</b> · ${esc(reviewRec.result)}${reviewRec.bot ? ' · vs ' + esc((botOf(reviewRec.bot) || { name:'bot' }).name) : ''}</span><span>${new Date(reviewRec.date).toLocaleDateString()}</span>`
+    : reviewRec ? `<span>${ic('chart-column')} <b>Review</b>, ${esc(reviewRec.result)}${reviewRec.bot ? ', vs ' + esc((botOf(reviewRec.bot) || { name:'bot' }).name) : ''}</span><span>${new Date(reviewRec.date).toLocaleDateString()}</span>`
     : cfg.mode === 'bot' && cfg.bot
-    ? `<span>${AV(cfg.bot, 'in')} <b>${esc(cfg.bot.name)}</b> · ${cfg.bot.elo}</span><span>${cfg.tc ? cfg.tc.label : 'No clock'}</span>`
+    ? `<span>${AV(cfg.bot, 'in')} <b>${esc(cfg.bot.name)}</b>, ${cfg.bot.elo}</span><span>${cfg.tc ? cfg.tc.label : 'No clock'}</span>`
     : `<span><b>Two players</b></span><span>${cfg.tc ? cfg.tc.label : 'No clock'}</span>`;
   renderReviewPanel();
 
@@ -518,12 +519,12 @@ function render() {
   if (typeof gbPaint === 'function') gbPaint(); // phones: the one bottom bar (review-ui.js)
 }
 
-// info line for an imported game: "[chart icon] Analysis · chess.com · You (W) vs Opp (1500) · 1-0" + a link back to the game on chess.com
+// info line for an imported game: "[chart icon] Analysis, chess.com, You (W) vs Opp (1500), 1-0" + a link back to the game on chess.com
 function importInfo(r) {
   const src = r.src === 'lichess' ? 'Lichess' : r.src === 'pgn' ? 'PGN' : 'chess.com', h = humanColor();
   const who = h ? `${esc((cfg.names && cfg.names[h]) || 'You')} (${h === 'w' ? 'W' : 'B'}) vs ${esc(cfg.opp && cfg.opp.name || 'Opponent')}${cfg.opp && cfg.opp.elo ? ` (${esc(cfg.opp.elo)})` : ''}` : `${esc(importName('w'))} vs ${esc(importName('b'))}`;
   const link = typeof r.url === 'string' && r.url.startsWith('https://www.chess.com/') ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="c-green">chess.com ${ic('external-link') || '↗'}</a>` : '';
-  return `<span>${ic('chart-column')} <b>Analysis</b> · ${esc(src)} · ${who} · ${esc(r.result)}</span><span>${esc(r.date ? new Date(r.date).toLocaleDateString() : '')}${link}</span>`;
+  return `<span>${ic('chart-column')} <b>Analysis</b>, ${esc(src)}, ${who}, ${esc(r.result)}</span><span>${esc(r.date ? new Date(r.date).toLocaleDateString() : '')}${link}</span>`;
 }
 
 function syncNav() {
@@ -550,7 +551,7 @@ function animate(m, rev) {
 }
 
 // ---------------------------------------------------------------- user arrows / square marks (right-click)
-const MARK_COL = { plain:'#7fc24b', shift:'#e0443e', ctrl:'#4aa3df', alt:'#f0a030' };
+const MARK_COL = { plain:'#7fc24b', shift:'#e0443e', ctrl:'#4aa3df', alt:'#eda22b' };
 function drawMarks() {
   const svg = $('marks'); if (!svg) return;
   const ctr = (i) => { const p = vpos(i); return [p.c * 100 + 50, p.r * 100 + 50]; };
@@ -794,25 +795,25 @@ function maybeBot() {
 // ---------------------------------------------------------------- analysis board (analyze.html)
 // You move the pieces for BOTH colours; after every move the engine works out the best move for the side to move (green arrow)
 // and for the other side as if it were their turn (blue arrow), both with an evaluation from White's point of view.
-const ANA_COL = { mover:'#7fc24b', other:'#e5603f' }; // other = threat: what the side NOT to move would play (red-ish)
+const ANA_COL = { mover:'#7fc24b', other:'#e65f47' }; // other = threat: what the side NOT to move would play (red-ish)
 let anaGen = 0, anaKey = '', anaArrows = [], anaEval = null, anaSt = null;
 const anaScore = AnaCore.anaScore;
 const anaLinesN = () => Math.max(1, Math.min(3, +SET.anaN || 3)); // number of engine lines (Settings: 1-3)
 // anaSt = { s (position), rows (top lines for the side to move), sel (previewed row), other: html | null, note: html | null }
 function anaRow(st, row, i, sel) {
   const nm = st.turn === 'w' ? 'White' : 'Black', bar = `<i style="background:${ANA_COL.mover}"></i>`;
-  return `<div class="arow aline${sel === i ? ' sel' : ''}" data-i="${i}" role="button" tabindex="0" title="Play ${esc(row.san)}" aria-label="Play ${esc(row.san)}, ${esc(row.score)}: ${esc(row.line.join(' '))}">${bar}<span>${i === 0 ? `<b>Best now · ${nm}</b>: ` : `<b>#${i + 1}</b>: `}<b class="abest">${esc(row.san)}</b> <em>${esc(row.score)}</em><small>${esc(row.line.join(' '))}</small></span></div>`;
+  return `<div class="arow aline${sel === i ? ' sel' : ''}" data-i="${i}" role="button" tabindex="0" title="Play ${esc(row.san)}" aria-label="Play ${esc(row.san)}, ${esc(row.score)}: ${esc(row.line.join(' '))}">${bar}<span>${i === 0 ? `<b>Best now, ${nm}</b>: ` : `<b>#${i + 1}</b>: `}<b class="abest">${esc(row.san)}</b> <em>${esc(row.score)}</em><small>${esc(row.line.join(' '))}</small></span></div>`;
 }
 function anaOneLine(st, r, label, col, status) { // single-line row (the other side, or a mate/stalemate note)
   const nm = st.turn === 'w' ? 'White' : 'Black', bar = `<i style="background:${esc(col)}"></i>`;
-  if (status === 'checkmate' || status === 'stalemate') return `<div class="arow">${bar}<span>${esc(label)} · ${nm}: ${status === 'checkmate' ? 'checkmated' : 'stalemated, no legal move'}</span></div>`;
+  if (status === 'checkmate' || status === 'stalemate') return `<div class="arow">${bar}<span>${esc(label)}, ${nm}: ${status === 'checkmate' ? 'checkmated' : 'stalemated, no legal move'}</span></div>`;
   const rows = AnaCore.fmtLines(st, r ? [r] : [], 1);
   if (!rows.length) return `<div class="arow">${bar}<span>${esc(label)}: no legal move</span></div>`;
-  return `<div class="arow">${bar}<span><b>${esc(label)} · ${nm}</b>: <b class="abest">${esc(rows[0].san)}</b> <em>${esc(rows[0].score)}</em><small>${esc(rows[0].line.join(' '))}</small></span></div>`;
+  return `<div class="arow">${bar}<span><b>${esc(label)}, ${nm}</b>: <b class="abest">${esc(rows[0].san)}</b> <em>${esc(rows[0].score)}</em><small>${esc(rows[0].line.join(' '))}</small></span></div>`;
 }
 function anaPaint() {
   const box = $('anaBox'), a = anaSt; if (!box || !a) return;
-  const head = a.depth ? `<div class="arow adepth"><span><small>Depth ${a.depth}${a.eng ? ' · ' + esc(a.eng) : ''} · tap a line to play it</small></span></div>` : '';
+  const head = a.depth ? `<div class="arow adepth"><span><small>Depth ${a.depth}${a.eng ? ', ' + esc(a.eng) : ''}, tap a line to play it</small></span></div>` : '';
   box.innerHTML = head + a.rows.map((r, i) => anaRow(a.s, r, i, a.sel)).join('') + (a.note || '') + (a.other || '');
   anaArrowsPaint();
   if (typeof gbPaint === 'function') gbPaint(); // phones: the slim line shows the top line
@@ -865,11 +866,11 @@ function anaRun(s, gen) {
     const rows = AnaCore.fmtLines(s, r1.alts && r1.alts.length ? r1.alts : [r1], anaLinesN()), who = s.turn === 'w' ? 'Black' : 'White';
     anaSt = { s, rows, sel:null, other:null, otherMove:null, note:null, depth:r1.depth || 0, eng:r1.engine === 'stockfish' ? 'Stockfish' : 'Built-in engine' };
     if (!other) { anaSt.note = `<div class="arow"><span><small>${who} cannot be analysed ${oth.reason === 'check' ? 'while the king is in check' : 'in this position'}.</small></span></div>`; anaPaint(); return; }
-    if (oth.status === 'checkmate' || oth.status === 'stalemate') { anaSt.other = anaOneLine(other, null, 'Threat · if it were their move', ANA_COL.other, oth.status); anaPaint(); return; }
+    if (oth.status === 'checkmate' || oth.status === 'stalemate') { anaSt.other = anaOneLine(other, null, 'Threat if it were their move', ANA_COL.other, oth.status); anaPaint(); return; }
     anaSt.note = '<div class="arow"><span>…and for the other side…</span></div>'; anaPaint();
     return run(other, 1).then((d2) => {
       if (!mine() || !d2 || d2.cancelled || !d2.deep) return;
-      anaSt.note = null; anaSt.otherMove = d2.deep.move || null; anaSt.other = anaOneLine(other, d2.deep, 'Threat · if it were their move', ANA_COL.other); anaPaint();
+      anaSt.note = null; anaSt.otherMove = d2.deep.move || null; anaSt.other = anaOneLine(other, d2.deep, 'Threat if it were their move', ANA_COL.other); anaPaint();
     });
   });
 }
@@ -920,7 +921,7 @@ function anaLoadText(text) {
   view = positions.length - 1; selected = -1; legalNow = Chess.legal(last()); over = false; result = null; anaKey = '';
   if (typeof anaMetaFromGame === 'function') anaMetaFromGame(g); else window.anaPendingGame = g; // title "White – Black" from the PGN tags (ana-ui.js; at boot it loads after this)
   render(); saveGame();
-  toast(r.warn ? r.warn + ' — loaded up to there' : r.kind === 'fen' ? 'Position loaded' : `Loaded ${moves.length} move${moves.length === 1 ? '' : 's'}`);
+  toast(r.warn ? r.warn + ', loaded up to there' : r.kind === 'fen' ? 'Position loaded' : `Loaded ${moves.length} move${moves.length === 1 ? '' : 's'}`);
   return r;
 }
 
@@ -948,8 +949,8 @@ function resign() {
     modal({ title:'Resign?', html:'This counts as a loss.', buttons:[{ text:'Resign', icon:'flag', cls:'danger', fn:() => setResult({ winner:botColor(), kind:'resign', text:'You resigned' }) }, { text:'Keep playing' }] });
   } else {
     modal({ title:'Who resigns?', html:'', buttons:[
-      { text:'White resigns', fn:() => setResult({ winner:'b', kind:'resign', text:'White resigned — Black wins' }) },
-      { text:'Black resigns', fn:() => setResult({ winner:'w', kind:'resign', text:'Black resigned — White wins' }) }, { text:'Cancel' }] });
+      { text:'White resigns', fn:() => setResult({ winner:'b', kind:'resign', text:'White resigned: Black wins' }) },
+      { text:'Black resigns', fn:() => setResult({ winner:'w', kind:'resign', text:'Black resigned: White wins' }) }, { text:'Cancel' }] });
   }
 }
 function offerDraw() {
@@ -1002,7 +1003,7 @@ function importText(text) {
   const g = PGN.parse(text);
   if (g.error && !(g.moves && g.moves.length)) { const e = $('impErr'); if (e) e.textContent = g.error; return; }
   closeModal();
-  guardQuit(() => { if (g.error) toast(g.error + ' — loaded up to there'); loadGame(g); });
+  guardQuit(() => { if (g.error) toast(g.error + ', loaded up to there'); loadGame(g); });
 }
 function loadGame(g, rec) {
   cfg = { mode:'two', bot:null, color:'w', human:null, tc:null };
@@ -1020,8 +1021,8 @@ function loadGame(g, rec) {
   }
   view = positions.length - 1; selected = -1; legalNow = Chess.legal(last()); flipped = false; marks.arrows = []; marks.squares = [];
   const stt = Chess.status(last());
-  if (stt === 'checkmate') { over = true; result = { winner:last().turn === 'w' ? 'b' : 'w', kind:'mate', text:`Checkmate — ${last().turn === 'w' ? 'Black' : 'White'} wins!` }; }
-  else if (stt === 'stalemate' || stt === 'insufficient') { over = true; result = { winner:null, kind:stt, text:stt === 'stalemate' ? 'Stalemate — draw' : 'Draw — insufficient material' }; }
+  if (stt === 'checkmate') { over = true; result = { winner:last().turn === 'w' ? 'b' : 'w', kind:'mate', text:`Checkmate: ${last().turn === 'w' ? 'Black' : 'White'} wins!` }; }
+  else if (stt === 'stalemate' || stt === 'insufficient') { over = true; result = { winner:null, kind:stt, text:stt === 'stalemate' ? 'Stalemate: draw' : 'Draw: insufficient material' }; }
   else if (g.moves.length && detectEnd(positions[positions.length - 2], last(), stt)) { result = detectEnd(positions[positions.length - 2], last(), stt); over = true; }
   else if (g.result && g.result !== '*' && g.moves.length) { over = true; result = { winner:g.result === '1-0' ? 'w' : g.result === '0-1' ? 'b' : null, kind:'result', text:`Game result: ${g.result}` }; }
   syncNav(); render(); saveGame();
@@ -1047,7 +1048,7 @@ function renderBots() {
   $('bsetup').querySelectorAll('[data-tc]').forEach((e) => (e.onclick = () => { selTc = e.dataset.tc; Store.set('chessTc', selTc); renderBots(); }));
   $('goBtn').onclick = () => guardQuit(() => { startGame({ mode:'bot', bot:b, color:selColor, tc:tcOf(selTc) }); sfx('start'); });
   const lg = liveGame(), inprog = lg.positions && !lg.over && lg.moves.length && cfg.mode === 'bot' && cfg.bot;
-  $('resume').innerHTML = inprog ? `<div class="resume"><span>${AV(cfg.bot, 'in')} Game in progress vs <b>${esc(cfg.bot.name)}</b> · move ${Math.floor(lg.moves.length / 2) + 1}</span><button id="resumeBtn">Resume</button></div>` : '';
+  $('resume').innerHTML = inprog ? `<div class="resume"><span>${AV(cfg.bot, 'in')} Game in progress vs <b>${esc(cfg.bot.name)}</b>, move ${Math.floor(lg.moves.length / 2) + 1}</span><button id="resumeBtn">Resume</button></div>` : '';
   if (inprog) $('resumeBtn').onclick = openBoard;
 }
 

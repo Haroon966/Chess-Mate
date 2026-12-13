@@ -4,13 +4,15 @@
   'use strict';
   const NAME = { P: 'pawn', N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king' };
   const HEIGHT = { K: 399, Q: 387, R: 331, B: 360, N: 330, P: 266 };
-  const pos = (i) => `left:${(i % 8) * 12.5}%;top:${(i >> 3) * 12.5}%`;
+  // each piece / highlight is one square (12.5%) placed at the top-left corner and moved with transform, so the slide runs
+  // on the compositor and keeps its frame rate (translate percentages are of the element: 100% = one square)
+  const pos = (i) => `transform:translate(${(i % 8) * 100}%,${(i >> 3) * 100}%)`;
   let timer = 0;
 
   function markup() {
     let q = '';
     for (let i = 0; i < 64; i++) q += `<div class="${((i >> 3) + i) % 2 === 0 ? 'l' : 'd'}"></div>`;
-    return `<div class="hboard" id="heroBoard" role="img" aria-label="Chess pieces playing an endless demo game">${q}<div class="hl" id="hlA"></div><div class="hl" id="hlB"></div><div id="hpieces"></div></div><div class="hcap">Live demo · the pieces never stop moving</div>`;
+    return `<div class="hboard" id="heroBoard" role="img" aria-label="Chess pieces playing an endless demo game">${q}<div class="hl" id="hlA"></div><div class="hl" id="hlB"></div><div id="hpieces"></div></div><div class="hcap">Live demo: the pieces never stop moving</div>`;
   }
 
   function start() {

@@ -199,12 +199,12 @@
         fork: 'Fork', pin: 'Pin', skewer: 'Skewer', disc: 'Discovered attack', sac: 'Sacrifice', defl: 'Deflection', decoy: 'Decoy', removeDef: 'Removing the defender', promoT: 'Promotion', win: 'Winning material' },
       sumMate: ['{ac} {teach} Great job finding it!', '{ac} {teach} Nicely done, you can use this pattern in your own games.'],
       sumMateShort: ['{ac} Great job finding it!'],
-      sumWin: ['{what} {key} Nice work!', '{what} {key} Well spotted, that is a real gain.'],
+      sumWin: ['{what} {key} Nice work!', '{what} {key} Well spotted, that wins material.'],
       gain: 'By the end of the line {S} has won {won}{lost}, a net gain of about {n} points.',
       gainPromo: 'By the end of the line {S} has promoted a pawn to a new {N}, a gain of about {n} points.',
       gainEven: 'By the end of the line {S} comes out ahead in the position.',
       lostPart: ' and given up {lost}', wonNone: 'material',
-      keyTheme: { fork: 'The key tactic is a fork.', pin: 'The key tactic is a pin.', skewer: 'The key tactic is a skewer.', discoveredAttack: 'The key tactic is a discovered attack.', hangingPiece: 'The opponent left a piece undefended.', trappedPiece: 'The key idea is trapping a piece.', attraction: 'The key idea is to lure a piece onto a bad square.', deflection: 'The key idea is deflection: pulling a defender away.', sacrifice: 'The key idea is a sacrifice.', promotion: 'The key idea is promoting a pawn.', advancedPawn: 'The key idea is an advanced pawn.', zugzwang: 'The key idea is zugzwang.', defensiveMove: 'The key idea is accurate defence.', exposedKing: 'The opponent king is exposed.', intermezzo: 'The key idea is an in-between move.', capturingDefender: 'The key idea is removing the defender.', clearance: 'The key idea is clearing a line.', quietMove: 'The key idea is a quiet move.', xRayAttack: 'The key idea is an x-ray attack.' },
+      keyTheme: { fork: 'The key tactic is a fork.', pin: 'The key tactic is a pin.', skewer: 'The key tactic is a skewer.', discoveredAttack: 'The key tactic is a discovered attack.', hangingPiece: 'The opponent left a piece undefended.', trappedPiece: 'The key idea is trapping a piece.', attraction: 'The key idea is to lure a piece onto a bad square.', deflection: 'The key idea is deflection: pulling a defender away.', sacrifice: 'The key idea is a sacrifice.', promotion: 'The key idea is promoting a pawn.', advancedPawn: 'The key idea is an advanced pawn.', zugzwang: 'The key idea is zugzwang.', defensiveMove: 'The key idea is accurate defence.', exposedKing: 'The opponent king is exposed.', intermezzo: 'The key idea is an in-between move.', capturingDefender: 'The key idea is removing the defender.', clearance: 'The key idea is clearing a line.', quietMove: 'The key idea is a calm move: no check and no capture.', xRayAttack: 'The key idea is an x-ray attack.' },
       keyNone: 'Look for forcing moves: checks, captures and threats.'
     },
     ur: {

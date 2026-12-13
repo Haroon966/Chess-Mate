@@ -34,7 +34,7 @@
 .op-cbtns .btn{ flex:1 1 200px; }
 
 /* ---------- board screens ---------- */
-.op-run{ --opbw:min(100%, 560px, calc(var(--vh100, 100vh) - 330px)); }
+.op-run{ --opbw:min(100%, 560px, calc(var(--vh100, 100svh) - 330px)); }
 .op-top{ display:flex; align-items:center; gap:8px; margin:-6px 0 10px -8px; min-width:0; }
 .op-back{ color:var(--fg); }
 .op-ttl{ flex:1; min-width:0; display:flex; flex-direction:column; }
@@ -44,7 +44,7 @@
 .op-layout{ display:flex; flex-direction:column; gap:14px; }
 .op-boardwrap{ position:relative; width:max(240px, var(--opbw)); aspect-ratio:1; margin:0 auto; border-radius:4px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,.3); }
 .op-board{ width:100%; height:100%; display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); grid-template-rows:repeat(8,minmax(0,1fr)); touch-action:none; -webkit-user-select:none; user-select:none; }
-.op-sq{ position:relative; min-width:0; min-height:0; outline:none; }
+.op-sq{ position:relative; min-width:0; min-height:0; }
 .op-board.live .op-sq{ cursor:pointer; }
 .op-sq.l{ background:var(--lightsq); } .op-sq.d{ background:var(--darksq); }
 .op-sq:focus-visible{ box-shadow:inset 0 0 0 3px var(--fg), inset 0 0 0 5px var(--bg, rgba(0,0,0,.5)); z-index:3; }
@@ -52,10 +52,10 @@
 .op-sq img.drag{ z-index:20; filter:drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
 .op-sq.last::before, .op-sq.sel::before, .op-sq.chk::before, .op-sq.good::before{ content:""; position:absolute; inset:0; }
 .op-sq.last::before{ background:var(--hl-to, rgba(246,246,105,.42)); }
-.op-sq.sel::before{ background:var(--sel-bg, rgba(20,85,30,.45)); box-shadow:inset 0 0 0 3px var(--sel-ring, rgba(255,255,120,.9)); }
+.op-sq.sel::before{ background:var(--sel-bg, rgba(44,82,8,.45)); box-shadow:inset 0 0 0 3px var(--sel-ring, rgba(255,255,120,.9)); }
 .op-sq.good::before{ background:color-mix(in srgb, var(--accent) 50%, transparent); }
-.op-sq.chk::before{ background:radial-gradient(circle, color-mix(in srgb, var(--danger) 100%, transparent) 0%, color-mix(in srgb, var(--danger) 60%, transparent) 38%, transparent 74%); }
-.op-sq.can::after{ content:""; position:absolute; z-index:2; width:30%; height:30%; left:35%; top:35%; border-radius:50%; background:var(--dot, rgba(20,60,20,.35)); pointer-events:none; }
+.op-sq.chk::before{ background:color-mix(in srgb, var(--danger) 55%, transparent); box-shadow:inset 0 0 0 4px var(--danger); }
+.op-sq.can::after{ content:""; position:absolute; z-index:2; width:30%; height:30%; left:35%; top:35%; border-radius:50%; background:var(--dot, rgba(32,58,9,.35)); pointer-events:none; }
 .op-sq.can.cap::after{ width:100%; height:100%; left:0; top:0; background:none; border-radius:0; border:4px solid color-mix(in srgb, var(--danger) 60%, transparent); box-sizing:border-box; }
 .op-sq.bad{ box-shadow:inset 0 0 0 4px var(--danger); }
 .op-co{ position:absolute; z-index:2; font-style:normal; font-size:clamp(9px, 2.4vw, 12px); font-weight:700; pointer-events:none; line-height:1; }
@@ -88,7 +88,7 @@ span.op-mvb{ cursor:default; display:inline-flex; align-items:center; }
 .op-colr[aria-checked="true"]{ border-color:var(--accent) !important; }
 .op-edbtns{ margin:0; } .op-edbtns .btn{ flex:1 1 120px; }
 .op-form{ display:flex; flex-direction:column; gap:6px; }
-.op-form label{ font-size:13px; font-weight:800; color:var(--dim); text-transform:uppercase; letter-spacing:.05em; margin-top:4px; }
+.op-form label{ font-size:13px; font-weight:800; color:var(--dim); margin-top:4px; }
 .op-form input, .op-form textarea{ width:100%; box-sizing:border-box; min-height:44px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--surface-1, var(--surface-3)); color:var(--fg); font:inherit; font-size:16px; resize:vertical; }
 .op-form input:focus-visible, .op-form textarea:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
 .op-form .btnrow .btn{ flex:1 1 140px; }
@@ -119,6 +119,6 @@ span.op-mvb{ cursor:default; display:inline-flex; align-items:center; }
 @media (max-width:400px){ .op-hide-xs{ display:none; } }
 @media (min-width:900px){
   .op-layout{ flex-direction:row; align-items:flex-start; }
-  .op-boardwrap{ flex:none; width:min(560px, calc(var(--vh100, 100vh) - 170px)); margin:0; }
+  .op-boardwrap{ flex:none; width:min(560px, calc(var(--vh100, 100svh) - 170px)); margin:0; }
   .op-side{ flex:1; position:sticky; top:20px; }
 }

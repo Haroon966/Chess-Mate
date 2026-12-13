@@ -28,7 +28,7 @@
   --lh-snug: 1.3;    /* titles, rows, buttons */
   --lh-body: 1.5;    /* paragraphs */
 
-  --ls-label: .08em; /* uppercase section labels */
+  --ls-label: 0; /* section labels are sentence case, no tracking (vis/rules.css) */
 
   /* secondary text colour: --dim-2 is the higher-contrast dim (>= 4.5:1 on card surfaces, both themes) */
   --text-2: var(--dim-2, var(--dim));
@@ -61,10 +61,10 @@ h1, h2{ letter-spacing:-.01em; }
 .mtitle{ font-size:var(--fs-title); font-weight:var(--fw-bold); line-height:var(--lh-snug); }
 #abTitle, #anaHead .ah-title{ font-size:var(--fs-body-lg); font-weight:var(--fw-bold); }
 
-/* ---------- section labels (small caps-style overlines) ---------- */
+/* ---------- section labels (sentence case, see vis/rules.css 5) ---------- */
 .uilist-h, .pgpage h2.uilist-h, .pgpage h2.pgsec, #bsetup h4, .pg-play #bsetup h4, #tsetup h4,
 .pz-sheetc h3, .ckh2, .mk-flabel, .mbody label, .ax-cols, .imp-ttl{
-  font-size:var(--fs-caption); font-weight:var(--fw-bold); letter-spacing:var(--ls-label); text-transform:uppercase; line-height:var(--lh-snug); color:var(--text-2);
+  font-size:var(--fs-caption); font-weight:var(--fw-bold); line-height:var(--lh-snug); color:var(--text-2);
 }
 
 /* ---------- card titles ---------- */

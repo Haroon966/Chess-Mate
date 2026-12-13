@@ -25,6 +25,24 @@ The app is designed for phones first (tested at 360×640, 390×844, 430×932 and
 - Home on a phone is an app dashboard: resume card, Play a bot, quick tiles (Daily puzzle, Learn progress, Two players, Import) and your recent games; the feature tour follows below.
 - The game, puzzles and running chess clock are full screen; every tap target is at least 44 px; safe areas (notches) are respected.
 
+## Design rules
+The visual system lives in `game/vis/` (tokens, type scale, spacing, themes) and `game/app.css` `:root`; `game/vis/rules.css` is loaded last on every page and enforces the house rules below. `scripts/lint-rules.js` fails the build when one is broken.
+- **One hue per colour family.** Every shade of a colour (the neutrals, the green accent, gold, red, the move-class colours, each board's two squares) shares one OKLCH hue; only lightness and chroma change. `scripts/hues.js` lists the families and snaps stray shades (`--fix`).
+- **Light theme:** white cards on a light grey page, no cream.
+- **Gradients are eased**, never plain two-stop linear fades: smoothstep stops mixed in OKLab, with the plain gradient kept first as a fallback. No radial glows or blobs.
+- **Shadows on coloured surfaces are tinted** with that surface's hue (`--shadow-accent`, `--shadow-gold`, `--shadow-danger`, `--shadow-neutral` in `rules.css`).
+- **Motion at 24 fps or better:** animations and transitions only touch `transform` and `opacity` (the eval bar, progress bars and the home demo board scale and translate instead of resizing). Nothing pulses; the only endless animations are spinners, the coach's speaking bars and a few small bobbing icons (the list is `LOOP_OK` in `lint-rules.js`).
+- **Page heights use `svh`** (`--vh100`), so mobile pages do not jump when the browser bars hide or show.
+- **Nothing scrolls sideways** (`body{overflow-x:clip}`, long words wrap); `scripts/test-mobile.js` checks every page at phone sizes.
+- **Button text never wraps**; a row of buttons wraps whole buttons instead. Descriptions inside row or card buttons may wrap.
+- **The focus ring is never removed:** `:focus-visible` always gets a 2 px outline; components only pick its colour and offset.
+- **Urgency is said in words**, not only in red: under 10 seconds both clocks show "Low time"; check is "in check" in the status line plus the `+` badge on the king.
+- **Small text is never thin** (no weight under 400; dark-on-light text uses the heavier default smoothing). **Code and other monospaced text uses slashed zeros.**
+- **Highlights reach past their text** (`mark`, `.hilite`: padding taken back with a negative margin). **Quote marks hang** outside the text edge (`hanging-punctuation`, or `<span class="hq">“</span>` where unsupported).
+- **Fewer alignment lines:** page titles, lead text and section labels share the page edge; labels above a list line up with the rows' content. Section labels are sentence case.
+- **Copy:** no arrows on buttons or links, no middle-dot separators (commas instead), no "quiet" / "real". The coach's recorded voice lines (`coach/lines.json`, `coach/lessons.json`) are left as recorded: their text must match the audio.
+- **Share tags:** every page has a description, Open Graph and Twitter tags and the preview image `icons/og-image.png` (1200x630), written by `scripts/meta.js` from one table. Link previews need absolute URLs, so `SITE` in `meta.js` is the GitHub Pages address; change it there if the site moves.
+
 ## Pages (`game/`)
 | Page | Purpose |
 | --- | --- |
@@ -85,8 +103,12 @@ node game/scripts/build.js --check          # validate + size report, writes not
 node game/scripts/build.js --out dist       # clean deployable tree in ./dist (relative to the cwd; this is what CI deploys)
 node game/scripts/test-pwa.js               # Playwright end-to-end PWA test (needs global playwright + Chrome)
 node game/scripts/make-icons.js             # regenerate PNG/ICO app icons from game/icons/icon.svg (uses Playwright Chromium)
+node game/scripts/lint-rules.js             # house design rules (also run by build.js --check), see "Design rules"
+node game/scripts/hues.js [--fix]           # every shade on its colour family's hue (--fix snaps them)
+node game/scripts/meta.js [--check]         # write / check the description + share tags of every page
+node game/scripts/make-og.js                # redraw the link-preview image icons/og-image.png (uses Playwright Chrome)
 ```
-`build.js` checks: no root-absolute URLs (`src="/..."`, `url(/...)`, `fetch('/...')`, ...), every local reference exists, manifest icons exist with the right pixel size, every page has the PWA head tags, and prints a size report (warns above 1 GB or for files above 50 MB; errors above 100 MB). The build is only needed for deploying (the source tree runs as-is for development): it copies a clean tree to `dist/` (git-ignored), leaving out `scripts/`, `tools/` and tests, so that the deployed `sw.js` has no `__BUILD__` placeholder. It stamps the service-worker `CACHE_VERSION` with a content hash and writes `precache-manifest.json`.
+`build.js` checks: no root-absolute URLs (`src="/..."`, `url(/...)`, `fetch('/...')`, ...), every local reference exists, manifest icons exist with the right pixel size, every page has the PWA head tags, the house design rules hold (`lint-rules.js`), and prints a size report (warns above 1 GB or for files above 50 MB; errors above 100 MB). The build is only needed for deploying (the source tree runs as-is for development): it copies a clean tree to `dist/` (git-ignored), leaving out `scripts/`, `tools/` and tests, so that the deployed `sw.js` has no `__BUILD__` placeholder. It stamps the service-worker `CACHE_VERSION` with a content hash and writes `precache-manifest.json`.
 
 Not deployed (excluded): `scripts/`, `tools/`, `tests/`, `test_*.js`, `validate_*.js`, `build-worker.js`, `lessons-src.js`, all `*.md`, `SPEC.md`, `lessonhunt*`, `.gitignore`.
 > The build scripts live in `scripts/` rather than `tools/` because the repo-root `.gitignore` ignores any directory named `tools/`.

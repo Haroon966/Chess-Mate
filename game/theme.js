@@ -7,20 +7,20 @@
   'use strict';
   // l / d: light and dark squares; hl / hlTo: last-move from / to tint; sel / ring: selected square; dot: legal-move dot.
   const BOARDS = [
-    { id: 'walnut', name: 'Walnut', l: '#ecd9b9', d: '#a8754f', hl: 'rgba(255,206,84,.42)', hlTo: 'rgba(255,196,64,.62)', sel: 'rgba(120,70,20,.45)', ring: 'rgba(255,214,120,.95)', dot: 'rgba(50,28,10,.32)' },
+    { id: 'walnut', name: 'Walnut', l: '#f2d6bb', d: '#a4784a', hl: 'rgba(255,206,84,.42)', hlTo: 'rgba(255,196,64,.62)', sel: 'rgba(120,70,20,.45)', ring: 'rgba(255,214,120,.95)', dot: 'rgba(50,28,10,.32)' },
     // textured boards: the grain / veining is drawn by vis/boards.css (keyed on <html data-board>), these are the base colours
-    { id: 'wood', name: 'Wood', tex: 1, l: '#e9c995', d: '#b07440', hl: 'rgba(255,226,92,.45)', hlTo: 'rgba(255,214,60,.64)', sel: 'rgba(95,45,8,.46)', ring: 'rgba(255,236,160,.95)', dot: 'rgba(48,22,4,.36)' },
-    { id: 'classic', name: 'Classic Green', l: '#eeeed2', d: '#769656', hl: 'rgba(246,246,105,.55)', hlTo: 'rgba(246,246,105,.8)', sel: 'rgba(20,85,30,.5)', ring: 'rgba(255,255,150,.95)', dot: 'rgba(0,0,0,.22)' },
-    { id: 'marble', name: 'Marble', tex: 1, l: '#eeede9', d: '#8e9590', hl: 'rgba(250,214,90,.5)', hlTo: 'rgba(245,200,60,.68)', sel: 'rgba(40,52,48,.45)', ring: 'rgba(255,228,130,.95)', dot: 'rgba(24,30,28,.34)' },
-    { id: 'ocean', name: 'Ocean', l: '#d9e8e6', d: '#5b96a1', hl: 'rgba(255,230,120,.45)', hlTo: 'rgba(255,222,90,.65)', sel: 'rgba(10,90,110,.5)', ring: 'rgba(150,240,255,.9)', dot: 'rgba(8,40,52,.32)' },
+    { id: 'wood', name: 'Wood', tex: 1, l: '#f0c598', d: '#ab773a', hl: 'rgba(255,226,92,.45)', hlTo: 'rgba(255,214,60,.64)', sel: 'rgba(95,45,8,.46)', ring: 'rgba(255,236,160,.95)', dot: 'rgba(48,22,4,.36)' },
+    { id: 'classic', name: 'Classic Green', l: '#e6f0d6', d: '#7e9450', hl: 'rgba(246,246,105,.55)', hlTo: 'rgba(246,246,105,.8)', sel: 'rgba(20,85,30,.5)', ring: 'rgba(255,255,150,.95)', dot: 'rgba(0,0,0,.22)' },
+    { id: 'marble', name: 'Marble', tex: 1, l: '#ebeeea', d: '#90958e', hl: 'rgba(250,214,90,.5)', hlTo: 'rgba(245,200,60,.68)', sel: 'rgba(40,52,48,.45)', ring: 'rgba(255,228,130,.95)', dot: 'rgba(24,30,28,.34)' },
+    { id: 'ocean', name: 'Ocean', l: '#d9e8ea', d: '#5a979e', hl: 'rgba(255,230,120,.45)', hlTo: 'rgba(255,222,90,.65)', sel: 'rgba(10,90,110,.5)', ring: 'rgba(150,240,255,.9)', dot: 'rgba(8,40,52,.32)' },
     { id: 'slate', name: 'Slate', l: '#dde2e8', d: '#76869c', hl: 'rgba(255,214,102,.45)', hlTo: 'rgba(255,204,80,.65)', sel: 'rgba(40,70,130,.45)', ring: 'rgba(170,200,255,.95)', dot: 'rgba(18,28,48,.32)' },
-    { id: 'sage', name: 'Sage', l: '#e2e8df', d: '#6f8b76', hl: 'rgba(250,226,110,.45)', hlTo: 'rgba(246,214,80,.65)', sel: 'rgba(30,70,45,.45)', ring: 'rgba(230,245,170,.95)', dot: 'rgba(20,45,28,.32)' },
-    { id: 'rose', name: 'Rose', l: '#f0dfe0', d: '#a7798a', hl: 'rgba(255,220,130,.45)', hlTo: 'rgba(255,206,100,.65)', sel: 'rgba(110,40,80,.45)', ring: 'rgba(255,200,230,.95)', dot: 'rgba(60,20,40,.32)' },
+    { id: 'sage', name: 'Sage', l: '#e0e8e1', d: '#718b74', hl: 'rgba(250,226,110,.45)', hlTo: 'rgba(246,214,80,.65)', sel: 'rgba(30,70,45,.45)', ring: 'rgba(230,245,170,.95)', dot: 'rgba(20,45,28,.32)' },
+    { id: 'rose', name: 'Rose', l: '#efdfe3', d: '#a87987', hl: 'rgba(255,220,130,.45)', hlTo: 'rgba(255,206,100,.65)', sel: 'rgba(110,40,80,.45)', ring: 'rgba(255,200,230,.95)', dot: 'rgba(60,20,40,.32)' },
   ];
   // old ids keep resolving to what they showed before (green stays Walnut so a saved default does not change colour)
   const ALIAS = { green: 'walnut', brown: 'walnut', blue: 'slate', gray: 'marble', grey: 'marble', purple: 'rose' };
   const DEF_BOARD = 'walnut', MODES = ['dark', 'light', 'system'], DEF_MODE = 'dark';
-  const META = { dark: '#302e2b', light: '#f3f1ec' };
+  const META = { dark: '#302e2b', light: '#f5f3f1' };
   const de = document.documentElement;
   const ls = () => { try { return root.localStorage; } catch (e) { return null; } };
   const read = (k) => { try { return ls().getItem(k); } catch (e) { return null; } };
