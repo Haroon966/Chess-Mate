@@ -9,7 +9,8 @@ A static, installable chess game with spoken AI coaches. It is plain HTML/JS/CSS
 The game lives in `game/`. `tts/` holds the offline tooling that generated the coach voices.
 
 ## Features
-- Play against bots of different strengths, or pass-and-play with two players.
+- Play against bots of different strengths, or pass-and-play with two players. Every bot has its own openings, a strong side and a weak side, shown on the Play page (see "How the bots play").
+- "Your match": a bot whose strength follows your rated results in small steps. It is set before a game, shown with the reason, and never changes during the game.
 - Own chess engine and bot (runs in a Web Worker), game review / analysis.
 - Your own rating from bot games (Elo, provisional for the first 10 games), shown after every game, on Home, Play (with a suggested next bot) and as a chart in Insights; reset it in Settings. Only fair games count: games with a takeback, hint or engine analysis, custom start positions and aborted games (no move of yours) are unrated, and leaving a bot game in progress for a new one counts as a loss.
 - Six personality bots (Attacker, Defender, Gambiteer, Simplifier, Pawn pusher, Trapper) in their own section of Play; each style changes how the engine plays (`personas.js`, style terms in `bot.js`).
@@ -35,7 +36,7 @@ Home:
 1. An unfinished game: continue it.
 2. Mistakes from reviewed games are due: practise them. At most one session of 10 positions a day is suggested, and a position answered today is not suggested again before tomorrow.
 3. A finished game has no review: review it. The newest game is always suggested; an older one only on a day without a review.
-4. No finished game yet: play a first game. The bot and the link are in one constant, `FIRST_GAME`.
+4. No finished game yet: play a first game. The bot ("Your match" at its starting strength) and the link are in one constant, `FIRST_GAME`.
 5. Today's puzzle is not solved: solve it.
 6. A lesson is left: open the next one.
 7. Nothing is waiting: play another game.
@@ -135,6 +136,15 @@ The review gives an illegal move no label and leaves it out of accuracy, mistake
 - **Show why** plays the line on the board and goes back to the game. Tall phones show the explanation under the board, shorter ones behind a **Why** button.
 - **Great** is for the only good move when it had to be found. It is not given for taking back, taking something that is simply free, moving an attacked piece to safety, answering a check, the only legal move, mate in one or a safe promotion (`obviousMove`).
 - **Deeper check:** a Standard review looks again at inaccuracies and worse, great and brilliant moves, and moves close to a label boundary, both sides of each move, up to depth 18. `deepPlan` picks the order and the whole pass stops after about 40 seconds (`RV_DEEP_MS`), so long games get fewer positions rejudged.
+
+## How the bots play
+The bots use the engine in `bot.js` (Stockfish is only for reviews). `bots.js` and `personas.js` hold the rosters; `personas.js` also builds "Your match".
+- **Mistakes** (`profile.eyes`): a bot searches normally, but moves that are hard to see can be missing from its search, mostly your replies. `hardness` scores a move: long lines, diagonals, knight moves, backward moves, moves that take nothing, lines that just opened and pieces that just lost their guard are harder; a big prize or an attack by a pawn is easier; a full board makes everything harder. `see` is the hardness a bot sees half of the time. What it sees is drawn once per turn, so an overlooked threat is overlooked in every line it considers.
+- **Limits:** a close recapture on the square a piece moves to and a close attack on a queen are always seen, a move the bot itself sees to lose about two pawns or more is never played, and weak bots do not put a piece where a neighbour takes it for nothing.
+- **Style:** `style` changes what a bot likes, `plan` is the set-up it aims for in the first moves, `book` holds its opening lines (UCI, checked by `test_bot_human.js`), and the extra values in `eyes` (`knight`, `diag`, `far`, `still`, `end`) are its weak spots. `opens`, `plus` and `minus` say the same on the Play page: change them together.
+- **"Your match"** has the id `match-<strength>`, so saved, resumed and old games show the strength they were played at. `matchLevel` in `rating.js` computes the next strength from the counted games only (start 500, bigger steps until the first turn, then about 20 per game). Its games are rated against that strength. Your rating does not feed back into it.
+- **Other game modes** have their own search (`variant-bot.js`), which does not use `eyes`: the numbers for it are in `profile.modes`.
+- The ratings order the bots. They are not human ratings. After a change to a profile, play the bot against its old version and its neighbours before you ship it.
 
 ## Scan a board
 On the Analysis board, "Scan a board" (also in Options, under Load FEN / PGN) reads the position from a photo in the browser: take or choose a photo, turn and frame it, check the position, choose whose turn it is, Analyse. Squares the app is not sure about carry a "?" until you pick the piece.

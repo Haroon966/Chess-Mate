@@ -31,7 +31,9 @@ const styles = new Set(PERSONAS.map((p) => p.style));
 ['attacker', 'defender', 'gambiteer', 'trader', 'pusher', 'trickster'].forEach((s) => ok(styles.has(s), 'style present: ' + s));
 const P = (style) => PERSONAS.find((p) => p.style === style);
 
-// ---- classic bots unchanged: values recorded with bot.js BEFORE styles were added (seeded Math.random) ----
+// ---- profiles without eyes and style play exactly as before those were added: values recorded then (seeded Math.random) ----
+const PLAIN = [['sam', 1, false, 260, 0.30], ['riya', 1, false, 160, 0.16], ['cyrus', 1, true, 110, 0.08], ['chloe', 2, true, 75, 0.04], ['tariq', 2, true, 45, 0.02], ['sana', 3, true, 30, 0.01], ['nadia', 4, true, 16, 0]]
+  .map(([id, depth, quiesce, sigma, blunder]) => ({ id, profile: { depth, quiesce, sigma, blunder } }));
 const FENS = ['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
   'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
   'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1',
@@ -41,8 +43,7 @@ const FENS = ['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
 const BASE = {"evals":[0,0,105,290,339,5],"moves":{"sam":["62-45","51-35","52-16","27-34","34-35","15-31"],"riya":["52-36","57-40","45-21","18-35","27-19","14-22"],"cyrus":["52-36","59-52","27-20","3-4","27-19","15-23"],"chloe":["52-36","59-52","27-20","3-17","27-19","15-23"],"tariq":["52-36","59-52","27-20","3-17","27-19","15-23"],"sana":["52-36","61-25","52-16","3-10","27-19","6-5"],"nadia":["57-42","61-34","52-16","0-1","27-19","13-29"]},"best":["57-42:50","57-42:40","52-16:205","3-10:300","27-19:330","13-29:25"]};
 Math.random = seeded;
 ok(JSON.stringify(FENS.map((f) => Bot.evalStatic(F(f)))) === JSON.stringify(BASE.evals), 'static eval unchanged');
-for (const b of BOTS) {
-  if (b.profile.time) continue; // time-budgeted bots are not deterministic
+for (const b of PLAIN) {
   seed = 7;
   const got = FENS.map((f, i) => { const m = Bot.choose(F(f), b.profile, { ply: 10 + i }); return m && (m.from + '-' + m.to + (m.promo || '')); });
   ok(JSON.stringify(got) === JSON.stringify(BASE.moves[b.id]), b.id + ': choose() unchanged (' + got.join(',') + ')');
@@ -70,8 +71,8 @@ ok(st('gambiteer', 'rnbqkbnr/pppppppp/8/8/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 
 ok(st('gambiteer', 'rnbqkbnr/ppp2ppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1') < 200 * 1, 'gambiteer: a pawn up counts for less than 100 each');
 
 // ---- each style changes move choice vs no style (same profile minus style/book, noise off) ----
-const noStyle = (p) => { const q = Object.assign({}, p.profile, { sigma: 1, blunder: 0, time: undefined }); delete q.style; delete q.book; return q; };
-const withStyle = (p) => Object.assign({}, p.profile, { sigma: 1, blunder: 0, time: undefined });
+const noStyle = (p) => { const q = Object.assign({}, p.profile, { sigma: 1, blunder: 0, time: undefined }); delete q.style; delete q.book; delete q.eyes; return q; };
+const withStyle = (p) => Object.assign({}, p.profile, { sigma: 1, blunder: 0, time: undefined, eyes: undefined }); // eyes off: only the style differs
 function differs(style, fens, depth) {
   const p = P(style); let diff = 0;
   for (const f of fens) {

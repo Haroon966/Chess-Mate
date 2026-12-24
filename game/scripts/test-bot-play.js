@@ -59,7 +59,7 @@ const GAME_92 = 'b1c3 e7e5 g1f3 f7f6 a2a4 f8c5 g2g4 a7a5 d2d3 b8c6 c1e3 c5e3 h2h
     const watch = (page) => page.evaluate(() => {
       window.__tl = {}; const T = window.__tl, om = CoachUI.onMove, mb = maybeBot, n0 = moves.length; let ev = CoachUI._state().ST.ev;
       addEventListener('pointerup', () => { T.up = performance.now(); }, true); addEventListener('keydown', () => { T.up = performance.now(); }, true);
-      CoachUI.onMove = function () { if (!T.move) { T.move = performance.now(); T.early = CoachUI._state().ST.ev !== ev; } else if (!T.reply) T.reply = performance.now(); const r = om.apply(this, arguments); if (!T.hook) T.hook = performance.now() - T.move; return r; };
+      CoachUI.onMove = function () { if (!T.move) { T.move = performance.now(); T.early = CoachUI._state().ST.ev !== ev; } else if (!T.reply) T.reply = performance.now(); const r = om.apply(this, arguments); if (T.hook == null) T.hook = performance.now() - T.move; return r; };
       const box = document.getElementById('coachBox'); new MutationObserver(() => { const e = CoachUI._state().ST.ev; if (e !== ev && T.move) { ev = e; if (e) (T.said = T.said || []).push({ t: performance.now(), id: e.id, en: e.caption.en, offers: e.offers }); } }).observe(box, { childList: true, subtree: true });
     });
 

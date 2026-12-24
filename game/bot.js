@@ -49,6 +49,8 @@
   //   closed   locked pawn pairs (closed positions)                     trade     fewer pieces on the board (when not behind); <0 avoids trades
   //   endKing  centralised own king in the endgame                      push      every own pawn step forward    passed  own passed pawns
   //   develop  own minors off the back rank + castled king in the opening
+  //   knights / bishops  fondness for that piece (cp per own piece, plus a little for each step forward)
+  //   noDraw   (search) a repetition counts as this many cp against the bot, so it plays on instead of repeating
   //   root-only (choose): aggr  bonus for checks / captures among near-equal moves; trap  prefer moves whose replies often lose
   function styleTerm(b, me, st) {
     let mk = -1, ok = -1, matMe = 0, matOp = 0, pMe = 0, pOp = 0;
@@ -89,6 +91,8 @@
         if (st.kingAtk && !end) { const d = Math.max(Math.abs(r - okr), Math.abs(c - okc)); if (d <= 4) T += st.kingAtk * (5 - d) * (t === 'Q' ? 2 : 1); }
         if (st.guard && t !== 'Q' && Math.max(Math.abs(r - mkr), Math.abs(c - mkc)) <= 2) T += st.guard;
         if (st.develop && open && (t === 'N' || t === 'B') && r !== (w ? 7 : 0)) T += st.develop;
+        if (st.knights && t === 'N') T += st.knights + (w ? 7 - r : r) * st.knights / 6;
+        if (st.bishops && t === 'B') T += st.bishops;
       }
     }
     return Math.round(T);
@@ -118,6 +122,82 @@
   const fromTT = (v, ply) => (v > MATE - 1000 ? v - ply : v < -MATE + 1000 ? v + ply : v);
   class Timeout extends Error {}
 
+  // ---- what a bot overlooks (profile.eyes, human mistakes) ----
+  // A person does not play random moves: they miss a move, usually the opponent's reply, and play something sensible that this
+  // move refutes. So a bot with `eyes` searches normally, but moves that are hard to see may be missing from its search.
+  // How hard a move is to see: 0.4 for a plain capture, more for a long line, a diagonal, a knight, a backward move, a move
+  // without a capture, a line that just opened or a piece that just lost its guard; less for a big prize, a check or a move
+  // against the piece that just moved. Many pieces on the board make everything harder.
+  //   eyes: see     a move this hard is seen half of the time (higher = better player)
+  //         far, diag, knight, still   extra difficulty for long lines, diagonals, knight moves, moves that take nothing (the
+  //                 bot's own weak spots, may be negative)
+  //         own     how much easier the bot's own chances are to see than the opponent's (default 0.5)
+  //         greed   0..1: share of a captured piece's value added to a capture's score
+  //         count   how many captures in a row the bot follows at the end of a line (default 4)
+  //         end     extra noise in endgames (1 = as elsewhere)
+  function hardness(b, m, col, e) {
+    const t = b[m.from][1], v = m.flag === 'ep' ? 'P' : b[m.to] ? b[m.to][1] : '';
+    const dr = (m.to >> 3) - (m.from >> 3), dc = (m.to & 7) - (m.from & 7), dist = Math.max(Math.abs(dr), Math.abs(dc));
+    let h = v || m.promo ? 0.4 : 1.5 + (e.still || 0);
+    if (t === 'N') h += 0.35 + (e.knight || 0);
+    else if (t === 'B' || t === 'R' || t === 'Q') {
+      if (dist > 2) h += (dist - 2) * (0.22 + (e.far || 0));
+      if (dr && dc) h += 0.25 + (e.diag || 0);
+    }
+    if (t !== 'P' && t !== 'K' && (col === 'w' ? dr > 0 : dr < 0)) h += 0.4;
+    if (v === 'Q') h -= 0.9; else if (v === 'R') h -= 0.4; else if (v === 'P') h += 0.35;
+    if (t === 'P' && v) h -= 0.4;
+    if (v && dist <= 2) h -= 0.5; // right next to it
+    if (m.flag === 'ep') h += 0.6;
+    if (m.promo) h -= m.promo === 'Q' ? 0.3 : -1;
+    return h;
+  }
+  // a move from nearby: a pawn or knight, or any piece at most two squares away
+  const close = (b, m) => b[m.from][1] === 'N' || Math.max(Math.abs((m.from >> 3) - (m.to >> 3)), Math.abs((m.from & 7) - (m.to & 7))) <= 2;
+  const castles = (m) => m.flag === 'castleK' || m.flag === 'castleQ';
+  // is square x strictly between a and b on a line?
+  function between(a, b, x) {
+    const dr = (b >> 3) - (a >> 3), dc = (b & 7) - (a & 7), n = Math.max(Math.abs(dr), Math.abs(dc));
+    if (n < 2 || (dr && dc && Math.abs(dr) !== Math.abs(dc))) return false;
+    for (let k = 1, st = (dr / n) * 8 + dc / n; k < n; k++) if (a + st * k === x) return true;
+    return false;
+  }
+  // the eyes for one turn: which moves are seen is drawn once per turn, so a threat that is overlooked is overlooked in every line
+  class Sight {
+    constructor(s, eyes) {
+      this.e = eyes; this.root = s; this.me = s.turn; this.salt = Math.floor(Math.random() * 4294967296) >>> 0;
+      let n = 0; for (let i = 0; i < 64; i++) if (s.board[i]) n++;
+      this.load = Math.max(0, Math.min(1, (n - 8) / 20)) * 0.4; // crowded board: harder; few pieces: easier
+    }
+    draw(m) { let x = (this.salt ^ (m.from * 64 + m.to + 1) * 0x9e3779b1) >>> 0; x = Math.imul(x ^ x >>> 16, 0x45d9f3b); x = Math.imul(x ^ x >>> 16, 0x45d9f3b); return ((x ^ x >>> 16) >>> 0) / 4294967296; }
+    chance(h) { return 1 / (1 + Math.exp((h - this.e.see) * 2.2)); }
+    // does the bot see the opponent's move m in position b? last = the bot's own move that led to b (first reply only)
+    reply(b, m, last) {
+      if (b[m.to] && b[m.to][1] === 'Q' && close(b, m)) return true; // nobody leaves the queen next to an attacker without noticing
+      let h = hardness(b, m, opp(this.me), this.e) + this.load;
+      if (last) {
+        if (m.to === last.to) { // taking the piece that just moved: people check the squares around it first, so only long lines are missed
+          if (close(b, m)) return true;
+          h -= 0.8;
+        } else if (between(m.from, m.to, last.from)) h += 0.7;
+        else if (b[m.to] && !attacked(b, m.to, this.me) && Chess.attackersOf(this.root.board, m.to, this.me).some((a) => a.sq === last.from)) h += 0.6;
+      }
+      return this.draw(m) < this.chance(h);
+    }
+    // the moves the bot thinks about for itself. Own chances are easier to see than the opponent's; answers to check are all seen.
+    own(s, moves) {
+      if (Chess.inCheck(s)) return moves;
+      const b = s.board, last = moves.map((m) => {
+        if (b[m.to] && b[m.to][1] === 'Q' && close(b, m)) return { m, h: 0, ok: true };
+        const h = hardness(b, m, this.me, this.e) + this.load - (this.e.own == null ? 0.5 : this.e.own), take = b[m.to] || m.flag === 'ep' || m.promo;
+        return { m, h, ok: this.draw(m) < (take ? this.chance(h) : Math.max(castles(m) ? 1 : 0.7, this.chance(h))) };
+      });
+      const seen = last.filter((x) => x.ok);
+      if (seen.length < 4) return last.sort((x, y) => (y.ok - x.ok) || x.h - y.h).slice(0, 4).map((x) => x.m);
+      return seen.map((x) => x.m);
+    }
+  }
+
   class Searcher {
     constructor(opts) {
       this.tt = new Map(); this.nodes = 0; this.deadline = opts.deadline || Infinity; this.quiesce = opts.quiesce !== false;
@@ -125,6 +205,8 @@
       this.path = []; this.seen = new Map(); // hashes of the game so far (repetition)
       const st = opts.style, me = opts.me; // personality style: static eval gains style terms; no style = plain evaluate()
       this.ev = st ? (s) => evalStyled(s, st, me) : evaluate;
+      this.sight = opts.sight || null; this.me = me; this.last = null; this.qd = (opts.sight && opts.sight.e.count) || 4;
+      this.noDraw = (st && st.noDraw) || 0;
       (opts.history || []).forEach((k) => this.seen.set(k, (this.seen.get(k) || 0) + 1));
     }
     tick() { if ((++this.nodes & 2047) === 0 && Date.now() > this.deadline) throw new Timeout(); }
@@ -158,24 +240,25 @@
         const ns = apply(s, m);
         if (attacked(ns.board, kingSq(ns.board, me), ns.turn)) continue;
         n++;
+        if (this.sight && me !== this.me && !this.sight.reply(s.board, m, ply === 1 ? this.last : null)) continue;
         const v = -this.qs(ns, -beta, -alpha, ply + 1, qd - 1);
         if (v > best) best = v;
         if (best > alpha) alpha = best;
         if (alpha >= beta) break;
       }
       if (chk && !n) return -MATE + ply;
-      return best;
+      return best === -INF ? this.ev(s) : best; // in check and no answer seen
     }
     search(s, depth, alpha, beta, ply, canNull) {
       this.tick();
       if ((s.half || 0) >= 100) return 0;
       const [h1, h2] = hash(s), key = h1;
       if (ply > 0) { // repetition: a position already on the path or in the game counts as a draw
-        if (this.seen.get(h1)) return 0;
+        if (this.seen.get(h1)) return this.noDraw ? (s.turn === this.me ? -this.noDraw : this.noDraw) : 0;
       }
       const me = s.turn, chk = attacked(s.board, kingSq(s.board, me), opp(me));
       if (chk) depth++;
-      if (depth <= 0) return this.quiesce ? this.qs(s, alpha, beta, ply, 4) : this.ev(s);
+      if (depth <= 0) return this.quiesce ? this.qs(s, alpha, beta, ply, this.qd) : this.ev(s);
       const e = this.tt.get(key); let ttMove = null;
       if (e && e.h2 === h2) {
         ttMove = e.move;
@@ -202,6 +285,7 @@
           const ns = apply(s, m);
           if (attacked(ns.board, kingSq(ns.board, me), ns.turn)) continue;
           n++;
+          if (this.sight && me !== this.me && !this.sight.reply(s.board, m, ply === 1 ? this.last : null)) continue;
           let v;
           const quiet = !s.board[m.to] && !m.promo && m.flag !== 'ep';
           if (n > 4 && depth >= 3 && quiet && !chk) { // late-move reduction
@@ -217,6 +301,7 @@
         }
       } finally { this.seen.set(h1, this.seen.get(h1) - 1); }
       if (!n) return chk ? -MATE + ply : 0;
+      if (best === -INF) return this.ev(s); // the bot sees no reply at all: it judges the position as it stands
       this.tt.set(key, { h2, depth, score: toTT(best, ply), flag: best <= a0 ? 2 : best >= beta ? 1 : 0, move: bm });
       return best;
     }
@@ -236,6 +321,26 @@
         }
       } finally { this.seen.set(h, this.seen.get(h) - 1); }
       return out.sort((a, b) => b.score - a.score);
+    }
+    // root for a bot that overlooks things: iterative deepening over `moves`; exact scores for every move within `margin` of the best
+    rootHuman(s, moves, maxD, margin) {
+      let rs = moves.map((m) => ({ move: m, score: 0 })); const h = hash(s)[0];
+      for (let d = 1; d <= maxD; d++) {
+        const out = []; let best = -INF;
+        this.seen.set(h, (this.seen.get(h) || 0) + 1);
+        try {
+          for (const r of rs) {
+            this.last = r.move;
+            const v = -this.search(apply(s, r.move), d - 1, -INF, best === -INF ? INF : margin - best, 1, true);
+            out.push({ move: r.move, score: v }); if (v > best) best = v;
+          }
+        } catch (e) {
+          if (!(e instanceof Timeout)) throw e;
+          return d === 1 && out.length ? out.sort((a, b) => b.score - a.score) : rs; // the last finished depth
+        } finally { this.seen.set(h, this.seen.get(h) - 1); }
+        rs = out.sort((a, b) => b.score - a.score);
+      }
+      return rs;
     }
     // principal variation after `first`, followed through the transposition table (legality-checked)
     pvFrom(s, first, maxLen) {
@@ -292,10 +397,12 @@
     return { move: lines[0].move, score: lines[0].score, depth, mate: lines[0].mate, pv: lines[0].pv, alts: lines };
   }
 
-  // ---- opening book (gambiteer personas): profile.book = { w: ['e2e4 e7e5 f2f4', ...], b: [...] } (UCI lines from the start) ----
+  // ---- opening book: profile.book = { w: ['e2e4 e7e5 f2f4', ...], b: [...] } (UCI lines from the start) ----
   // A line matches when the current position (by hash, so move orders and transpositions both count) appears in it with the
   // book side to move; the next move of the line is played. Several matching lines: a random one.
   const sqOf = (n) => (8 - +n[1]) * 8 + (n.charCodeAt(0) - 97);
+  const nameOf = (i) => String.fromCharCode(97 + (i & 7)) + (8 - (i >> 3));
+  const uci = (m) => nameOf(m.from) + nameOf(m.to) + (m.promo ? m.promo.toLowerCase() : '');
   function bookMove(s, book) {
     const lines = book && book[s.turn]; if (!lines || !lines.length) return null;
     const [t1, t2] = hash(s), hits = [];
@@ -341,15 +448,56 @@
     return out;
   }
 
+  // a bot with eyes: search what it sees, then pick among the moves it likes with a little noise in its judgement
+  // does this move put a piece (not a pawn) on a square where a close enemy takes it for nothing? No gift: a capture, check or promotion
+  function gift(s, m) {
+    const p = s.board[m.from]; if (p[1] === 'P' || p[1] === 'K' || s.board[m.to]) return false;
+    const ns = apply(s, m);
+    const near = Chess.attackersOf(ns.board, m.to, ns.turn).some((a) => a.type === 'P' || a.type === 'N' || Math.max(Math.abs((a.sq >> 3) - (m.to >> 3)), Math.abs((a.sq & 7) - (m.to & 7))) <= 2);
+    return near && Chess.see(ns.board, m.to, ns.turn) >= 200 && !Chess.inCheck(ns);
+  }
+  // material a capture wins on its square, after the best recaptures
+  const wins = (s, m) => { const ns = apply(s, m); return VAL[s.board[m.to][1]] - Chess.see(ns.board, m.to, ns.turn); };
+  const SEEN_LOSS = 170; // a move that the bot itself sees to be this much worse (cp) is never played, whatever the noise says
+  function chooseHuman(s, moves, p, o) {
+    const e = p.eyes, sight = new Sight(s, e), st = p.style, budget = Math.min(p.time || 1e9, o.time || 1e9);
+    let big = 0; for (let i = 0; i < 64; i++) { const x = s.board[i]; if (x && x[1] !== 'K' && x[1] !== 'P') big += VAL[x[1]]; }
+    const sigma = (p.sigma || 0) * (big <= 2600 ? e.end || 1 : 1), greed = e.greed || 0;
+    const S = new Searcher({ deadline: budget < 1e9 ? Date.now() + budget : Infinity, history: o.history, style: st, me: s.turn, sight });
+    const margin = Math.min(4.5 * sigma + greed * 500 + (p.plan ? 70 : 0), SEEN_LOSS) + (st ? (st.margin || 40) + (st.trap || 0) * 2 : 0) + 1;
+    let dep = p.depth || 2; dep = Math.floor(dep) + (Math.random() < dep % 1 ? 1 : 0); // 2.3 = depth 2, and 3 in 30% of the moves
+    let rs = S.rootHuman(s, sight.own(s, moves), dep, margin);
+    if (st) rs = styleRoot(S, s, rs, st);
+    // plan: the set-up the bot likes to play in the first moves, in this order ({ w: 'd2d4 c1f4 ...', b: '...' })
+    const plan = p.plan && !(o.ply > 15) ? String(p.plan[s.turn] || '').split(' ') : [];
+    // weak bots hope for too much in long lines; still, nobody puts a piece where the piece next to it takes it, with nothing in return
+    // and a piece that is free now is taken now, also when the bot does not see that it can still run away
+    if (e.see < 2) { for (const r of rs) if (gift(s, r.move)) r.score -= 300; else if (s.board[r.move.to]) r.score += Math.max(0, Math.min(250, wins(s, r.move) / 2)); rs.sort((x, y) => y.score - x.score); }
+    // early on, a king or rook move that gives up castling needs a reason
+    const keep = !(o.ply > 24) && (s.castle[s.turn + 'K'] || s.castle[s.turn + 'Q']) && !Chess.inCheck(s);
+    const top = rs[0].score; let pick = rs[0].move, pv = -INF;
+    for (const r of rs) {
+      if (top - r.score > SEEN_LOSS) continue;
+      const c = s.board[r.move.to] || r.move.flag === 'ep', at = plan.indexOf(uci(r.move));
+      if (at >= 0) r.score += Math.max(20, 70 - at * 8);
+      if (keep && !c && 'KR'.includes(s.board[r.move.from][1]) && !castles(r.move)) r.score -= 60;
+      const v = r.score + gauss() * sigma + (c && greed ? greed * (s.board[r.move.to] ? VAL[s.board[r.move.to][1]] : 100) : 0);
+      if (v > pv) { pv = v; pick = r.move; }
+    }
+    return pick;
+  }
+
   // choose(state, profile, {history:[hash...], ply, time})
-  // profile: depth, time, quiesce, sigma, blunder; personas add style (weights, see styleTerm) and book. Without style/book the
+  // profile: depth, time, quiesce, sigma, blunder; optional eyes (what it overlooks, see Sight),
+  // style (weights, see styleTerm) and book. Without them the
   // behaviour is exactly the classic one.
   function choose(s, profile, o) {
     o = o || {};
     const moves = legal(s); if (!moves.length) return null;
     if (moves.length === 1) return moves[0];
     const p = profile || {};
-    if (p.book) { const bm = bookMove(s, p.book); if (bm) return bm; }
+    if (p.book && !(o.ply > 30)) { const bm = bookMove(s, p.book); if (bm) return bm; }
+    if (p.eyes) return chooseHuman(s, moves, p, o);
     if (p.blunder && Math.random() < p.blunder) {
       // a "random" blunder, but never throw away mate in one
       const nb = moves.filter((m) => { const ns = apply(s, m); return !(Chess.inCheck(ns) && !legal(ns).length); });

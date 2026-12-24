@@ -9,7 +9,7 @@
   const I = (n, c, l) => (window.Icon ? Icon(n, c, l) : ''); // Lucide icon markup (icons.js)
   const AV = (b, c) => (window.avatarHtml ? window.avatarHtml(b, c) : (b && b.avatar) || ''); // bot portrait <img> (bots.js) or the emoji
   const BOTS = window.BOTS || [];
-  const botOf = (id) => BOTS.find((b) => b.id === id) || null;
+  const botOf = (id) => (window.botById ? window.botById(id) : BOTS.find((b) => b.id === id)) || null;
   const q = (s, el) => (el || root).querySelector(s);
   const qa = (s, el) => [...(el || root).querySelectorAll(s)];
   const fmtDate = (t) => { try { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };

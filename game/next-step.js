@@ -4,19 +4,19 @@
 (function (root) {
   'use strict';
   // Where a new player's first game starts. Change this one constant to point it at another bot (or a page that picks one).
-  const FIRST_GAME = { bot: 'sam', href: 'game.html?new=bot&bot=sam&color=w&tc=none' };
+  const FIRST_GAME = { bot: 'match-500', href: 'game.html?new=bot&bot=match-500&color=w&tc=none' }; // "Your match" at its starting strength (rating.js)
   const PUZZLES_A_DAY = 3; // weak-theme puzzles suggested per day, the same number as the default daily goal
 
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
   // facts: { resume: {title, move, href} | null, mistakes: {ready, due}, tactics, review: {id, opp} | null, games, weak: {phase, text} | null,
-  //          puzzlesToday, dailyDone, lesson: {title, n, total, href, started} | null, firstBot }
+  //          puzzlesToday, dailyDone, lesson: {title, n, total, href, started} | null }
   const STEPS = {
     resume: (f) => ({ art: 'play', title: 'Finish your game', why: f.resume.opp ? `You stopped at move ${f.resume.move} against ${f.resume.opp}.` : `Your two-player game stopped at move ${f.resume.move}.`, cta: 'Continue the game', href: f.resume.href }),
     mistakes: (f) => ({ art: 'mistakes', title: 'Practise your mistakes', why: `${plural(f.mistakes.due, 'position')} from your reviewed games ${f.mistakes.due === 1 ? 'is' : 'are'} due for another try.`, cta: 'Start practice', href: 'mistakes.html?start=due' }),
     review: (f) => ({ art: 'analyze', title: 'Review your last game', why: `The review shows which moves decided your ${f.review.opp ? 'game against ' + f.review.opp : 'two-player game'}.`, cta: 'Review the game', href: 'game.html?review=' + encodeURIComponent(f.review.id) + '&auto=1' }),
-    first: (f) => ({ art: 'play', title: 'Play your first game', why: `${f.firstBot || 'The first bot'} is the easiest opponent here, so you can take your time.`, cta: 'Start the game', href: FIRST_GAME.href }),
+    first: (f) => ({ art: 'play', title: 'Play your first game', why: 'This bot starts easy and then follows your results, so take your time.', cta: 'Start the game', href: FIRST_GAME.href }),
     daily: () => ({ art: 'puzzles', title: 'Solve today’s puzzle', why: 'There is one new puzzle every day, and you have not solved this one yet.', cta: 'Open the puzzle', href: 'puzzles.html?mode=daily' }),
     lesson: (f) => ({ art: 'learn', title: f.lesson.started ? 'Continue your lessons' : 'Take your first lesson', why: `Next is “${f.lesson.title}”, lesson ${f.lesson.n} of ${f.lesson.total}.`, cta: 'Open the lesson', href: f.lesson.href }),
     play: () => ({ art: 'play', title: 'Play another game', why: 'You have finished the practice and lessons that were waiting for you.', cta: 'Choose a bot', href: 'play.html' }),
@@ -110,7 +110,6 @@
     f.puzzlesToday = goals.day === today && goals.counts ? +goals.counts.puzzle || 0 : 0;
     const done = J('chessCoachProgress', {}).done || {}, c = course(env.lessons, done);
     if (c.next) f.lesson = { title: c.next.title.en, n: c.n, total: c.list.length, started: Object.keys(done).some((k) => done[k]), href: 'learn.html?lesson=' + encodeURIComponent(c.next.id) };
-    const fb = env.botById && env.botById(FIRST_GAME.bot); f.firstBot = fb ? fb.name : '';
     return f;
   }
 

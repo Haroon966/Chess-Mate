@@ -17,7 +17,9 @@ eq(N.home(F({ resume: null, mistakes: noM, review: null, dailyDone: true })).id,
 eq(N.home(F({ resume: null, mistakes: noM, review: null, dailyDone: true, lesson: null })).id, 'play', 'then another game');
 eq(N.home({ games: 0, dailyDone: false, lesson: all.lesson }).id, 'first', 'a new player starts with a game');
 eq(N.home({ games: 0 }).href, N.FIRST_GAME.href, 'first game comes from the one constant');
-ok(N.FIRST_GAME.href.includes('bot=' + BOTS[0].id + '&'), 'first game is against the easiest bot');
+{ const P = require('./personas.js'), R = require('./rating.js').core, first = 'match-' + R.matchLevel(R.fresh()).level;
+  eq([N.FIRST_GAME.bot, !!P.botById(N.FIRST_GAME.bot)], [first, true], 'first game is against "Your match" at the strength a new player gets');
+  ok(N.FIRST_GAME.href.includes('bot=' + first + '&'), 'the link carries that bot'); }
 eq(N.home(F({ resume: { opp: '', move: 2, href: 'x' } })).why, 'Your two-player game stopped at move 2.', 'two-player text');
 eq(N.home(F({ resume: null, mistakes: { ready: 1, due: 1 } })).why, '1 position from your reviewed games is due for another try.', 'singular');
 
@@ -60,7 +62,6 @@ const facts = (d, o) => N.gather(Object.assign({}, env, { now, AnalysisStore: AS
 global.window = {}; require('./coach/data-embed.js'); const lessons = global.window.COACH_DATA; delete global.window;
 eq(N.home(facts(users.newUser, { lessons })).id, 'first', 'new user: home');
 eq(N.practice(facts(users.newUser, { lessons })).id, 'daily', 'new user: practice');
-ok(N.home(facts(users.newUser)).why.includes(BOTS[0].name), 'new user: names the bot');
 const R = facts(users.regular, { lessons });
 eq(N.home(R).id, 'mistakes', 'regular: home'); eq(N.practice(R).id, 'mistakes', 'regular: practice');
 eq(R.review.id, 'g0', 'regular: newest game has no review'); eq(R.weak.phase, 'middlegame', 'regular: weak phase'); ok(R.tactics > 0, 'regular: missed tactics');

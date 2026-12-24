@@ -137,6 +137,10 @@ body.ck-running #viewhost, body.ck-running #tabbar, body.ck-running #sidenav, bo
 @media (max-width:350px){ .bkseg{ padding:0 6px; } .bkseg .lc{ display:none; } .bksegs{ flex-basis:100%; min-width:0; } }
 .bkelo{ flex:none; padding:2px 10px; border-radius:99px; background:var(--surface-3); color:var(--dim); font-size:13px; font-weight:800; font-variant-numeric:tabular-nums; }
 /* personality bots (personas.js) in the bot list: style tag + section intro */
+#mgrid .cklab small, .bkrow.on .cklab small{ display:block; }
+.bkfix{ margin:8px 0 14px; }
+.bkmore{ display:flex; flex-direction:column; gap:3px; margin-top:4px; font-size:13px; line-height:1.4; color:var(--fg); }
+.bkmore b{ font-size:13px; font-weight:700; color:var(--dim); margin-right:4px; }
 .bktag{ display:inline-block; margin-left:6px; padding:0 7px; border:1px solid var(--line); border-radius:999px; font-size:11px; font-weight:800; color:var(--dim); vertical-align:middle; white-space:nowrap; }
 .bkpersi{ margin:0 0 8px; color:var(--dim); font-size:13px; line-height:1.4; }
 .bkcard{ display:grid; grid-template-columns:auto 1fr; align-items:center; gap:4px 14px; margin:18px 0 0; padding:14px 16px; border-radius:var(--r-lg); background:var(--surface-1); }

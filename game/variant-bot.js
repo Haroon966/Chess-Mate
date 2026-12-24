@@ -1,6 +1,7 @@
 // variant-bot.js: the bots' search for the other game modes (variants.js). Browser (global VariantBot), worker and Node.
 // Loading it makes Bot.choose() hand positions of a mode over to choose() below; standard positions go to bot.js as before.
-// The bot profiles (bots.js, personas.js) mean the same as there: depth, time (ms), sigma (noise on the score of each move), blunder.
+// The bot profiles (bots.js, personas.js): depth, time (ms), sigma (noise on the score of each move), blunder (chance of a random move).
+// `eyes` (hard moves are missed) is for standard chess; bots that have it carry their numbers for the other modes in `modes`.
 // Opening books and personality weights are for standard chess and are not used.
 (function (root) {
   'use strict';
@@ -197,6 +198,7 @@
   // same call as Bot.choose: choose(state, profile, { history, ply, time, fixed })
   function choose(s, p, o) {
     p = p || {}; o = o || {};
+    if (p.modes) p = Object.assign({}, p, p.modes, p.blunder == null ? null : { blunder: p.blunder });
     if (s.v === 'fog') return chooseFog(s, p, o);
     const moves = Chess.legal(s); if (moves.length < 2) return moves[0] || null;
     if (p.blunder && Math.random() < p.blunder) { const l = moves.filter((m) => !wins(s, m)); return any(l.length ? l : moves); } // a random move, but never a win by accident

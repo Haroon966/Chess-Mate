@@ -279,7 +279,7 @@ function showGameOver() {
   if (cfg.mode === 'bot') b.push({ text:'Other bots', fn:() => showPage('bots') });
   if (MULTI) b.push({ text:'History', fn:() => { location.href = 'history.html'; } });
   b.push({ text:'PGN', fn:openShare }, { text:'Close' });
-  modal({ title, html:`<div style="font-size:17px">${esc(r.text)}</div>${cfg.bot ? `<div class="sub mtop6">${AV(cfg.bot, 'in')} ${esc(cfg.bot.name)}, ${cfg.bot.elo}</div>` : ''}${overLine(r, human)}${variantOn() ? GameModes.endLine() : ratedLine()}`, buttons:b });
+  modal({ title, html:`<div style="font-size:17px">${esc(r.text)}</div>${cfg.bot ? `<div class="sub mtop6">${AV(cfg.bot, 'in')} ${esc(cfg.bot.name)}, ${cfg.bot.elo}</div>` : ''}${overLine(r, human)}${variantOn() ? GameModes.endLine() : ratedLine() + matchLine()}`, buttons:b });
 }
 function overLine(r, human) { // personality bot's reaction (escaped); win/lose are from the bot's side
   const k = r.winner == null ? 'draw' : !human ? '' : r.winner === human ? 'lose' : 'win', t = k && cfg.mode === 'bot' ? botLine(k) : '';
@@ -293,7 +293,10 @@ function ratedLine() { // "Your rating 826 +14" (or "Unrated: takeback used"), o
   return `<div class="rtdelta ${cls}" id="rtDelta" role="img" aria-label="${esc(say)}"><span aria-hidden="true">Your rating</span> <b aria-hidden="true">${g.after}${g.provisional ? '?' : ''}</b> <em aria-hidden="true">${sign}${Math.abs(g.delta)}</em>`
     + (g.provisional ? `<small aria-hidden="true">Provisional: ${left} more game${left === 1 ? '' : 's'} to settle it</small>` : '') + '</div>';
 }
-function rematch() { if (cfg.mode === 'bot') { cfg.human = opp(cfg.human); cfg.color = cfg.human; } newGame(); sfx('start'); }
+function rematch() { if (cfg.mode === 'bot') { cfg.human = opp(cfg.human); cfg.color = cfg.human; } nextMatch(); newGame(); sfx('start'); }
+// "Your match" takes its next strength between two games, never during one (rating.js)
+function nextMatch() { if (cfg.mode === 'bot' && cfg.bot && cfg.bot.match && window.Rating) cfg.bot = botOf(Rating.match().id) || cfg.bot; }
+function matchLine() { if (!(cfg.bot && cfg.bot.match && window.Rating)) return ''; const m = Rating.match(); return `<div class="sub mtop6" id="matchNext">Next game: ${m.level}. ${esc(m.why)}</div>`; }
 
 // ---------------------------------------------------------------- persistence
 var rated = null; // this game's rating change (rating.js), shown on the game-over sheet
@@ -1098,7 +1101,7 @@ function liveGame() { if (exOn()) return { positions:explore.stash.positions, mo
 function openBoard() { if (lesson() && CoachUI.leaveLessons) CoachUI.leaveLessons(); showPage('game'); }
 window.openBoard = openBoard;
 // ---------------------------------------------------------------- wiring
-$('newBtn').onclick = () => guardQuit(() => { newGame(); sfx('start'); if (MULTI && /[?]/.test(location.search)) history.replaceState(null, '', 'game.html'); });
+$('newBtn').onclick = () => guardQuit(() => { nextMatch(); newGame(); sfx('start'); if (MULTI && /[?]/.test(location.search)) history.replaceState(null, '', 'game.html'); });
 $('undoBtn').onclick = takeback;
 // Phones: Hint and More slots in the bottom bar (shell.js #gBar); app.css shows Hint in every bot game and More only in Simple mode.
 // They reuse the existing buttons: Hint -> #hintBtn (-> coach #cbHint), More -> the Options sheet (#gbOpt: everything of #acts).
