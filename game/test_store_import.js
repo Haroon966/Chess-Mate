@@ -94,4 +94,8 @@ RH.add({ id: 'rv_cc_a', gid: 'cc_a', t: 9500, mode: 'import', you: 'b', res: '0-
 ok(RH.list().filter((e) => e.id === 'rv_cc_a').length === 1 && RH.join(games).cc_a.acc === 80, 're-analysing an import updates its one review entry');
 RH.clear();
 
+// the weekly totals (weekly-core.js) are part of a backup
+{ const wk = { a: { d: 1, m: 30, c: { 'allowed-fork': 2 } } }; Store.setJSON('chessWeekly', wk); const b = JSON.stringify(Store.exportAll()); Store.clearAll(); ok(Store.getJSON('chessWeekly', null) === null, 'weekly totals cleared');
+  ok(Store.importAll(b).ok && JSON.stringify(Store.getJSON('chessWeekly', null)) === JSON.stringify(wk), 'weekly totals come back from a backup'); }
+
 console.log(`store-import: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

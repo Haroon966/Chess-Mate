@@ -80,7 +80,7 @@
 <section class="hs"><div class="htxt left"><h2>Two Players, One Device</h2><p>Pass-and-play with an optional clock. Legal-move hints, drag &amp; drop, premoves and sound.</p><button class="hbtn" data-go="two">${I('users')} Pass &amp; Play</button></div>
   <div class="hvis"><div class="clocks"><div class="ck"><span>♚ Black</span><b>5:00</b></div><div class="ck on"><span>♔ White</span><b>4:52</b></div></div></div></section>
 <section class="hs rev"><div class="hvis"><div class="graph">${evalGraph()}</div></div>
-  <div class="htxt"><h2>Review Every Game</h2><p>Brilliant to Blunder labels on every move, mate-aware eval bar, best-move arrows, You-vs-bot accuracy and performance rating, and a retry button for your mistakes. Export PGN with analysis, and follow your accuracy trend.</p><button class="hbtn" data-go="game">${I('chart-column')} Open the Board</button> <button class="hbtn" data-go="trend">${I('chart-line')} Accuracy trend</button></div></section>
+  <div class="htxt"><h2>Review Every Game</h2><p>Brilliant to Blunder labels on every move, mate-aware eval bar, best-move arrows, You-vs-bot accuracy, and a retry button for your mistakes. Export PGN with analysis, and follow your accuracy trend.</p><button class="hbtn" data-go="game">${I('chart-column')} Open the Board</button> <button class="hbtn" data-go="trend">${I('chart-line')} Accuracy trend</button></div></section>
 <section class="hs cta"><h2>Learn, Play, and Have Fun!</h2><button class="hgo" data-go="bots">Get Started</button></section>`;
     startLoop();
     $('homePage').querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => go(b.dataset.go)));

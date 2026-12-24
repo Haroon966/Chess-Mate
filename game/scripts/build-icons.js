@@ -18,8 +18,8 @@ const NAMES = [
   'dices', 'swords', 'shield', 'crown', 'trophy', 'target', 'zap', 'flame', 'sun', 'moon', 'hourglass', 'clock', 'alarm-clock', 'calendar',
   'cpu', 'activity', 'chart-line', 'chart-column', 'trending-up', 'trending-down', 'gauge', 'scale',
   // review / move classes
-  'sparkles', 'star', 'circle-check', 'check-check', 'thumbs-up', 'book-marked', 'circle-alert', 'triangle-alert', 'circle-x', 'circle-help', 'octagon-x',
-  'crosshair', 'eye', 'eye-off', 'microscope', 'brain', 'wand-sparkles', 'party-popper', 'medal', 'award', 'badge-check',
+  'star', 'circle-check', 'check-check', 'thumbs-up', 'book-marked', 'circle-alert', 'triangle-alert', 'circle-x', 'circle-help', 'octagon-x',
+  'crosshair', 'eye', 'eye-off', 'microscope', 'brain', 'party-popper', 'medal', 'award', 'badge-check',
   // coach / learning / misc
   'message-circle', 'message-square-text', 'mic', 'speaker', 'headphones', 'user', 'user-round', 'route', 'map', 'map-pin', 'pin', 'gift', 'heart',
   'smile', 'frown', 'meh', 'party-popper', 'rocket', 'lock', 'lock-open', 'wifi', 'wifi-off', 'cloud-download', 'smartphone', 'monitor', 'inbox',

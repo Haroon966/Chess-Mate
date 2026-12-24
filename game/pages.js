@@ -225,6 +225,24 @@
   }
 
   // =========================================================== SETTINGS
+  // the "Advanced" group: how the game review works (read by review-ui.js rvRun and sf-engine.js). The Review button itself never asks.
+  const advancedSettings = {
+    rows: [['chessReviewDepth', 'gauge', 'Review depth', 'Standard also checks close calls deeper, Quick is faster', [['standard', 'Standard'], ['quick', 'Quick']]],
+      ['chessEngine', 'cpu', 'Engine', 'Stockfish is stronger and downloads once (about 2 MB). The analysis board uses this too', [['stockfish', 'Stockfish'], ['builtin', 'Built-in']]]],
+    html() {
+      return '<h2 class="uilist-h">Advanced</h2>\n<div class="uilist setlist" id="advSet">' + this.rows.map(([k, ic, t, sub, opts]) => {
+        const cur = opts.some((o) => o[0] === Store.get(k)) ? Store.get(k) : opts[0][0];
+        return `<div class="uirow uiseg" role="group" aria-label="${t}">${I(ic, 'seti')}<span class="uirow-t">${t}<span class="uirow-s">${sub}</span></span><span class="seg" role="radiogroup" aria-label="${t}">` +
+          opts.map(([v, n]) => `<button type="button" role="radio" data-adv="${k}" data-v="${v}" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}">${n}</button>`).join('') + '</span></div>';
+      }).join('') + '</div>';
+    },
+    bind() {
+      qa('#advSet [data-adv]').forEach((e) => (e.onclick = () => {
+        Store.set(e.dataset.adv, e.dataset.v);
+        e.parentNode.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === e); x.setAttribute('aria-checked', String(x === e)); });
+      }));
+    },
+  };
   function settings() {
     const SET = Object.assign({ theme: 'walnut', anim: true, hints: true, coords: true, autoq: false, evalbar: true, haptics: true, simple: false }, Store.getJSON('chessSettings', {}) || {});
     const TH = window.Theme || null, BOARDS = TH ? TH.boards : Object.keys(THEMES).map((k) => ({ id: k, name: k, l: THEMES[k][0], d: THEMES[k][1] }));
@@ -250,7 +268,7 @@
 <div class="uilist setlist">
   <div class="uirow setblock"><span class="uirow-t" id="bpLbl">Board colours<span class="uirow-s">Squares, last move and legal-move dots</span></span>
     <div class="bpick" id="themes" role="radiogroup" aria-labelledby="bpLbl">${BOARDS.map((b) => `<button type="button" class="bpw ${SET.theme === b.id ? 'on' : ''}" data-t="${esc(b.id)}" role="radio" aria-checked="${SET.theme === b.id}"><span class="bpmini" aria-hidden="true">${mini(b)}</span><span class="bpname">${esc(b.name)}</span></button>`).join('')}</div></div>
-  ${tog('anim', 'Move animation', '', 'sparkles')}${tog('hints', 'Show legal moves', 'Dots on the squares a piece can go to', 'eye')}${tog('autoq', 'Always promote to queen', '', 'crown')}${tog('coords', 'Board coordinates', '', 'grid-3x3')}${tog('evalbar', 'Evaluation bar', 'Desktop and tablet', 'gauge')}${tog('simple', 'Simple mode', 'Fewer buttons and no engine bar during games', 'smile')}${tog('haptics', 'Haptic feedback', 'Short vibration when a move is made (phones that support it)', 'smartphone')}
+  ${tog('anim', 'Move animation', '', 'chess-knight')}${tog('hints', 'Show legal moves', 'Dots on the squares a piece can go to', 'eye')}${tog('autoq', 'Always promote to queen', '', 'crown')}${tog('coords', 'Board coordinates', '', 'grid-3x3')}${tog('evalbar', 'Evaluation bar', 'Desktop and tablet', 'gauge')}${tog('simple', 'Simple mode', 'Fewer buttons and no engine bar during games', 'smile')}${tog('haptics', 'Haptic feedback', 'Short vibration when a move is made (phones that support it)', 'smartphone')}
 </div>
 <h2 class="uilist-h">Sound</h2>
 <div class="uilist setlist">${sw('id="sfxOn"', 'Sound effects', 'Moves, captures, check and game end', !muted(), 'volume-2')}</div>
@@ -274,6 +292,7 @@
   <button type="button" class="uirow" id="installBtn" data-pwa-install style="display:none">${I('smartphone', 'seti')}<span class="uirow-t">Install app<span class="uirow-s">Full screen, works offline</span></span></button>
   <div class="uirow setblock"><p class="note" data-pwa-ios-hint style="display:none;margin:0">On iPhone or iPad: tap the Share button, then “Add to Home Screen”.</p><p class="sub m0" id="installState">Open this site in Chrome, Edge or Safari to install it.</p></div>
 </div></div>
+${advancedSettings.html()}
 <h2 class="uilist-h">About</h2>
 <div class="uilist setlist">${link('about.html', 'info', 'About and credits', 'Made by ' + CREATOR.name)}</div>
 </div>`;
@@ -287,6 +306,7 @@
       if (TH) TH.set(e.dataset.m); else Store.set('chessTheme', e.dataset.m);
       qa('#appearance [data-m]').forEach((x) => { x.classList.toggle('on', x === e); x.setAttribute('aria-checked', String(x === e)); });
     }));
+    advancedSettings.bind();
     qa('input[data-k]').forEach((e) => (e.onchange = () => { SET[e.dataset.k] = e.checked; save(); }));
 
     async function usage() {

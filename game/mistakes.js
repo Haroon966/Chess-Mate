@@ -106,6 +106,17 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
     root.querySelector('#mkStart').onclick = startSession;
   }
 
+  // mistakes.html?cause=<code>&from=<ms>&to=<ms> (the weekly report): exactly those positions, whether they are due or not
+  function startWeekly() {
+    let q; try { q = new URLSearchParams(location.search); } catch (e) { return false; }
+    if (!q.get('cause')) return false;
+    try { window.history.replaceState(null, '', 'mistakes.html'); } catch (e) { /* file: */ }
+    items = loadItems(); srs = loadSrs();
+    queue = MC.filter(items, { cause: q.get('cause'), from: +q.get('from') || 0, to: +q.get('to') || 0 }).sort((a, b) => (b.loss || 0) - (a.loss || 0)).slice(0, MC.SESSION);
+    if (!queue.length) return false;
+    qi = 0; results = []; view = 'train'; trainer(); return true;
+  }
+
   function startSession() {
     srs = loadSrs();
     queue = MC.session(MC.filter(items, filt), srs, Date.now(), MC.SESSION, { any: true });
@@ -385,5 +396,5 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
   // refresh the list when an analysis finishes in another tab / this page
   window.addEventListener('chess:analysis', () => { if (view === 'home') home(); });
   window.addEventListener('storage', (e) => { if (view === 'home' && e.key && (e.key.startsWith('chessAna') || e.key === TACTICS_KEY || e.key === SRS_KEY)) home(); });
-  home();
+  if (!startWeekly()) home();
 })();

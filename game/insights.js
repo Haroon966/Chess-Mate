@@ -1,4 +1,5 @@
 // insights.js: the "Insights" page (insights.html, <body data-page="insights">).
+// 0. The week: your most common mistake, whether it is getting rarer, and those positions to practise (weekly-core.js, weekly.js).
 // 1. Weakness report from saved analyses (AnalysisStore, Contract A): accuracy + trend, results, phases, colours, time classes,
 //    openings, the biggest leak and three tips. All maths lives in insights-core.js (pure, node-tested by test_insights.js).
 // 2. Charts (inline SVG, no libraries): accuracy over time (tap a dot to open the game), results by time class, phase accuracy,
@@ -49,14 +50,22 @@
   function render() {
     load();
     const S = IC.summary(entries);
-    let h = HEAD;
+    let h = HEAD + weekly();
     if (!S.n) h += empty(S);
     else h += overview(S) + leakCard(S) + accChart() + phaseCard(S) + timeCard(S) + colourCard(S) + openingsCard(S);
     h += myRatingCard() + ratingCard();
     h += `<section class="card ins-batch" id="insBatch" aria-labelledby="insBatchH"></section>`;
     root.innerHTML = h;
     renderBatch();
+    const rest = D.getElementById('wkRest'); if (rest) rest.onclick = () => { const ids = new Set(week.open); start(pendingGames().filter((r) => ids.has(r.id))); };
+    if (!(batch && !batch.done) && W.WeeklyView) WeeklyView.fill(render); // older analyses: work out the causes, then draw again
     D.documentElement.dataset.ready = 'insights';
+  }
+
+  let week = null;
+  function weekly() { // the week on top (weekly-core.js, weekly.js)
+    if (!W.WeeklyCore || !W.WeeklyView) return '';
+    try { week = WeeklyCore.report({ totals: W.Store.getJSON(WeeklyCore.KEY, {}), records: history(), now: Date.now() }); return WeeklyView.html(week, week.top ? WeeklyCore.positions(entries, week.top.code, week.from, week.to).map((x) => Object.assign(x, { gone: !W.Store.history.get(x.gid) })) : []); } catch (e) { return ''; }
   }
 
   function empty(S) { // shared empty state (ui-kit .uiempty): icon, one line, the explanation, the two ways to get analysed games

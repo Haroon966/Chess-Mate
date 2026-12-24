@@ -86,7 +86,7 @@ function modal(o) {
     bt.appendChild(e);
   });
   m.dataset.kind = o.kind || ''; m.style.display = 'flex'; m.onclick = (e) => { if (e.target === m && !o.sticky) closeModal(); };
-  m.onkeydown = (e) => { if (e.key === 'Escape' && !o.sticky) { e.stopPropagation(); closeModal(); } else trapTab(m, e); };
+  m.onkeydown = (e) => { if (e.key === 'Escape' && (!o.sticky || o.esc)) { e.stopPropagation(); closeModal(); if (o.esc) o.esc(); } else trapTab(m, e); };
   if (o.init) o.init(m.querySelector('.mbody'));
   const first = bt.querySelector('.primary') || bt.querySelector('button') || m.querySelector('.mcard'); if (first) { if (!first.hasAttribute('tabindex') && first.tagName !== 'BUTTON') first.tabIndex = -1; first.focus(); }
 }
@@ -1175,12 +1175,13 @@ function bootMulti() {
         names:{ w:rec.white || null, b:rec.black || null }, elos:{ w:rec.wElo || null, b:rec.bElo || null }, tcText:rec.tcText || null, src:rec.src || 'pgn', url:rec.url || null };
     }
     if (g.cut) setTimeout(() => toast(g.error), 400);
-    flipped = rec.color === 'b'; view = 0; enterAnalysisView();
+    const ply = q.get('ply') == null ? -1 : parseInt(q.get('ply'), 10); // &ply=: open at this move (0 = the first)
+    flipped = rec.color === 'b'; view = ply >= 0 ? Math.min(ply + 1, moves.length) : 0; enterAnalysisView();
     const saved = typeof rvRestoreSaved === 'function' && rvRestoreSaved(rec.id); // a saved analysis (AnalysisStore): instant, no engine run
     render(); handled = true;
     const auto = q.get('auto') === '1';
     if (auto) { try { history.replaceState(null, '', 'game.html?review=' + encodeURIComponent(rec.id)); } catch (e) {} }
-    if (saved) { if (auto) setTimeout(() => { try { showSummary(); } catch (e) {} }, 0); else toast('Saved analysis loaded: step through it, or open the Summary'); }
+    if (saved) { if (auto) setTimeout(() => { try { showSummary(); } catch (e) {} }, 0); else if (ply < 0) toast('Saved analysis loaded: step through it, or open the Summary'); }
     else if (rec.mode === 'import') {
       if (auto && typeof startReview === 'function') setTimeout(() => { try { startReview(); } catch (e) {} }, 0);
       else toast('Imported game: use the arrows, or press Review for engine analysis');
