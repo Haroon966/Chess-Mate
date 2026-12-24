@@ -10,10 +10,14 @@ State = `{board, turn:'w'|'b', castle:{wK,wQ,bK,bQ}, ep:index|-1}`. Move = `{fro
 
 ## Product
 A coach the user picks (4 coaches × 2 languages, see `coaches.json`), speaking pre-generated human-sounding audio
-AND showing a caption. Languages: English (`en`) and Urdu (`ur`). Three levels (`coaches.json` → levels):
-- `learn`: guided lessons (`lessons.json`) + free hints, coach explains rules, never judges harshly.
-- `friendly`: play the bot; every legal move is played at once; the coach comments AFTER the move, also on a blunder, and offers take-back.
-- `serious`: coach silent except illegal-move explanations, game result, and hints the user asks for.
+AND showing a caption. Languages: English (`en`) and Urdu (`ur`). How much the coach says in games is one setting, `comments`
+(`coaches.json` → comments, "Coach comments" in Settings and in the coach sheet):
+- `mistakes` (default, "Only big mistakes"): one message after the player's own blunder, mistake or missed mate, and the result at the end. Nothing else.
+- `more` ("More comments"): also ordinary remarks about moves the player has made. Still nothing about the current position.
+- `none`: only answers when Hint is pressed.
+In all three an illegal try is explained and Hint works. A hint, threat, target or better move is NEVER shown unless the player presses Hint or "Show better move",
+and the bot's moves are never commented on. Spoken aloud in games: only the message after a mistake or blunder, and the result. Lessons are not affected.
+Old saved settings: "coach off" and level `serious` become `none`, the levels `learn` and `friendly` become `mistakes` (`Store.coachComments`).
 
 ## Urdu text rules (IMPORTANT)
 Urdu coaching is **code-mixed**: Urdu sentences, but chess terms stay English the way Pakistani players say them:
@@ -60,43 +64,39 @@ Spoken move = `[frag.piece.X, frag.to, frag.sq.YY]` (Urdu order differs: `[frag.
 right clip list; lines agent supplies fragments that compose naturally in both orders).
 
 ## Event id catalog (agent lines must write ALL of these; agent brain emits them)
-**session**: `session.welcome`, `session.level.learn`, `session.level.friendly`, `session.level.serious`, `session.you_white`, `session.you_black`,
+**session**: `session.welcome`, `session.level.learn` (lessons),
 `session.coach_changed`, `session.language_changed`, `session.new_game`, `session.goodbye`
 **illegal move (explain why, invite retry)**: `illegal.not_your_turn`, `illegal.opponent_piece`, `illegal.empty_square`, `illegal.own_piece_target`,
 `illegal.bishop`, `illegal.rook`, `illegal.knight`, `illegal.queen`, `illegal.king`, `illegal.king_attacked_square`, `illegal.pawn_forward`,
 `illegal.pawn_capture_only_diagonal`, `illegal.pawn_blocked`, `illegal.pawn_backward`, `illegal.blocked_path`, `illegal.must_escape_check`,
 `illegal.pinned_piece`, `illegal.castle_moved`, `illegal.castle_blocked`, `illegal.castle_in_check`, `illegal.castle_through_check`,
-`illegal.en_passant_expired`, `illegal.game_over`, `illegal.wait_bot`, `illegal.repeat_offender` (3rd illegal try in a row: offer a hint)
+`illegal.en_passant_expired`, `illegal.game_over`, `illegal.wait_bot` (3rd illegal try in a row: the same explanation plus a Hint button)
 **move feedback (after the user's move is played)**: `move.brilliant`, `move.best`, `move.good`, `move.ok`, `move.inaccuracy`, `move.mistake`, `move.blunder`,
 `move.capture`, `move.capture_free_piece`, `move.good_trade`, `move.bad_trade`, `move.check_given`, `move.castle`, `move.en_passant`, `move.promotion`,
-`move.promotion_choice`, `move.center`, `move.develop`, `move.early_queen`, `move.repeat_shuffle`, `move.missed_capture`, `move.missed_mate`, `move.mate_in_one_available`
+`move.center`, `move.develop`, `move.missed_mate`
 **a piece left hanging (after the move, when it is not a mistake on the win-% scale; text only, no clips recorded)**: `move.hung.queen`, `move.hung.rook`, `move.hung.bishop`, `move.hung.knight`
 There are no warnings before a move: the coach never holds back, delays or questions a legal move. Every line about a move is worded as something that has happened.
-`session.*` lines (greetings, level, colour, new coach, goodbye) are shown as text only; the clips are played by the replay button and "Hear voice".
+`session.*` lines (greetings, new coach, goodbye) are shown as text only; the clips are played by the replay button and "Hear voice".
 **offers (UI buttons)**: `offer.takeback`, `offer.better_move`, `offer.hint`, `offer.show_move`, `offer.lower_bot`
 **hints (3 tiers)**: `hint.tier1` (look at where your pieces are attacked / think about checks & captures), `hint.tier2` (move THIS piece — then
-brain adds `frag.piece.X`), `hint.tier3` (the move — brain adds piece/to/square clips), `hint.none_needed`, `hint.cooldown`, `hint.learn_idea.{center,develop,king_safety,capture,checkmate}`
-**you are in danger / status**: `status.you_in_check`, `status.opp_in_check`, `status.opp_threatens_mate`, `status.piece_attacked`, `status.pinned_warning`
-**opponent (bot) moves**: `opp.captured_your_piece`, `opp.captured_pawn`, `opp.check`, `opp.threat`, `opp.blunder_chance`, `opp.castled`, `opp.promoted`
+brain adds `frag.piece.X`), `hint.tier3` (the move — brain adds piece/to/square clips), `hint.none_needed`, `hint.cooldown`, `hint.learn_idea.{center,develop,king_safety,capture,checkmate}` (first tier in lessons)
 **game end**: `end.win`, `end.lose`, `end.draw.stalemate_you_stalemated`, `end.draw.stalemate_you_delivered`, `end.draw.insufficient`, `end.draw.repetition`, `end.draw.fifty`,
-`end.resign_confirm`, `end.resigned`, `end.post_game_tip`, `end.many_takebacks`, `end.lost_encourage`
-**endgame teaching**: `teach.king_and_queen_mate`, `teach.avoid_stalemate_when_ahead`, `teach.only_king_left`
-**misc**: `idle.nudge`, `idle.long`, `encourage.after_mistake`, `encourage.streak_good_moves`, `thinking.bot`, `undo.done`, `newgame.confirm`, `sound.muted_hint`
+`end.resign_confirm`, `end.resigned`
+**misc**: `encourage.after_mistake`, `encourage.streak_good_moves`, `thinking.bot`, `newgame.confirm`, `sound.muted_hint`
 
 ## coach.js API (agent: brain) — global `Coach`
 ```js
 await Coach.load(basePath = 'coach/')            // fetches lines.json (and nothing else); idempotent
-Coach.configure({ level:'learn'|'friendly'|'serious', lang:'en'|'ur', humanColor:'w'|'b'|null })
+Coach.configure({ level:'learn'|'friendly', lang:'en'|'ur', humanColor:'w'|'b'|null })
 Coach.explainIllegal(state, fromSq, toSq)         // → Event | null  (null if the move is actually legal)
 Coach.afterMove(stateBefore, move, stateAfter, ctx) // → Event|null  quality feedback for the user's move
-Coach.afterOpponentMove(stateBefore, move, stateAfter, ctx) // → Event|null
 Coach.gameEnd(state, ctx)                         // → Event|null  (win/lose/draws, uses ctx.humanColor)
 Coach.hint(state, tier /*1..3*/, ctx)             // → Event  (tier 3 includes spoken move clips), also returns .move for UI highlighting
 Coach.bestMove(state)                             // → {move, san, scoreCp}  (depth 3)
 Coach.say(id, params, opts)                       // → Event for any catalog id (variant chosen round-robin, not same twice in a row)
 Coach.spokenMove(move, state, lang)               // → [clipId,...] clips spelling the move
 Coach.san(state, move)                            // → "Nf3"
-ctx = { level, lang, humanColor, takebacks:number, moveNumber, illegalStreak, history:[{move,san}], repetitionCount }
+ctx = { level, comments, lang, humanColor, takebacks:number, moveNumber, illegalStreak, history:[{move,san}], repetitionCount }
 ```
 Event shape (returned by every call):
 ```js
@@ -137,22 +137,23 @@ stalemates/near-stalemates (validate with a node script against `engine.js`). `u
 
 ## UI behaviour (agent: ui)
 - Coach picker (4 cards: avatar emoji on coach color, name, bio, ▶ "hear voice" preview using `session.welcome#0`), language toggle EN | اردو (RTL + Noto Nastaliq
-  Urdu / Noto Naskh Arabic font stack for Urdu captions, `dir="rtl"`), level picker, volume + mute for coach voice, "replay last line" button, captions on/off.
-- Persist coach/lang/level/volume in localStorage (try/catch). Keep existing game features (bot, undo, nav, sounds, eval bar).
+  Urdu / Noto Naskh Arabic font stack for Urdu captions, `dir="rtl"`), Coach comments, volume + mute for coach voice, "replay last line" button, captions on/off.
+- Persist coach/lang/comments/volume in localStorage (try/catch). Keep existing game features (bot, undo, nav, sounds, eval bar).
 - Coach bubble: avatar + caption (typing-in effect optional) + offer buttons (Take back / Show better move / Hint) rendered from `event.offers`.
 - Audio queue: plays `speak` clips sequentially via `<audio>`/WebAudio with a ~40ms gap, interrupts the previous coach line when a new one starts; if a clip file is missing
   (check manifest) still show the caption; never block gameplay on audio.
 - Wiring: on every user click-move attempt → `explainIllegal` (if the click targets an illegal square of a selected piece) → show event, keep selection;
   legal move → played at once, whatever its quality. The bot starts thinking right away; `afterMoveDeep` judges the move meanwhile;
-  after bot reply → `afterOpponentMove` (added below a blunder message, which keeps its Take back offer); game over → `gameEnd`. Hint button (3 tiers escalate per press, reset each move). Idle timer 45s → `idle.nudge`.
+  the message stays through the bot's reply and is cleared by the player's next move or a takeback; game over → `gameEnd`, one line. Hint button (3 tiers escalate per press, reset each move). No timers.
+- With nothing to say the bubble is empty, and on phones in portrait the coach strip is not shown at all; Hint is in the bottom bar.
 - Learn level: lesson menu (list of lessons from lessons.json with progress ✓ in localStorage), step runner implementing `show|move|tap|mate1` per the schema, own board position via FEN,
   coach speaks intro/success/wrong/hint clips (ids per spec), "Next" button, can skip, can leave to free play.
-- Takeback in Friendly must always be available and the coach reacts (`undo.done`).
+- Takeback must always be available. It clears the message and says nothing.
 - Must work with `file://`-less static server (fetch relative paths). Keep Urdu captions legible (font-size ≥ 18px, line-height 2).
 
 ## Edge cases to cover (all agents: think about these)
 Illegal-move reasons per piece; tapping opponent piece / empty square; moving during bot thinking; moving in check; pinned piece; king into attacked square; castling
-variants; en passant window; promotion choice; game over clicks; stalemate trap while ahead; user stalemated (console); K+Q vs K teach; repetition / 50-move / insufficient
-material; repeated shuffling; hanging pieces & free captures; missed mate-in-1 / allowing mate-in-1; early queen; undefended attacked piece after the bot's move;
-many takebacks in a row (encourage, stop nagging); user keeps blundering (offer lower bot level); idle user; user resigns; language/coach switched mid-game (re-say current tip in new voice);
+variants; en passant window; game over clicks; stalemate trap while ahead; user stalemated (console); repetition / 50-move / insufficient
+material; hanging pieces & free captures; missed mate-in-1 / allowing mate-in-1;
+many takebacks in a row (offer a lower bot at the end); user keeps blundering (offer lower bot level); idle user (say nothing); user resigns; language/coach switched mid-game (re-say current tip in new voice);
 audio file missing; Urdu RTL caption mixing Latin terms (use unicode bidi isolates `⁨…⁩`/`<bdi>` around Latin terms).

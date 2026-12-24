@@ -665,6 +665,7 @@ a.gr-main:active, button.gr-main:active, label.gr-main:active{ background:var(--
 .setlist #voiceSec > .uirow{ border-bottom:1px solid var(--line); }
 .setlist #voiceSec{ border-top:1px solid var(--line); }
 .setlist .uirow select{ flex:none; max-width:55%; min-height:40px; font:inherit; font-size:15px; color:var(--fg); background:var(--surface-1); border:1px solid var(--line); border-radius:10px; padding:6px 10px; }
+.setlist .uirow.stack{ flex-wrap:wrap; } .setlist .uirow.stack select{ flex:1 1 100%; max-width:none; }
 .setlist .uirow.on .seti, .setlist .uirow[aria-checked="true"] .seti{ color:var(--accent); }
 .setlist .setwarn{ color:var(--fg); }
 .setlist .setdanger, .setlist .setdanger .seti{ color:var(--err, var(--danger)); }

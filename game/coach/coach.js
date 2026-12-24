@@ -1,19 +1,18 @@
 /* Chess coach brain: global `Coach` (browser) / module.exports (Node).  See SPEC.md for the contract.
  *
  * OFFER NAMES the UI receives (event.offers), by function:
- *   explainIllegal : []  |  ['hint'] (illegal.repeat_offender, or any illegal when ctx.illegalStreak >= 3)
+ *   explainIllegal : []  |  ['hint'] (from the third illegal try in a row: a button only, no extra text)
  *   afterMove (move already committed; use 'takeback'):
  *       move.blunder / move.mistake / move.missed_mate / move.bad_trade(mistake-level) / move.hung.*: ['takeback','better_move']
  *       with ctx.takebacks >= 3 and a mistake/blunder: id 'encourage.after_mistake', ['takeback','lower_bot']
  *       all other events: []
- *   afterOpponentMove : [] (opp.blunder_chance / move.mate_in_one_available: ['show_move'])
- *   gameEnd           : [] ; loss with ctx.takebacks >= 3 -> ['lower_bot'] ; data.followups = [Event,...] extra lines
+ *   gameEnd           : [] ; loss with ctx.takebacks >= 3 -> ['lower_bot']
  *   hint              : tier1 [] ; tier2 ['show_move'] ; tier3 []   (event.move set on tier 2 and 3)
  * DEEP JUDGEMENT (additive): `await Coach.afterMoveDeep(before, move, after, ctx)` = afterMove judged by a worker search (Bot.evaluate, multipv 3)
  * on the win-% scale of review-core.js (best<=0.5, good<=2, ok<=5, inaccuracy<=10, mistake<=20, else blunder); falls back to the static judgement.
  * `Coach.prefetch(state)` warms the analysis while the user thinks. Nothing judges a move before it is played. `Coach.setAnalyzer(fn)` overrides the search.
  * Extras beyond SPEC (additive): Coach.reset(), Coach.loadData(obj), optional 4th arg ctx on explainIllegal,
- * event.data.followups on gameEnd, ctx.startState / ctx.halfmoveClock for repetition & 50-move bookkeeping.
+ * ctx.comments ('mistakes' = only bad moves, anything else = every remark on the move), ctx.startState / ctx.halfmoveClock for repetition & 50-move bookkeeping.
  */
 (function (root) {
   'use strict';
@@ -25,7 +24,7 @@
   let loaded = false;
   const cfg = { level: 'friendly', lang: 'en', humanColor: null };
   const lastVariant = {};
-  const mem = { quiet: 0, streak: 0, illegal: 0, taught: {}, lastHint: null };
+  const mem = { quiet: 0, streak: 0, illegal: 0, lastHint: null };
   const cache = new Map();
 
   const VAL = C.VAL;
@@ -68,7 +67,7 @@
     if (o.humanColor !== undefined) cfg.humanColor = o.humanColor;
     return Coach;
   }
-  function reset() { mem.quiet = 0; mem.streak = 0; mem.illegal = 0; mem.taught = {}; mem.lastHint = null; cache.clear(); return Coach; }
+  function reset() { mem.quiet = 0; mem.streak = 0; mem.illegal = 0; mem.lastHint = null; cache.clear(); return Coach; }
   const conf = (ctx) => ({
     level: (ctx && ctx.level) || cfg.level,
     lang: (ctx && ctx.lang) || cfg.lang,
@@ -81,8 +80,6 @@
     move: ['Move played.', 'Move ہو گئی۔'],
     hint: ['Think about checks, captures and threats.', 'Check، Capture اور threats کے بارے میں سوچیں۔'],
     end: ['The game is over.', 'کھیل ختم ہو گیا۔'],
-    opp: ['Your opponent moved.', 'مخالف نے Move کی۔'],
-    status: ['Pay attention to the position.', 'پوزیشن پر توجہ دیں۔'],
     _: ['Okay.', 'ٹھیک ہے۔'],
   };
   function fragText(id, lang) {
@@ -119,8 +116,8 @@
     }).replace(/ {2,}/g, ' ').trim();
   }
   function severityFor(id) {
-    if (/^(move\.blunder|move\.hung\.|illegal\.repeat|opp\.check|status\.opp_threatens)/.test(id)) return 'danger';
-    if (/^(illegal\.|move\.mistake|move\.missed|move\.bad_trade|move\.early_queen|move\.inaccuracy|move\.repeat|status\.|opp\.threat|opp\.captured)/.test(id)) return 'warn';
+    if (/^(move\.blunder|move\.hung\.)/.test(id)) return 'danger';
+    if (/^(illegal\.|move\.mistake|move\.missed|move\.bad_trade|move\.inaccuracy)/.test(id)) return 'warn';
     if (/^(move\.(brilliant|best|good|ok|capture|good_trade|check|castle|promotion|en_passant|center|develop)|encourage|end\.win)/.test(id)) return 'praise';
     return 'info';
   }
@@ -157,15 +154,6 @@
     if (opts.move) ev.move = opts.move;
     return ev;
   }
-  // Join several events' captions/speech into the first one (e.g. reason + repeat-offender line).
-  function joinEvents(main, extra) {
-    if (!extra) return main;
-    main.caption.en = (main.caption.en + ' ' + extra.caption.en).trim();
-    main.caption.ur = (main.caption.ur + ' ' + extra.caption.ur).trim();
-    main.speak = main.speak.concat(extra.speak);
-    return main;
-  }
-
   // ------------------------------------------------------------------ notation & helpers
   function sanOf(state, m) {
     if (m.flag === 'castleK') return 'O-O' + suffix(state, m);
@@ -232,17 +220,6 @@
     }
     return { positions: ps, clock };
   }
-  function lastOwnMove(ctx, color, state, current) {
-    // previous move by the same side, from ctx.history (may or may not already contain `current`)
-    if (!ctx || !ctx.history) return null;
-    const hist = ctx.history.map((h) => h.move || h);
-    let n = hist.length;
-    if (current && hist[n - 1] && hist[n - 1].from === current.from && hist[n - 1].to === current.to) n -= 1;
-    // position index n is the position before `current`; own previous move is at n-2
-    const prev = hist[n - 2];
-    return prev || null;
-  }
-
   // hanging pieces of `color`: [{sq, type, loss}] with SEE loss >= thr, biggest first
   function hangingPieces(state, color, thr) {
     const out = [];
@@ -275,9 +252,7 @@
     const data = { reason: reason.id, piece: p ? p[1] : null, from, to, fromName: sqName(from), toName: sqName(to) };
     let ev = say(reason.id, params, { severity: 'warn', highlight: hl, data });
     if (streak >= 3 && reason.id !== 'illegal.game_over') {
-      const rep = say('illegal.repeat_offender', params, { offers: ['hint'] });
-      ev = joinEvents(ev, rep);
-      ev.id = 'illegal.repeat_offender'; ev.offers = ['hint']; ev.data.reasonId = reason.id; ev.data.streak = streak;
+      ev.offers = ['hint']; ev.data.streak = streak;
     }
     return ev;
   }
@@ -509,7 +484,7 @@
   function afterMoveImpl(before, move, after, ctx) {
     const cf = conf(ctx), user = before.turn;
     mem.illegal = 0;
-    if (fullmove(ctx) <= 1 && !(ctx.history && ctx.history.length > 2)) { mem.quiet = 0; mem.streak = 0; mem.taught = {}; }
+    if (fullmove(ctx) <= 1 && !(ctx.history && ctx.history.length > 2)) { mem.quiet = 0; mem.streak = 0; }
     const st = C.status(after);
     if (cf.level === 'serious' || st === 'checkmate' || st === 'stalemate' || st === 'insufficient') return null;
     const learn = cf.level === 'learn';
@@ -533,7 +508,6 @@
     const add = (prio, id, params, opts) => pcs.push({ prio, id, params: params || md, opts: opts || {} });
     const baseData = (extra) => Object.assign({}, md, { quality: q, loss, best }, extra || {});
     const arrowBest = bestE ? [{ from: bestE.move.from, to: bestE.move.to, kind: 'best' }] : [];
-    const bestParams = Object.assign({}, md, best ? { to: sqName(best.to), from: sqName(best.from) } : {});
     const bigLoss = q === 'mistake' || q === 'blunder';
 
     // mate in one missed
@@ -567,10 +541,10 @@
         if (takebacks >= 3) add(100, 'encourage.after_mistake', md, { offers: ['takeback', 'lower_bot'], data: baseData({ quality: effQ, lowerBot: true, allowsMate: !!allowsMate }), highlight: hlq, move: bestE && bestE.move });
         else {
           const isBadTrade = captured && gainNet <= -150 && effQ === 'mistake';
-          add(isBadTrade ? 91 : effQ === 'blunder' ? 100 : 90, isBadTrade ? 'move.bad_trade' : 'move.' + effQ, bestParams, { offers, data: baseData({ quality: effQ, allowsMate: !!allowsMate }), highlight: hlq, move: bestE && bestE.move });
+          add(isBadTrade ? 91 : effQ === 'blunder' ? 100 : 90, isBadTrade ? 'move.bad_trade' : 'move.' + effQ, md, { offers, data: baseData({ quality: effQ, allowsMate: !!allowsMate }), highlight: hlq, move: bestE && bestE.move });
         }
       } else if (effQ === 'inaccuracy') {
-        if (takebacks < 3) add(65, 'move.inaccuracy', bestParams, { data: baseData(), highlight: hlq });
+        if (takebacks < 3) add(65, 'move.inaccuracy', md, { data: baseData(), highlight: hlq });
       } else add(effQ === 'best' ? 40 : effQ === 'good' ? 30 : 20, 'move.' + effQ, md, { data: baseData(great ? { quality: 'great' } : {}), filler: true, highlight: { squares: [move.from, move.to], arrows: [] } });
     }
 
@@ -580,13 +554,6 @@
       const h = hangingPieces(after, user, thr).map((x) => (x.sq === move.to ? Object.assign(x, { loss: x.loss - gained }) : x)).filter((x) => x.loss >= thr).sort((x, y) => y.loss - x.loss)[0];
       if (h) add(64, 'move.hung.' + PNAME[h.type], md, { offers: ['takeback', 'better_move'], data: baseData({ hangPiece: h.type, hangSquare: sqName(h.sq), hangLoss: h.loss }),
         highlight: { squares: [move.from, h.sq], arrows: C.attackersOf(after.board, h.sq, opp(user)).slice(0, 2).map((x) => ({ from: x.sq, to: h.sq, kind: 'threat' })).concat(arrowBest) }, move: bestE && bestE.move });
-    }
-
-    // missed free capture
-    if (!missedMate && loss >= 100 && !bigLoss) {
-      const fc = a.ranked.find((r) => before.board[r.move.to] && VAL[before.board[r.move.to][1]] >= 300 &&
-        VAL[before.board[r.move.to][1]] - C.see(C.apply(before, r.move).board, r.move.to, opp(user)) >= 250);
-      if (fc && !(fc.move.from === move.from && fc.move.to === move.to)) add(85, 'move.missed_capture', bestParams, { data: baseData({ best: mvInfo(before, fc.move) }), highlight: { squares: [move.from], arrows: [{ from: fc.move.from, to: fc.move.to, kind: 'best' }] }, move: fc.move });
     }
 
     // captures & specials
@@ -608,33 +575,20 @@
     // opening principles
     const fm = fullmove(ctx);
     const pt = md.piece;
-    if (pt === 'Q' && fm <= 8 && !captured && developedCount(before.board, user) >= 2 && before.board[user === 'w' ? 59 : 3] === user + 'Q' && move.from === (user === 'w' ? 59 : 3))
-      add(70, 'move.early_queen', md, { data: baseData({ undeveloped: developedCount(before.board, user) }), highlight: { squares: [move.from, move.to], arrows: arrowBest } });
     if (fm <= 8 && pt === 'P' && CENTER.has(move.to) && !captured) add(firstOwn ? 45 : 35, 'move.center', md, { filler: true, data: baseData() });
     const homeRank = user === 'w' ? 7 : 0;
     if (fm <= 10 && (pt === 'N' || pt === 'B') && (move.from >> 3) === homeRank && (move.to >> 3) !== homeRank) add(firstOwn ? 44 : 34, 'move.develop', md, { filler: true, data: baseData() });
-
-    // shuffling
-    const prev = lastOwnMove(ctx, user, before, move);
-    if (prev && prev.from === move.to && prev.to === move.from && !captured && fm > 3 && effQ !== 'blunder')
-      add(68, 'move.repeat_shuffle', md, { data: baseData({ repetitionCount: ctx.repetitionCount || 0 }) });
-    else if ((ctx.repetitionCount || 0) >= 2 && !captured) add(66, 'move.repeat_shuffle', md, { data: baseData({ repetitionCount: ctx.repetitionCount }) });
-
-    // teaching moments
-    const t = teachFor(after, user);
-    if (t) add(45, t, md, { data: baseData({ teach: t }) });
 
     // streak
     if (effQ === 'best' || effQ === 'good' || brilliant) mem.streak++; else mem.streak = 0;
     if (mem.streak >= 5) { mem.streak = 0; add(52, 'encourage.streak_good_moves', md, { data: baseData({ streak: 5 }) }); }
 
-    if (learn && !pcs.length) {
-      const idea = fm <= 10 ? (developedCount(before.board, user) >= 2 ? 'develop' : 'center') : captured ? 'capture' : 'king_safety';
-      add(10, 'hint.learn_idea.' + idea, md, { filler: true, data: baseData({ idea }) });
-    }
     return finalize(pcs, cf, ctx, learn);
   }
+  // what "Only big mistakes" lets through
+  const isBig = (p) => /^(move\.(blunder|mistake|missed_mate|hung\..*)|encourage\.after_mistake)$/.test(p.id) || (p.id === 'move.bad_trade' && p.opts.data.quality === 'mistake');
   function finalize(pcs, cf, ctx, learn) {
+    if (ctx.comments === 'mistakes') pcs = pcs.filter(isBig);
     if (!pcs.length) { mem.quiet++; return null; }
     pcs.sort((x, y) => y.prio - x.prio);
     const top = pcs[0];
@@ -649,103 +603,6 @@
     if (learn) { const s = severityFor(top.id); if (s === 'danger') sev = 'warn'; }
     const ev = say(top.id, top.params, { offers: o.offers, data: o.data, highlight: o.highlight, move: o.move, fallbackIds: o.fallbackIds, severity: sev || undefined });
     return ev;
-  }
-  function teachFor(after, user) {
-    const b = after.board;
-    const mine = [], theirs = [];
-    for (const p of b) if (p && p[1] !== 'K') (p[0] === user ? mine : theirs).push(p[1]);
-    if (!theirs.length && mine.length === 1 && mine[0] === 'Q' && !mem.taught.kq) { mem.taught.kq = true; return 'teach.king_and_queen_mate'; }
-    if (!theirs.length && mine.length >= 1 && matDiff(b, user) >= 300 && !mem.taught.stale && !mem.taught.kq) { mem.taught.stale = true; return 'teach.avoid_stalemate_when_ahead'; }
-    return null;
-  }
-
-  // ------------------------------------------------------------------ opponent (bot) moves
-  function afterOpponentMove(before, move, after, ctx) {
-    try { return afterOppImpl(before, move, after, ctx || {}); } catch (e) { return null; }
-  }
-  function afterOppImpl(before, move, after, ctx) {
-    const cf = conf(ctx);
-    const botColor = before.turn, user = opp(botColor);
-    const st = C.status(after);
-    if (cf.level === 'serious' || st === 'checkmate' || st === 'stalemate' || st === 'insufficient') return null;
-    const learn = cf.level === 'learn';
-    const pcs = [];
-    const add = (prio, id, params, opts) => pcs.push({ prio, id, params, opts: opts || {} });
-    const mover = pieceOf(before.board, move.from);
-    const captured = before.board[move.to] ? before.board[move.to][1] : move.flag === 'ep' ? 'P' : null;
-    const mkP = (extra) => Object.assign({ piece: mover, san: san(before, move), from: sqName(move.from), to: sqName(move.to), square: sqName(move.to), color: botColor }, extra);
-    const botArrow = { from: move.from, to: move.to, kind: 'threat' };
-    const baseData = (extra) => Object.assign({ san: san(before, move), piece: mover, from: sqName(move.from), to: sqName(move.to), captured }, extra || {});
-
-    // mate threats against the user (null move) / user has mate
-    const userMates = C.mateInOneMoves(after);
-    if (learn && userMates.length) add(98, 'move.mate_in_one_available', mkP(), { offers: ['show_move'], data: baseData({ best: mvInfo(after, userMates[0]) }), highlight: { squares: [], arrows: [{ from: userMates[0].from, to: userMates[0].to, kind: 'best' }] }, move: userMates[0] });
-    if (!C.inCheck(after)) {
-      const nul = { board: after.board, turn: botColor, castle: after.castle, ep: -1 };
-      const tm = C.hasMateInOne(nul);
-      if (tm) add(100, 'status.opp_threatens_mate', mkP(), { data: baseData({ threat: mvInfo(nul, tm) }), highlight: { squares: [tm.to], arrows: [{ from: tm.from, to: tm.to, kind: 'threat' }] } });
-    }
-    // check
-    if (C.inCheck(after)) {
-      const evs = C.legal(after).length;
-      add(60, 'opp.check', mkP(), { fallbackIds: ['status.you_in_check'], data: baseData({ check: true, escapes: evs, onlyMove: evs === 1 }), highlight: { squares: [C.kingSq(after.board, user)], arrows: [botArrow] } });
-    }
-    // captures
-    if (captured) {
-      const v = VAL[captured];
-      const canRecapture = C.legal(after).some((m) => m.to === move.to);
-      const p = mkP({ opp_piece: captured, piece: mover });
-      if (captured === 'P') add(48, 'opp.captured_pawn', p, { data: baseData({ canRecapture }), highlight: { squares: [move.to], arrows: [] } });
-      else add(70, 'opp.captured_your_piece', p, { data: baseData({ canRecapture, value: v }), highlight: { squares: [move.to], arrows: [] } });
-    }
-    if (move.promo) add(55, 'opp.promoted', mkP({ piece: move.promo }), { data: baseData({ promo: move.promo }) });
-    if (move.flag === 'castleK' || move.flag === 'castleQ') add(30, 'opp.castled', mkP(), { data: baseData() });
-
-    // user's pieces under attack
-    const thr = learn ? 200 : 300;
-    const hang = hangingPieces(after, user, thr).filter((h) => h.type !== 'P');
-    if (hang.length && !C.inCheck(after)) {
-      const h = hang[0];
-      const atk = C.attackersOf(after.board, h.sq, botColor);
-      const fromMoved = atk.some((x) => x.sq === move.to);
-      add(90, fromMoved ? 'opp.threat' : 'status.piece_attacked', mkP({ opp_piece: h.type, piece: h.type, square: sqName(h.sq), to: sqName(h.sq) }),
-        { fallbackIds: ['status.piece_attacked', 'opp.threat'], data: baseData({ threatened: h.type, threatenedSquare: sqName(h.sq), loss: h.loss }), highlight: { squares: [h.sq], arrows: atk.slice(0, 2).map((x) => ({ from: x.sq, to: h.sq, kind: 'threat' })) } });
-    } else if (!hang.length) {
-      // pinned piece under pressure
-      for (let sq = 0; sq < 64; sq++) {
-        const p = after.board[sq];
-        if (!p || p[0] !== user || p[1] === 'P' || p[1] === 'K') continue;
-        const pin = C.pinnerSq(after.board, sq);
-        if (pin >= 0 && (VAL[p[1]] >= 320) && C.attackersOf(after.board, sq, botColor).length) {
-          add(75, 'status.pinned_warning', mkP({ piece: p[1], square: sqName(sq) }), { data: baseData({ pinnedPiece: p[1], pinnedSquare: sqName(sq) }), highlight: { squares: [sq, pin], arrows: [{ from: pin, to: C.kingSq(after.board, user), kind: 'threat' }] } });
-          break;
-        }
-      }
-    }
-    // the bot slipped?
-    if (pcs.every((x) => x.prio < 65) || learn) {
-      const botA = analyze(before, 2);
-      const playedB = botA.ranked.find((r) => r.move.from === move.from && r.move.to === move.to && r.move.promo === move.promo);
-      if (playedB && botA.best && botA.best.score - playedB.score >= 300) {
-        const ua = analyze(after, 2);
-        if (ua.best) add(66, 'opp.blunder_chance', mkP(), { offers: ['show_move'], data: baseData({ best: mvInfo(after, ua.best.move), botLoss: botA.best.score - playedB.score }), highlight: { squares: [], arrows: [{ from: ua.best.move.from, to: ua.best.move.to, kind: 'best' }] }, move: ua.best.move });
-      }
-    }
-    // teaching
-    const t = teachFor(after, user);
-    if (t) add(45, t, mkP(), { data: baseData({ teach: t }) });
-    const ub = after.board; let userPieces = 0, userKingOnly = false;
-    for (const p of ub) if (p && p[0] === user && p[1] !== 'K') userPieces++;
-    userKingOnly = userPieces === 0 && ub.some((p) => p && p[0] === botColor && p[1] !== 'K');
-    if (userKingOnly && !mem.taught.only) { mem.taught.only = true; add(80, 'teach.only_king_left', mkP(), { data: baseData() }); }
-    if (!pcs.length) return null;
-    const ev = finalizeOpp(pcs);
-    return ev;
-  }
-  function finalizeOpp(pcs) {
-    pcs.sort((x, y) => y.prio - x.prio);
-    const top = pcs[0], o = top.opts;
-    return say(top.id, top.params, { offers: o.offers, data: o.data, highlight: o.highlight, move: o.move, fallbackIds: o.fallbackIds });
   }
 
   // ------------------------------------------------------------------ game end
@@ -774,24 +631,14 @@
       hl.squares = [kq];
       const win = loser !== human;
       ev = say(win ? 'end.win' : 'end.lose', { color: opp(loser) }, { highlight: hl, data: { result: win ? 'win' : 'lose', reason: 'checkmate', winner: opp(loser) } });
-      if (!win) {
-        const fu = [];
-        if (takebacks >= 3) { fu.push(say('end.many_takebacks', {}, { offers: ['lower_bot'], data: { takebacks } })); ev.offers = ['lower_bot']; }
-        fu.push(say('end.lost_encourage', {}, {}));
-        ev.data.followups = fu;
-      } else ev.data.followups = [say('end.post_game_tip', {}, {})];
+      if (!win && takebacks >= 3) ev.offers = ['lower_bot'];
     } else if (st === 'stalemate') {
       const youStalemated = state.turn === human;
       ev = say(youStalemated ? 'end.draw.stalemate_you_stalemated' : 'end.draw.stalemate_you_delivered', {}, { data: { result: 'draw', reason: 'stalemate', youStalemated, ahead: matDiff(state.board, human) } });
-      ev.data.followups = [];
-      if (!youStalemated && matDiff(state.board, human) >= 300) ev.data.followups.push(say('teach.avoid_stalemate_when_ahead', {}, {}));
-      ev.data.followups.push(say('end.post_game_tip', {}, {}));
     } else {
       const idm = { insufficient: 'end.draw.insufficient', repetition: 'end.draw.repetition', fifty: 'end.draw.fifty' };
       ev = say(idm[st] || 'end.draw.insufficient', {}, { data: { result: 'draw', reason: st } });
-      ev.data.followups = [say('end.post_game_tip', {}, {})];
     }
-    if (takebacks >= 3 && ev.data.result !== 'lose') ev.data.followups.push(say('end.many_takebacks', {}, { data: { takebacks } }));
     ev.data.takebacks = takebacks;
     return ev;
   }
@@ -877,7 +724,7 @@
     } catch (e) { return []; }
   }
 
-  const Coach = { load, loadData, afterMoveDeep, judgeMove, deepEval, prefetch, setAnalyzer, configure, reset, explainIllegal, afterMove, afterOpponentMove, gameEnd, hint, bestMove, say, spokenMove, san,
+  const Coach = { load, loadData, afterMoveDeep, judgeMove, deepEval, prefetch, setAnalyzer, configure, reset, explainIllegal, afterMove, gameEnd, hint, bestMove, say, spokenMove, san,
     _internal: { wpQuality, wpLoss, winPct, analyze, hangingPieces, qualityOf, sqName, replay, cfg, mem } };
   if (typeof module !== 'undefined' && module.exports) module.exports = Coach; else root.Coach = Coach;
 })(typeof window !== 'undefined' ? window : this);

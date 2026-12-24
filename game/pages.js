@@ -108,7 +108,7 @@
   <div class="hvis"><div class="tiles">${tiles}</div></div></section>
 <section class="hs rev"><div class="hvis"><div class="bots9">${top.map((b, i) => `<div class="b9${i === 4 ? ' sel' : ''}" style="background:${b.color}">${AV(b)}</div>`).join('')}</div></div>
   <div class="htxt"><h2>Play Chess Bots</h2><p>Ten personalities, from ${esc(BOTS[0] ? BOTS[0].name : 'beginner')} (${lo}) to ${esc(BOTS.length ? BOTS[BOTS.length - 1].name : 'master')} (${hi}). Pick your colour and time control.</p><a class="hbtn" href="play.html">${I('bot')} Challenge a Bot</a></div></section>
-<section class="hs"><div class="htxt left"><h2>Play With Your Coach</h2><p>Four coaches warn you before a blunder, explain illegal moves, give hints and cheer you on. Pick a voice and a level.</p><a class="hbtn" href="coach.html">${I('message-circle')} Meet the Coaches</a></div>
+<section class="hs"><div class="htxt left"><h2>Play With Your Coach</h2><p>Four coaches speak up after a mistake, explain illegal moves and give a hint when you ask. Pick a voice and how much they say.</p><a class="hbtn" href="coach.html">${I('message-circle')} Meet the Coaches</a></div>
   <div class="hvis"><div class="bots9 four">${coaches}</div></div></section>
 <section class="hs rev"><div class="hvis"><div class="clocks"><div class="ck"><span>♚ Black</span><b>5:00</b></div><div class="ck on"><span>♔ White</span><b>4:52</b></div></div></div>
   <div class="htxt"><h2>Two Players, One Device</h2><p>Pass and play with an optional clock. Legal-move hints, drag and drop, premoves and sound.</p><a class="hbtn" href="two-player.html">${I('users')} Pass &amp; Play</a></div></section>
@@ -256,6 +256,7 @@
 <div class="uilist setlist">${sw('id="sfxOn"', 'Sound effects', 'Moves, captures, check and game end', !muted(), 'volume-2')}</div>
 <h2 class="uilist-h">Coach</h2>
 <div class="uilist setlist">${link('coach.html', 'graduation-cap', 'Coach voice and captions', 'Volume, captions and mute for the coach')}
+  <label class="uirow stack">${I('message-circle', 'seti')}<span class="uirow-t">Coach comments<span class="uirow-s" id="ccSub">In games against bots</span></span><select id="coachComments"></select></label>
   <div id="voiceSec" style="display:none">
     <div class="uirow setblock"><span class="uirow-t">Offline coach voices<span class="uirow-s">Download a coach voice so lessons are spoken without internet.</span></span></div>
     <label class="uirow"><span class="uirow-t">Coach</span><select id="vCoach"></select></label>
@@ -296,6 +297,11 @@
       if (e.quota && e.usage != null) { q('#meter').style.display = ''; q('#meter i').style.width = Math.max(1, Math.min(100, e.usage / e.quota * 100)) + '%'; }
     }
     usage();
+    fetch('coach/coaches.json').then((r) => r.json()).then((j) => { // the coach's own settings object (coach-ui.js), changed in place
+      const el = q('#coachComments'), get = () => Store.getJSON('chessCoach', null) || {}, sub = () => { q('#ccSub').textContent = j.comments.find((c) => c.id === el.value).desc.en; };
+      el.innerHTML = j.comments.map((c) => `<option value="${c.id}">${esc(c.name.en)}</option>`).join(''); el.value = Store.coachComments(get()); sub();
+      el.onchange = () => { const o = get(); o.comments = el.value; if (el.value !== 'none') delete o.off; if (o.level === 'serious') o.level = 'friendly'; Store.setJSON('chessCoach', o); sub(); };
+    }).catch(() => {});
     q('#persist').onclick = async () => { const ok = await Store.persist(); toast(ok ? 'Done: the browser will keep your data' : 'The browser did not grant it (install the app or use it more, then try again)'); usage(); };
     q('#export').onclick = () => { const o = Store.exportAll(); download(`chess-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(o, null, 1), 'application/json'); toast(`Exported ${Object.keys(o.data).length} items`); };
     q('#importBtn').onclick = () => q('#importFile').click();

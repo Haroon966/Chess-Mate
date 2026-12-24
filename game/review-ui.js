@@ -889,8 +889,12 @@ function gameOptions() { // bot / friend game: everything of the desktop #acts m
     gbRow({ b: 'hintBtn' }, 'lightbulb', 'Hint', 'The coach points at a good move') + gbRow({ b: 'newBtn' }, 'plus', 'New game') + gbRow({ b: 'flipBtn' }, 'refresh-cw', 'Flip board') +
     gbRow({ b: 'resignBtn' }, 'flag', 'Resign', two ? 'Choose who resigns' : '') + gbRow({ b: 'drawBtn' }, 'handshake', two ? 'Draw' : 'Offer a draw') +
     gbRow({ b: 'reviewBtn' }, 'chart-column', 'Review game', 'Engine analysis of every move') + gbRow({ o: 'moves' }, 'list', 'All moves') +
+    (two || !window.CoachUI ? '' : gbRow({ o: 'coach' }, 'graduation-cap', 'Coach', 'How much the coach says, voice and last messages')) +
     gbRow({ b: 'pgnBtn' }, 'clipboard', 'PGN / FEN', 'Copy, download or load a game') + gbSound(),
-    (o) => { if (o === 'moves') { closeModal(); if (window.openMoveList) openMoveList(); return true; } });
+    (o) => {
+      if (o === 'moves') { closeModal(); if (window.openMoveList) openMoveList(); return true; }
+      if (o === 'coach') { closeModal(); openCoachSheet(); return true; }
+    });
 }
 function rvmOptions() { // analysis view of a saved / imported game
   const auto = exAuto(), ok = rvOK(), canShare = ok && window.ShareCard && typeof ShareCard.open === 'function';
