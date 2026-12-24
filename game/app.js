@@ -712,18 +712,19 @@ const PROMO_NAME = { Q:'Queen', R:'Rook', B:'Bishop', N:'Knight' };
 function askPromo(mv) {
   if (SET.autoq) { const q = mv.find((m) => m.promo === 'Q') || mv[0]; return attempt(q); }
   const box = $('promoChoices'); box.innerHTML = '';
+  let armed = false; $('promo').onpointerdown = () => { armed = true; }; // on touch, the tap that opened the picker also sends it a click: ignore that one
   for (const m of mv) {
     const img = document.createElement('img');
     img.src = `pieces/${COLOR[cur().turn]}_${NAME[m.promo]}.png`;
     img.alt = 'Promote to ' + (PROMO_NAME[m.promo] || m.promo); img.tabIndex = 0; img.setAttribute('role', 'button');
-    img.onclick = () => { $('promo').style.display = 'none'; attempt(m); };
+    img.onclick = (e) => { if (e && e.detail && !armed) return; $('promo').style.display = 'none'; attempt(m); };
     img.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); img.onclick(); } };
     box.appendChild(img);
   }
   $('promo').style.display = 'flex';
   promoReturn = document.activeElement; const pf = box.querySelector('img'); if (pf) pf.focus();
   $('promo').onkeydown = (e) => { if (e.key === 'Escape') { $('promo').style.display = 'none'; render(); } else trapTab($('promo'), e); };
-  $('promo').onclick = (e) => { if (e.target === $('promo')) { $('promo').style.display = 'none'; render(); } };
+  $('promo').onclick = (e) => { if (armed && e.target === $('promo')) { $('promo').style.display = 'none'; render(); } };
   if (window.CoachUI && !exCan()) CoachUI.onPromoOpen();
 }
 

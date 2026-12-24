@@ -15,7 +15,7 @@ The game lives in `game/`. `tts/` holds the offline tooling that generated the c
 - Six personality bots (Attacker, Defender, Gambiteer, Simplifier, Pawn pusher, Trapper) in their own section of Play; each style changes how the engine plays (`personas.js`, style terms in `bot.js`).
 - Opening practice (`openings.html`): 12 openings with explained lines, learn and practice modes, spaced-repetition reviews and your own saved lines.
 - Endgame practice (`endgames.html`): 12 drills from basic mates to Lucena/Philidor against the engine, with stars and hints.
-- Lessons and an AI coach with four voices (Ali, Zeeshan, Shoaib, Sameer), with captions.
+- Lessons and an AI coach with four voices (Ali, Zeeshan, Shoaib, Sameer), with captions. Against bots every legal move is played at once; the coach talks about it afterwards and offers to take it back. Greetings are text only (the replay button speaks them).
 - Resume your last game, history, settings, backup/restore.
 - Installable on Android and iOS; works offline after the first visit; optional offline voice download.
 
@@ -40,7 +40,7 @@ The visual system lives in `game/vis/` (tokens, type scale, spacing, themes) and
 - **Small text is never thin** (no weight under 400; dark-on-light text uses the heavier default smoothing). **Code and other monospaced text uses slashed zeros.**
 - **Highlights reach past their text** (`mark`, `.hilite`: padding taken back with a negative margin). **Quote marks hang** outside the text edge (`hanging-punctuation`, or `<span class="hq">“</span>` where unsupported).
 - **Fewer alignment lines:** page titles, lead text and section labels share the page edge; labels above a list line up with the rows' content. Section labels are sentence case.
-- **Copy:** no arrows on buttons or links, no middle-dot separators (commas instead), no "quiet" / "real". The coach's recorded voice lines (`coach/lines.json`, `coach/lessons.json`) are left as recorded: their text must match the audio.
+- **Copy:** no arrows on buttons or links, no middle-dot separators (commas instead), no "quiet" / "real". The coach's recorded voice lines (`coach/lines.json`, `coach/lessons.json`) are left as recorded: their text must match the audio. To reword a line, give it a new id: without a recorded clip it is shown as text only.
 - **Share tags:** every page has a description, Open Graph and Twitter tags and the preview image `icons/og-image.png` (1200x630), written by `scripts/meta.js` from one table. Link previews need absolute URLs, so `SITE` in `meta.js` is the GitHub Pages address; change it there if the site moves.
 
 ## Pages (`game/`)
@@ -102,6 +102,7 @@ Deep links: `learn.html?lesson=fork`, `puzzles.html?tag=fork`.
 node game/scripts/build.js --check          # validate + size report, writes nothing
 node game/scripts/build.js --out dist       # clean deployable tree in ./dist (relative to the cwd; this is what CI deploys)
 node game/scripts/test-pwa.js               # Playwright end-to-end PWA test (needs global playwright + Chrome)
+node game/scripts/test-bot-play.js          # Playwright: any legal move against a bot is played at once, the coach speaks after it, greetings are text only
 node game/scripts/make-icons.js             # regenerate PNG/ICO app icons from game/icons/icon.svg (uses Playwright Chromium)
 node game/scripts/lint-rules.js             # house design rules (also run by build.js --check), see "Design rules"
 node game/scripts/hues.js [--fix]           # every shade on its colour family's hue (--fix snaps them)

@@ -27,7 +27,7 @@ body.lesson #eval, body.lesson #topBar, body.lesson #botBar{ visibility:hidden; 
 .cb-cap.dim{ color:var(--dim); font-style:italic; }
 .cb-offers{ display:flex; flex-wrap:wrap; gap:6px; }
 #panel button.cbb{ padding:6px 11px; font-size:13px; border-radius:7px; }
-#panel button.cbb.off-takeback, #panel button.cbb.off-retry{ background:#484135; } #panel button.cbb.off-continue_anyway{ background:#4e3734; }
+#panel button.cbb.off-takeback{ background:#484135; }
 #panel button.cbb.off-better_move, #panel button.cbb.off-show_move{ background:#3d4e32; }
 .cb-tools{ display:flex; gap:6px; flex-wrap:wrap; }
 #panel button.cbb{ position:relative; }
@@ -246,8 +246,7 @@ body.learn-mode #gameInfo, body.learn-mode #revLine, body.learn-mode #botPage{ d
 
 /* ==================== Light appearance (agent T): colour overrides only ==================== */
 :root[data-theme="light"]{ --cap-bg:var(--surface-2); --cap-line:var(--surface-4); }
-:root[data-theme="light"] #panel button.cbb.off-takeback, :root[data-theme="light"] #panel button.cbb.off-retry{ background:#efe5cf; }
-:root[data-theme="light"] #panel button.cbb.off-continue_anyway{ background:#f4dcd7; }
+:root[data-theme="light"] #panel button.cbb.off-takeback{ background:#efe5cf; }
 :root[data-theme="light"] #panel button.cbb.off-better_move, :root[data-theme="light"] #panel button.cbb.off-show_move{ background:#dcefd0; }
 :root[data-theme="light"] #cmodal{ background:rgba(30,28,25,.5); }
 :root[data-theme="light"] #cmodal:not(.inline) .cm-foot{ background:linear-gradient(to bottom, rgba(248,246,242,0), var(--panel2) 38%); background:linear-gradient(to bottom, rgba(248,246,242,0) 0%, color-mix(in oklab, var(--panel2) 4.3%, rgba(248,246,242,0)) 4.8%, color-mix(in oklab, var(--panel2) 15.6%, rgba(248,246,242,0)) 9.5%, color-mix(in oklab, var(--panel2) 31.6%, rgba(248,246,242,0)) 14.2%, color-mix(in oklab, var(--panel2) 50.0%, rgba(248,246,242,0)) 19.0%, color-mix(in oklab, var(--panel2) 68.4%, rgba(248,246,242,0)) 23.8%, color-mix(in oklab, var(--panel2) 84.4%, rgba(248,246,242,0)) 28.5%, color-mix(in oklab, var(--panel2) 95.7%, rgba(248,246,242,0)) 33.2%, var(--panel2) 38%); }

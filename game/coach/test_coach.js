@@ -19,9 +19,8 @@ const st = (fen) => Chess.fromFEN(fen);
 const IDS = fs.readFileSync(path.join(__dirname, 'SPEC.md'), 'utf8');
 function stubLines() {
   const ids = new Set();
-  const re = /`((?:session|illegal|move|warn|offer|hint|status|opp|end|teach|idle|encourage|thinking|undo|newgame|sound)\.[a-z_0-9.]+)`/g;
+  const re = /`((?:session|illegal|move|offer|hint|status|opp|end|teach|idle|encourage|thinking|undo|newgame|sound)\.[a-z_0-9.]+)`/g;
   let m; while ((m = re.exec(IDS))) ids.add(m[1]);
-  for (const p of ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn']) ids.add('warn.hangs.' + p);
   for (const i of ['center', 'develop', 'king_safety', 'capture', 'checkmate']) ids.add('hint.learn_idea.' + i);
   const lines = {};
   for (const id of ids) lines[id] = { variants: [0, 1].map((n) => ({ en: `${id} v${n} {piece} {square} {san} {from} {to} {opp_piece} {color}`, ur: `${id} اردو v${n} {piece} {square}`, say_ur: 'متن' })) };
@@ -101,23 +100,10 @@ const noctx = () => Coach.explainIllegal(START, sq('a1'), sq('b3'));
 noctx(); noctx();
 eq(noctx().id, 'illegal.repeat_offender', 'internal illegal streak reaches 3');
 
-// ================= pre-move warnings
+// ================= bad moves are only talked about after the move
+ok(!('preMove' in Coach), 'the coach has no judgement before a move');
+let ev;
 const QS = st('k7/8/1K6/8/8/8/2Q5/8 w - -');
-let ev = Coach.preMove(QS, mv('c2', 'c7'), { level: 'friendly', takebacks: 0 });
-eq(ev && ev.id, 'warn.stalemate_trap', 'stalemate trap detected (Qc7)');
-validEvent(ev, 'stalemate trap');
-eq(JSON.stringify(ev.offers), JSON.stringify(['retry', 'better_move']), 'stalemate trap offers');
-ok(ev.data.betterMove && ev.data.betterMove.san === 'Qc8#', 'stalemate trap better move is the mate', ev.data.betterMove && ev.data.betterMove.san);
-Coach.configure({ level: 'serious' });
-eq(Coach.preMove(QS, mv('c2', 'c7'), { level: 'serious' }), null, 'serious: no stalemate warn by default');
-eq((Coach.preMove(QS, mv('c2', 'c7'), { level: 'serious', warnStalemate: true }) || {}).id, 'warn.stalemate_trap', 'serious + warnStalemate warns');
-eq(Coach.preMove(QS, mv('c2', 'g2'), { level: 'serious' }), null, 'serious preMove silent otherwise');
-Coach.configure({ level: 'friendly' });
-// missed mate in one
-ev = Coach.preMove(QS, mv('c2', 'g2'), { level: 'friendly' });
-eq(ev && ev.id, 'warn.missed_mate_confirm', 'preMove missed mate');
-eq(ev.data.best.san, 'Qc8#', 'missed mate best move is Qc8#');
-eq(Coach.preMove(QS, mv('c2', 'c8'), { level: 'friendly' }), null, 'mating move is not warned');
 let after = Chess.apply(QS, mv('c2', 'g2'));
 ev = Coach.afterMove(QS, mv('c2', 'g2'), after, { level: 'friendly', moveNumber: 20 });
 eq(ev && ev.id, 'move.missed_mate', 'afterMove missed mate');
@@ -126,49 +112,29 @@ ok(ev.offers.includes('takeback'), 'missed mate offers takeback');
 
 // hanging queen
 const HQ = st('4k3/8/8/8/8/2p5/8/3QK3 w - -');
-ev = Coach.preMove(HQ, mv('d1', 'd2'), { level: 'friendly' });
-eq(ev && ev.id, 'warn.blunder_queen', 'hanging queen warn');
+ev = Coach.afterMove(HQ, mv('d1', 'd2'), Chess.apply(HQ, mv('d1', 'd2')), { level: 'friendly', moveNumber: 20 });
+eq(ev && ev.id, 'move.blunder', 'hanging queen is a blunder after the move');
 validEvent(ev, 'hanging queen');
-eq(JSON.stringify(ev.offers), JSON.stringify(['retry', 'better_move', 'continue_anyway']), 'hanging queen offers');
+eq(JSON.stringify(ev.offers), JSON.stringify(['takeback', 'better_move']), 'hanging queen offers');
 ok(ev.data.best && ev.data.best.san, 'hanging queen has best move data');
-eq(Coach.preMove(HQ, mv('d1', 'f3'), { level: 'friendly' }), null, 'safe queen move not warned');
-// hanging knight
-const HN = st('4k3/8/3p4/8/8/5N2/8/4K3 w - -');
-ev = Coach.preMove(HN, mv('f3', 'e5'), { level: 'friendly' });
-eq(ev && ev.id, 'warn.hangs_piece', 'hanging knight warn');
-eq(ev && ev.data.hangPiece, 'N', 'hanging piece letter');
-ok(ev.caption.en.includes('warn.hangs.knight'), 'hangs.knight caption used when available');
-// walking into mate
-const FM = st('rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq e6');
-ev = Coach.preMove(FM, mv('g2', 'g4', { flag: 'double' }), { level: 'friendly' });
-eq(ev && ev.id, 'warn.walks_into_mate', 'walks into mate (fool\'s mate g4??)');
-ok(ev && ev.data.mateMove && ev.data.mateMove.san === 'Qh4#', 'walks into mate data.mateMove', ev && JSON.stringify(ev.data.mateMove));
-eq(Coach.preMove(FM, mv('e2', 'e4', { flag: 'double' }), { level: 'friendly' }), null, 'safe move not warned (e4)');
-// repetition when ahead
+// hanging a piece while far ahead: no mistake on the win-% scale, still said (never praised)
 {
-  const start = st('4k3/8/8/8/8/8/8/Q3K3 w - -');
-  let s = start; const hist = [];
-  const seq = [['a1', 'a2'], ['e8', 'd8'], ['a2', 'a1'], ['d8', 'e8']];
-  for (let i = 0; i < 10; i++) { const [f, t] = [['a1', 'a2'], ['e8', 'd8'], ['a2', 'a1'], ['d8', 'e8']][i % 4]; if (i === 8) { hist.push({ move: mv('a1', 'a2') }); s = Chess.apply(s, mv('a1', 'a2')); continue; } const m = mv(f, t); hist.push({ move: m }); s = Chess.apply(s, m); }
-  // plies: a1a2 e8d8 a2a1 d8e8 a1a2 e8d8 a2a1 d8e8 a1a2 e8d8 -> white to move, Qa2 Kd8
-  ev = Coach.preMove(s, mv('a2', 'a1'), { level: 'friendly', history: hist, startState: start });
-  eq(ev && ev.id, 'warn.repetition_draw', 'repetition draw warned when ahead');
-  ev = Coach.preMove(s, mv('a2', 'b3'), { level: 'friendly', history: hist, startState: start });
-  ok(!ev || ev.id !== 'warn.repetition_draw', 'no repetition warn for a different move');
+  const s = st('4k3/8/2p5/8/8/8/3Q4/QQ2K3 w - -'), m = mv('d2', 'd5');
+  const judge = { best: { move: mv('a1', 'a7'), score: 3000 }, playedScore: 2100, wl: 0, q: 'best', isBest: false, loss: 900, bestWp: 99, playedWp: 99, gapOK: false };
+  for (const level of ['learn', 'friendly']) {
+    ev = Coach.afterMove(s, m, Chess.apply(s, m), { level, moveNumber: 20, judge });
+    eq(ev && ev.id, 'move.hung.queen', level + ': queen hung while far ahead'); validEvent(ev, 'hung queen');
+    eq(ev && ev.offers.join(), 'takeback,better_move', level + ': hung queen offers');
+    ev = Coach.afterMove(s, m, Chess.apply(s, m), { level, moveNumber: 20, judge: Object.assign({}, judge, { loss: 20 }) });
+    ok(!ev || ev.id !== 'move.hung.queen', level + ': no false alarm when the search sees no loss');
+  }
+  eq(Coach.afterMove(s, m, Chess.apply(s, m), { level: 'serious', moveNumber: 20 }), null, 'serious: no comment on moves');
 }
-// takebacks do not break warnings
-ok(Coach.preMove(HQ, mv('d1', 'd2'), { level: 'friendly', takebacks: 5 }), 'serious warnings persist with many takebacks');
-// learn is gentler / more frequent: 200cp threshold
+// under-promotion: the line says it happened, it does not ask for the piece again
 {
-  // knight attacked by pawn (net 220): learn warns, friendly doesn't
-  const s = st('4k3/8/8/8/3p4/8/8/2N1K3 w - -');
-  const m = mv('c1', 'd3'); // d3: attacked by nothing... use e3 attacked by pawn d4
-  const m2 = mv('c1', 'e2');
-  const pawnFork = st('4k3/8/8/8/3p4/5N2/8/4K3 w - -');
-  const e1 = Coach.preMove(pawnFork, mv('f3', 'e5'), { level: 'learn' }); // not attacked by d4 pawn (attacks c3,e3)
-  eq(e1, null, 'learn: safe knight move not warned');
-  const e2 = Coach.preMove(pawnFork, mv('f3', 'e1'), { level: 'learn' });
-  ok(e2 === null || e2.id.startsWith('warn.'), 'learn preMove returns null or warn');
+  const s = st('8/P6k/8/8/8/8/8/KR6 w - -'), m = mv('a7', 'a8', { promo: 'N' });
+  ev = Coach.afterMove(s, m, Chess.apply(s, m), { level: 'learn', moveNumber: 20 });
+  ok(ev && ev.id !== 'move.promotion_choice', 'no piece question after the promotion', ev && ev.id);
 }
 
 // ================= move quality
@@ -335,18 +301,16 @@ eq(ev && ev.id, 'move.capture_free_piece', 'free queen capture');
   try {
     Coach.say('nonexistent.id');
     Coach.explainIllegal(START, sq('a1'), sq('b3'));
-    Coach.preMove(HQ, mv('d1', 'd2'), {});
     Coach.afterMove(HQ, mv('d1', 'd2'), afterOf(HQ, mv('d1', 'd2')), { moveNumber: 20 });
     Coach.afterOpponentMove(HQ, mv('d1', 'd2'), afterOf(HQ, mv('d1', 'd2')), {});
     Coach.gameEnd(st('7k/6Q1/6K1/8/8/8/8/8/ b - -'), {});
     Coach.hint(QS, 3, {}); Coach.hint(QS, 2, {}); Coach.hint(QS, 1, { level: 'learn' });
-    Coach.preMove(QS, mv('c2', 'c7'), {});
     Coach.explainIllegal(START, 99, -4);
-    Coach.preMove(null, null, null); Coach.afterMove(null, null, null, null);
+    Coach.afterMove(null, null, null, null);
   } catch (err) { threw = true; console.log(err); }
   ok(!threw, 'no throw with an empty lines table / bad input');
-  const e2 = Coach.preMove(HQ, mv('d1', 'd2'), {});
-  ok(e2 && e2.id === 'warn.blunder_queen' && e2.caption.en.length > 0, 'warnings work without lines (generic caption)');
+  const e2 = Coach.afterMove(HQ, mv('d1', 'd2'), afterOf(HQ, mv('d1', 'd2')), { moveNumber: 20 });
+  ok(e2 && e2.id === 'move.blunder' && e2.caption.en.length > 0, 'blunder message works without lines (generic caption)');
   Coach.loadData(stubLines());
 }
 
@@ -396,14 +360,22 @@ eq(ev && ev.id, 'move.capture_free_piece', 'free queen capture');
 try {
   const real = JSON.parse(fs.readFileSync(path.join(__dirname, 'lines.json'), 'utf8'));
   Coach.loadData(real);
-  const ev1 = Coach.preMove(HQ, mv('d1', 'd2'), {});
-  ok(ev1 && !ev1.data.missingLine, 'real lines.json has warn.blunder_queen');
+  // lines about a move are worded as something that has happened; new wording has no clip under the same id, so it is never spoken by an old one
+  const man = JSON.parse(fs.readFileSync(path.join(__dirname, 'audio/manifest.json'), 'utf8'));
+  ok(!Object.keys(real.lines).some((id) => /^warn\.|^offer\.(continue_anyway|retry)$/.test(id)), 'no before-the-move lines left');
+  const bad = Object.keys(real.lines).filter((id) => /^move\.(blunder|mistake|inaccuracy|bad_trade|missed_|hung\.)/.test(id));
+  eq(bad.filter((id) => id.startsWith('move.hung.')).length, 4, 'four hung-piece lines');
+  for (const id of bad) for (const v of real.lines[id].variants) {
+    ok(!/\?|\b(wait|hold on|are you sure|anyway|would|rethink|retry)\b/i.test(v.en) && !/؟|رکیں|ایک منٹ/.test(v.ur), id + ' does not warn beforehand', v.en);
+    ok(v.en && v.ur && v.say_ur && !/[A-Za-z]/.test(v.say_ur), id + ' has English, Urdu and Urdu-script text');
+  }
+  for (const c of Object.keys(man)) for (const l of Object.keys(man[c])) ok(!man[c][l].some((x) => x.startsWith('move.hung.')), `${c}/${l}: hung-piece lines are text only`);
   const ev2 = ill(START, 'a1', 'b3');
   ok(ev2 && !ev2.data.missingLine, 'real lines.json has illegal.rook');
   const need = ['illegal.not_your_turn', 'illegal.opponent_piece', 'illegal.empty_square', 'illegal.own_piece_target', 'illegal.bishop', 'illegal.rook', 'illegal.knight', 'illegal.queen', 'illegal.king', 'illegal.king_attacked_square',
     'illegal.pawn_forward', 'illegal.pawn_capture_only_diagonal', 'illegal.pawn_blocked', 'illegal.pawn_backward', 'illegal.blocked_path', 'illegal.must_escape_check', 'illegal.pinned_piece', 'illegal.castle_moved', 'illegal.castle_blocked',
-    'illegal.castle_in_check', 'illegal.castle_through_check', 'illegal.en_passant_expired', 'illegal.game_over', 'illegal.wait_bot', 'illegal.repeat_offender', 'warn.stalemate_trap', 'warn.walks_into_mate', 'warn.missed_mate_confirm',
-    'warn.repetition_draw', 'warn.fifty_move', 'move.blunder', 'move.missed_mate', 'move.brilliant', 'opp.threat', 'status.opp_threatens_mate', 'hint.tier1', 'hint.tier2', 'hint.tier3', 'end.win', 'end.lose', 'teach.only_king_left'];
+    'illegal.castle_in_check', 'illegal.castle_through_check', 'illegal.en_passant_expired', 'illegal.game_over', 'illegal.wait_bot', 'illegal.repeat_offender',
+    'move.hung.queen', 'move.hung.rook', 'move.hung.bishop', 'move.hung.knight', 'move.blunder', 'move.missed_mate', 'move.brilliant', 'opp.threat', 'status.opp_threatens_mate', 'hint.tier1', 'hint.tier2', 'hint.tier3', 'end.win', 'end.lose', 'teach.only_king_left'];
   const missing = need.filter((id) => !real.lines[id]);
   ok(missing.length === 0, 'every id coach.js emits exists in lines.json', missing.join(','));
   const uev = Coach.hint(QS, 3, { lang: 'ur' });

@@ -96,8 +96,8 @@
         "ur": "دوستانہ میچ"
       },
       "desc": {
-        "en": "Play a bot while the coach comments, warns you, and lets you retry.",
-        "ur": "بوٹ کے ساتھ کھیلیں، کوچ تبصرہ کرتا ہے، خبردار کرتا ہے اور دوبارہ کوشش کرنے دیتا ہے۔"
+        "en": "Play a bot. The coach comments after your moves and lets you take them back.",
+        "ur": "بوٹ کے ساتھ کھیلیں۔ کوچ آپ کی چال کے بعد تبصرہ کرتا ہے اور چال واپس لینے دیتا ہے۔"
       }
     },
     {
