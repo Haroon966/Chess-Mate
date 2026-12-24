@@ -15,7 +15,7 @@ The game lives in `game/`. `tts/` holds the offline tooling that generated the c
 - Six personality bots (Attacker, Defender, Gambiteer, Simplifier, Pawn pusher, Trapper) in their own section of Play; each style changes how the engine plays (`personas.js`, style terms in `bot.js`).
 - Opening practice (`openings.html`): 12 openings with explained lines, learn and practice modes, spaced-repetition reviews and your own saved lines.
 - Endgame practice (`endgames.html`): 12 drills from basic mates to Lucena/Philidor against the engine, with stars and hints.
-- Lessons and an AI coach with four voices (Ali, Zeeshan, Shoaib, Sameer), with captions. Against bots every legal move is played at once; the coach talks about it afterwards and offers to take it back. Greetings are text only (the replay button speaks them).
+- Lessons and an AI coach with four voices (Ali, Zeeshan, Shoaib, Sameer), with captions. Against bots every legal move is played at once. By default the coach speaks up only after a mistake, a blunder or a missed checkmate (with Take back and Show better move), after an illegal try and at the end of the game. Settings, or the coach sheet during a game, has **Coach comments**: Only big mistakes, More comments, None. Hints appear only when Hint is pressed. Greetings are text only (the replay button speaks them).
 - Resume your last game, history, settings, backup/restore.
 - Installable on Android and iOS; works offline after the first visit; optional offline voice download.
 
@@ -151,7 +151,7 @@ node game/scripts/build.js --check          # validate + size report, writes not
 node game/scripts/build.js --out dist       # clean deployable tree in ./dist (relative to the cwd; this is what CI deploys)
 node game/scripts/test-pwa.js               # Playwright end-to-end PWA test (needs global playwright + Chrome)
 node game/scripts/test-structure.js         # Playwright: the next step for three kinds of players, where old and new links lead, Home and Practice at phone sizes
-node game/scripts/test-bot-play.js          # Playwright: any legal move against a bot is played at once, the coach speaks after it, greetings are text only
+node game/scripts/test-bot-play.js          # Playwright: any legal move against a bot is played at once, the coach speaks only after mistakes and never gives a hint unasked, greetings are text only
 node game/scripts/make-icons.js             # regenerate PNG/ICO app icons from game/icons/icon.svg (uses Playwright Chromium)
 node game/scripts/lint-rules.js             # house design rules (also run by build.js --check), see "Design rules"
 node game/scripts/hues.js [--fix]           # every shade on its colour family's hue (--fix snaps them)

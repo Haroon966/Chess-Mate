@@ -260,9 +260,9 @@ test('g.stale_promo', 'stale promotion pick after leaving step does nothing', as
   E.press('lpBack'); await E.adv(10); let th2 = null; try { E.ui.attempt(mv[0]); } catch (x) { th2 = x; } t(!th2, 'threw at menu ' + th2); t(E.get('positions.length') === 1, 'menu board changed'); return t.f;
 });
 
-test('h.takeback_promo', 'onTakeback/onPromoOpen during lesson keep lesson caption', async () => {
+test('h.takeback_promo', 'onTakeback during lesson keep lesson caption', async () => {
   const t = mk(), E = await moveStepEnv(), c0 = E.cap(), h0 = E.st().ST.hist.length;
-  E.ui.onTakeback(); E.ui.onPromoOpen(); await E.adv(10);
+  E.ui.onTakeback(); await E.adv(10);
   t(E.cap() === c0, 'caption replaced: ' + JSON.stringify(E.cap())); t(E.st().ST.hist.length === h0, 'history grew'); return t.f;
 });
 

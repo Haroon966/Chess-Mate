@@ -600,6 +600,11 @@ body.rv-mode #undoBtn, body.rv-mode #resignBtn, body.rv-mode #drawBtn, body.rv-m
    Phones (<= 700 px portrait, gb-game): the bottom bar becomes three big buttons Hint | Takeback | More (app.js simpleBar:
    Hint -> #hintBtn -> coach #cbHint, hidden when the coach has no hint; More -> the Options sheet). "Simple" chip in the app bar. */
 #gBar .gbs, #abSimple{ display:none; }
+/* normal mode, bot game: Hint sits in the bar too (the coach strip is hidden while the coach has nothing to say) */
+@media (max-width:700px) and (orientation:portrait){
+  html:root body.gb-game:not(.simple):not(.reviewing):not(.rv-mode) #gBar:has(#gbHint:not([hidden])){ grid-template-columns:repeat(5, minmax(0,1fr)); }
+  html:root body.gb-game:not(.simple):not(.reviewing):not(.rv-mode) #gBar #gbHint:not([hidden]){ display:flex; }
+}
 body.simple:not(.reviewing):not(.rv-mode) #eval, body.simple:not(.reviewing):not(.rv-mode) #anaBox{ display:none !important; }
 @media (max-width:700px) and (orientation:portrait){
   html:root body.simple.gb-game #gBar{ grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:var(--sp-2); padding-top:8px; padding-left:calc(var(--sal,0px) + var(--sp-3)); padding-right:calc(var(--sar,0px) + var(--sp-3)); }

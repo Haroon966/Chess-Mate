@@ -185,11 +185,12 @@
     document.getElementById('hintBtn').addEventListener('click', () => { const h = document.getElementById('cbHint'); if (h) h.click(); });
     document.getElementById('mvBtn').addEventListener('click', () => { if (root.openMoveList) root.openMoveList(); });
   }
+  root.openCoachSheet = () => setCoachSheet(true); // Options > Coach (review-ui.js)
   document.getElementById('sheetBack').addEventListener('click', () => { setMenu(false); setCoachSheet(false); });
   // tap the coach strip (or learn-page bubble) to expand it; buttons inside keep their own action
   document.addEventListener('click', (e) => {
     const cb = e.target.closest && e.target.closest('#coachBox'); if (!cb) return;
-    if (e.target.closest('button, a, .cb-offers')) { if (e.target.closest('.cb-x')) setCoachSheet(false); return; }
+    if (e.target.closest('button, a, .cb-offers, .cb-talk')) { if (e.target.closest('.cb-x')) setCoachSheet(false); return; }
     if (body.classList.contains('learn-mode')) { if (e.target.closest('.cb-cap')) body.classList.toggle('cap-open'); return; }
     if (PAGE === 'game' && mq.matches) setCoachSheet(!body.classList.contains('coach-sheet'));
   });

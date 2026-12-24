@@ -236,9 +236,10 @@ const FLOWS = {
     const T = await open('coach', 'learn.html', { coach: false }); T.ok('first visit asks for a coach', await T.see('#cmodal .cc')); await T.shot('first'); await T.tap('#cmodal .cc >> nth=1'); await T.tap('#cmDone', 400); T.ok('picker closes', !(await T.see('#cmodal.open')));
     await T.go('coach.html'); T.ok('the old coach page opens the Coach part of Settings', T.file() === 'settings.html#coach', T.file()); const saved = () => T.p.evaluate(() => localStorage.chessCoach); let prev = await saved();
     for (const i of [0, 2, 3, 1]) { await T.tap(`.cc-name >> nth=${i}`); const s = await saved(); T.ok('coach ' + (i + 1) + ' can be chosen', s !== prev); prev = s; }
-    for (const id of ['cmMute', 'cmCap', 'cmOff']) { const f = (x) => { const e = document.getElementById(x); return e.checked + e.getAttribute('aria-checked') + e.value; }, a = await T.p.evaluate(f, id); await T.tap('#' + id); T.ok(id + ' switches', await T.p.evaluate(f, id) !== a); }
-    await T.shot('page'); await T.go(bot('')); T.ok('game works with the coach off', await T.see('#board'));
-    await T.p.evaluate(() => { const c = JSON.parse(localStorage.chessCoach); Object.assign(c, { off: false, cap: 'ur', voice: 'ur' }); localStorage.chessCoach = JSON.stringify(c); });
+    for (const id of ['cmMute', 'cmCap']) { const f = (x) => { const e = document.getElementById(x); return e.checked + e.getAttribute('aria-checked') + e.value; }, a = await T.p.evaluate(f, id); await T.tap('#' + id); T.ok(id + ' switches', await T.p.evaluate(f, id) !== a); }
+    for (const c of ['more', 'mistakes', 'none']) { await T.tap(`#cmodal .lv[data-lv=${c}]`); T.ok('Coach comments: ' + c + ' can be chosen', JSON.parse(await saved()).comments === c); }
+    await T.shot('page'); await T.go(bot('')); T.ok('game works with the coach comments off', await T.see('#board'));
+    await T.p.evaluate(() => { const c = JSON.parse(localStorage.chessCoach); Object.assign(c, { cap: 'ur', voice: 'ur' }); localStorage.chessCoach = JSON.stringify(c); });
     await T.go('learn.html?lesson=fork'); T.ok('saved Urdu settings fall back to English', !/[\u0600-\u06ff]/.test(await T.p.evaluate(() => document.body.innerText))); return T;
   },
   async analysis() {

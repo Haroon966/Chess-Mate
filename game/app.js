@@ -270,7 +270,7 @@ function resCode() { return !result ? '*' : result.winner === 'w' ? '1-0' : resu
 function showGameOver() {
   if (!over || !result || lesson() || page !== 'game') return;
   const r = result, human = humanColor();
-  const title = r.winner == null ? 'Draw' : human ? (r.winner === human ? `You won! ${ic('party-popper') || '🎉'}` : (cfg.bot ? `${esc(cfg.bot.name)} won` : 'You lost')) : `${r.winner === 'w' ? 'White' : 'Black'} won`;
+  const title = r.winner == null ? 'Draw' : human ? (r.winner === human ? 'You won!' : (cfg.bot ? `${esc(cfg.bot.name)} won` : 'You lost')) : `${r.winner === 'w' ? 'White' : 'Black'} won`;
   const b = [{ text:'Rematch', icon:'repeat', cls:'primary', fn:rematch }];
   if (!cfg.variant) b.push({ text:'Review', icon:'chart-column', fn:startReview });
   if (cfg.mode === 'bot') b.push({ text:'Other bots', fn:() => showPage('bots') });
@@ -420,7 +420,7 @@ const sigOf = () => startFen + '|' + moves.map((m) => m.from + '-' + m.to + (m.p
 // review / analysis view: a board move at ANY position explores a side line (review-ui.js explore); legal moves of the viewed position
 const legalHere = () => (atLatest() ? legalNow : Chess.legal(cur()));
 function syncHint() { const hb = $('hintBtn'); if (!hb || !positions) return; const cbx = $('coachBox'); hb.hidden = !cbx || cbx.style.display === 'none' || cfg.mode === 'two' || cfg.mode === 'import' || !$('cbHint'); hb.disabled = over || thinking || !atLatest();
-  const sh = $('gbHint'); if (sh) { sh.hidden = hb.hidden; sh.disabled = hb.disabled; } } // simple-mode phone bar mirrors the Hint button
+  const sh = $('gbHint'); if (sh) { sh.hidden = hb.hidden; sh.disabled = hb.disabled; } } // the phone bar mirrors the Hint button
 let kbSq = 60, kbFocus = false; // keyboard cursor on the board (roving tabindex)
 function render() {
   const s = cur(), board = $('board'); board.innerHTML = '';
@@ -678,7 +678,7 @@ function setupInput() {
 function attempt(m) { if (retry) return retryMove(m); if (exCan()) return exMove(m); if (window.CoachUI) CoachUI.attempt(m); else play(m); }
 
 function click(i) {
-  if (window.CoachUI) { CoachUI.touch(); if (CoachUI.lessonActive()) return CoachUI.lessonClick(i); }
+  if (window.CoachUI) { if (CoachUI.lessonActive()) return CoachUI.lessonClick(i); }
   const ex = exCan(); // review / analysis view: explore a side line (no coach, no game change)
   if (ex) { if (exBusy()) return; }
   else {
@@ -698,7 +698,6 @@ function click(i) {
   selected = p && p[0] === s.turn ? i : -1;
   if (selected !== -1 && selected !== was) sfx('pick');
   if (selected !== -1 && !legalNow.some((m) => m.from === selected)) noMoveSq = selected; // stuck (pinned / doesn't resolve check)
-  if (selected !== was && window.CoachUI) CoachUI.onSelect();
   render();
 }
 
@@ -738,14 +737,12 @@ function askPromo(mv) {
   promoReturn = document.activeElement; const pf = box.querySelector('img'); if (pf) pf.focus();
   $('promo').onkeydown = (e) => { if (e.key === 'Escape') { $('promo').style.display = 'none'; render(); } else trapTab($('promo'), e); };
   $('promo').onclick = (e) => { if (e.target === $('promo') && own(e)) { $('promo').style.display = 'none'; render(); } };
-  if (window.CoachUI && !exCan()) CoachUI.onPromoOpen();
 }
 
 // ---------------------------------------------------------------- moves
 function goto(v) {
   if (thinking || lesson()) return;
   if (exOn() && v < explore.base) return exEnd(false, Math.max(0, v)); // stepping back past the branch start returns to the game
-  if (window.CoachUI) CoachUI.onSelect();
   const old = view;
   view = Math.max(0, Math.min(positions.length - 1, v)); selected = -1;
   if (view !== old) {
@@ -1094,7 +1091,7 @@ window.openBoard = openBoard;
 // ---------------------------------------------------------------- wiring
 $('newBtn').onclick = () => guardQuit(() => { newGame(); sfx('start'); if (MULTI && /[?]/.test(location.search)) history.replaceState(null, '', 'game.html'); });
 $('undoBtn').onclick = takeback;
-// Simple mode, phones: Hint and More slots in the bottom bar (shell.js #gBar); CSS shows them only in body.simple.gb-game.
+// Phones: Hint and More slots in the bottom bar (shell.js #gBar); app.css shows Hint in every bot game and More only in Simple mode.
 // They reuse the existing buttons: Hint -> #hintBtn (-> coach #cbHint), More -> the Options sheet (#gbOpt: everything of #acts).
 (function simpleBar() {
   const bar = $('gBar'), main = $('gbMain'); if (!bar || !main || document.body.dataset.page !== 'game') return;

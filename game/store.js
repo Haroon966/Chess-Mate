@@ -104,5 +104,9 @@
   }
   migrate();
 
-  root.Store = { get, set, remove, getJSON, setJSON, keys, persistent, history, exportAll, importAll, clearAll, usage, estimate, persist, SCHEMA };
+  // "Coach comments" of the saved coach settings (key chessCoach). Before this setting existed, a "Serious" level or "Coach off" meant no
+  // comments; every other level gets the default.
+  const coachComments = (o) => (o && ['mistakes', 'more', 'none'].includes(o.comments) ? o.comments : o && (o.off || o.level === 'serious') ? 'none' : 'mistakes');
+
+  root.Store = { coachComments, get, set, remove, getJSON, setJSON, keys, persistent, history, exportAll, importAll, clearAll, usage, estimate, persist, SCHEMA };
 })(typeof window !== 'undefined' ? window : this);

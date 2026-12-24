@@ -18,9 +18,9 @@
     title: { en: 'Choose your coach', ur: 'اپنا کوچ چنیں' },
     hear: { en: 'Hear voice', ur: 'آواز سنیں' },
     noVoice: { en: 'Voice not generated yet', ur: 'آواز ابھی تیار نہیں' },
-    secLevel: { en: 'Level', ur: 'لیول' }, secAudio: { en: 'Voice & captions', ur: 'آواز اور Captions' },
+    secTalk: { en: 'Coach comments', ur: 'کوچ کے تبصرے' }, talkSub: { en: 'In games against bots. Hints only come when you press Hint.', ur: 'بوٹ کے ساتھ کھیل میں۔ Hint صرف بٹن دبانے پر ملتا ہے۔' }, secAudio: { en: 'Voice & captions', ur: 'آواز اور Captions' },
     volume: { en: 'Coach volume', ur: 'کوچ کی آواز' }, mute: { en: 'Mute coach voice', ur: 'کوچ کی آواز بند' },
-    captions: { en: 'Show captions', ur: 'Captions دکھائیں' }, off: { en: 'Coach off', ur: 'کوچ بند' },
+    captions: { en: 'Show captions', ur: 'Captions دکھائیں' },
     done: { en: 'Done', ur: 'ٹھیک ہے' },
     learnT: { en: 'Learn', ur: 'سیکھیں' }, course: { en: 'Learn To Play', ur: 'کھیلنا سیکھیں' }, nextLessonBtn: { en: 'Next Lesson', ur: 'اگلا سبق' },
     skipLesson: { en: 'Skip to next lesson', ur: 'اگلے سبق پر جائیں' }, replayAll: { en: 'Replay', ur: 'دوبارہ' }, tipNext: { en: 'Next', ur: 'اگلا' },
@@ -39,7 +39,7 @@
     o_better_move: { en: 'Show better move', ur: 'بہتر Move دکھائیں' },
     o_hint: { en: 'Hint', ur: 'Hint' }, o_lower_bot: { en: 'Lower bot level', ur: 'Bot لیول کم کریں' }, o_show_move: { en: 'Show move', ur: 'Move دکھائیں' },
     suggested: { en: 'Suggested move', ur: 'تجویز کردہ Move' }, botSet: { en: 'Bot level is now', ur: 'Bot لیول اب ہے' },
-    lessonsT: { en: 'Lessons', ur: 'اسباق' }, free: { en: '♟ Free play', ur: '♟ Free play' }, back: { en: 'Lessons', ur: 'اسباق' },
+    lessonsT: { en: 'Lessons', ur: 'اسباق' }, free: { en: 'Free play', ur: 'Free play' }, back: { en: 'Lessons', ur: 'اسباق' },
     step: { en: 'Step', ur: 'Step' }, next: { en: 'Next', ur: 'آگے' }, finish: { en: 'Finish', ur: 'مکمل' },
     skip: { en: 'Skip step', ur: 'Step چھوڑیں' }, reset: { en: 'Reset', ur: 'دوبارہ' },
     start: { en: 'Start', ur: 'شروع' }, resume: { en: 'Continue', ur: 'جاری رکھیں' }, redo: { en: 'Again', ur: 'دوبارہ' },
@@ -53,7 +53,7 @@
     placeDone: { en: 'You will start at', ur: 'آپ یہاں سے شروع کریں گے' }, placeFresh: { en: 'Start from the very beginning', ur: 'بالکل شروع سے آغاز کریں' },
     practiceBtn: { en: 'Practice', ur: 'مشق' }, dueT: { en: 'due', ur: 'باقی' }, practiceT: { en: 'Practice', ur: 'مشق' },
     practiceDone: { en: 'Practice complete', ur: 'مشق مکمل' }, practiceAgain: { en: 'Practice again', ur: 'دوبارہ مشق' },
-    puzzlesGo: { en: 'Practice with puzzles', ur: 'Puzzles کے ساتھ مشق' }, gameGo: { en: '♟ Try it in a game', ur: '♟ Game میں آزمائیں' },
+    puzzlesGo: { en: 'Practice with puzzles', ur: 'Puzzles کے ساتھ مشق' }, gameGo: { en: 'Try it in a game', ur: 'Game میں آزمائیں' },
     newBest: { en: 'New best!', ur: 'نیا بہترین!' }, correctOf: { en: 'correct first time', ur: 'پہلی بار درست' }, nothingYet: { en: 'Finish a lesson first, then practice it here.', ur: 'پہلے کوئی سبق مکمل کریں، پھر یہاں مشق کریں۔' },
     emptyLesson: { en: 'This lesson has no steps yet.', ur: 'اس سبق میں ابھی کوئی Step نہیں۔' },
     // shared trainer bar / banner / Options sheet (trainer-ui.js)
@@ -62,13 +62,13 @@
     autoT: { en: 'Auto-advance to the next step', ur: 'اگلے Step پر خود جائیں' }, coachSet: { en: 'Coach settings', ur: 'کوچ کی ترتیبات' }, pathT: { en: 'Back to the lessons path', ur: 'اسباق کے راستے پر واپس' },
     voiceT: { en: 'Coach voice', ur: 'کوچ کی آواز' }, histT: { en: 'Show what the coach said', ur: 'کوچ کی پچھلی باتیں' }, replayT: { en: 'Hear it again', ur: 'دوبارہ سنیں' },
   };
-  let S = { coach: 'ayesha', voice: 'en', cap: 'en', auto: true, level: 'friendly', volume: 0.9, muted: false, captions: true, off: false, setup: false };
+  let S = { coach: 'ayesha', voice: 'en', cap: 'en', auto: true, level: 'friendly', volume: 0.9, muted: false, captions: true, comments: 'mistakes', setup: false };
   const CL = () => 'en'; // caption/UI-text language (the app is English-only; Urdu strings below are kept but unused)
   const t = (k) => (UI[k] ? UI[k][CL()] || UI[k].en : k);
   const lc = () => (CL() === 'ur' ? ' ur' : '');
   // Lucide icons (icons.js); empty where it is not loaded. Icons never go into spoken text, titles or aria-labels.
   const LI = (n, c) => (typeof Icon === 'function' ? Icon(n, c) : '');
-  const UI_IC = { hear: 'play', autoPause: 'pause', autoResume: 'play', hint: 'lightbulb', replay: 'repeat', mute_b: 'volume-x', unmute_b: 'volume-2', hist: 'history', lessons: 'book-open', back: 'arrow-left', reset: 'rotate-ccw', placeBtn: 'target', practiceBtn: 'repeat', puzzlesGo: 'puzzle' };
+  const UI_IC = { hear: 'play', autoPause: 'pause', autoResume: 'play', hint: 'lightbulb', replay: 'repeat', mute_b: 'volume-x', unmute_b: 'volume-2', hist: 'history', lessons: 'book-open', reset: 'rotate-ccw', placeBtn: 'target', practiceBtn: 'repeat', puzzlesGo: 'puzzle' };
   const UI_ICR = { next: 'chevron-right', finish: 'check' }; // icon after the label
   const HI = (k) => { const a = UI_IC[k] && LI(UI_IC[k]), b = UI_ICR[k] && LI(UI_ICR[k]); return (a ? a + ' ' : '') + H(t(k)) + (b ? ' ' + b : ''); }; // label HTML with its icon
 
@@ -165,14 +165,14 @@
 
   // ---------- state ----------
   let cfg = null, coachLoaded = false, ready = false, inited = false;
-  const G = { takebacks: 0, illegalStreak: 0, hintTier: 0, lastAct: Date.now(), idleN: 0, welcomed: false, blockedAt: 0, firstGame: true, epoch: 0, humanP: null, bad: null }; // bad: {ev, voice} the message about the player's last bad move, kept on screen through the bot's reply
+  const G = { takebacks: 0, illegalStreak: 0, hintTier: 0, welcomed: false, blockedAt: 0, firstGame: true, epoch: 0 };
   const ST = { ev: null, at: 0, offersUsed: false, note: '', hist: [], histOpen: false };
   const T = { squares: [], arrows: [], flash: [] };   // transient highlights (events/hints)
   const P = { squares: [], tapped: [] };               // persistent highlights (lesson step)
   const L = { active: false, saved: null, data: null, loading: null, lesson: null, idx: 0, step: null, done: false, tapped: new Set(), wrong: 0, hints: 0, tok: 0, carry: 0, skipped: false, err: false, autoId: 0, autoT: 0, replyPending: false, nextT: 0, tick: 0, run: null, res: {} };
 
-  function loadSettings() { try { const o = JSON.parse(SG.get(LS) || 'null'); if (o) { if (o.lang && !o.voice) { o.voice = o.lang; o.cap = 'en'; } delete o.lang; S = Object.assign(S, o); } } catch (e) {} S.voice = 'en'; S.cap = 'en'; } // English-only: a saved Urdu voice/caption choice falls back to English
-  function saveSettings() { if (COACH_PAGE) S.setup = true; try { SG.set(LS, JSON.stringify(S)); } catch (e) {} }
+  function loadSettings() { let o0 = null; try { const o = o0 = JSON.parse(SG.get(LS) || 'null'); if (o) { if (o.lang && !o.voice) { o.voice = o.lang; o.cap = 'en'; } delete o.lang; S = Object.assign(S, o); } } catch (e) {} S.voice = 'en'; S.cap = 'en'; S.comments = SG.coachComments ? SG.coachComments(o0) : S.comments; if (S.level === 'serious') S.level = 'friendly'; } // English-only: a saved Urdu voice/caption choice falls back to English
+  function saveSettings() { if (COACH_PAGE) S.setup = true; if (S.comments !== 'none') delete S.off; /* an old "coach off" also silences the puzzle cheers until comments are turned on again */ try { SG.set(LS, JSON.stringify(S)); } catch (e) {} }
   let memProg = null, lsBroken = false; // in-memory fallback when localStorage throws (private mode)
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
   function prog() {
@@ -213,18 +213,18 @@
   const coachInfo = () => (cfg && (cfg.coaches.find((c) => c.id === S.coach) || cfg.coaches[0])) || null;
   // coach face: flat SVG portrait in icons/coaches/<id>.svg (decorative; the coach name is shown as text or aria-label)
   const silent = () => !!(window.GameModes && GameModes.silent()); // another game mode is on: the coach only knows standard chess
-  const hasCoach = () => !S.off && !silent() && !!cfg && !!window.Coach && coachLoaded;
+  const hasCoach = () => !silent() && !!cfg && !!window.Coach && coachLoaded;
   const lessonActive = () => L.active;
   const humanC = () => (mode() === 'two' ? null : humanColor());
-  function sync() { if (hasCoach()) safe(() => Coach.configure({ level: S.level, lang: S.voice, humanColor: humanC() })); }
+  const level = () => (L.active ? 'learn' : 'friendly'); // S.level only remembers whether lessons were open last; games follow S.comments
+  function sync() { if (hasCoach()) safe(() => Coach.configure({ level: level(), lang: S.voice, humanColor: humanC() })); }
   function stKey(s) { return s.board.map((p) => p || '-').join('') + s.turn + JSON.stringify(s.castle) + s.ep; }
   function repCount() { const k = stKey(positions[positions.length - 1]); return positions.filter((p) => stKey(p) === k).length; }
   function ctx(x) {
-    return Object.assign({ level: S.level, lang: S.voice, humanColor: humanC(), takebacks: G.takebacks, moveNumber: Math.floor(moves.length / 2) + 1,
+    return Object.assign({ level: level(), comments: S.comments, lang: S.voice, humanColor: humanC(), takebacks: G.takebacks, moveNumber: Math.floor(moves.length / 2) + 1,
       illegalStreak: G.illegalStreak, history: moves.map((m, i) => ({ move: m, san: sans[i] })), repetitionCount: repCount() }, x || {});
   }
   const say = (id, params) => (hasCoach() ? (sync(), safe(() => Coach.say(id, params || {}))) : null);
-  const touch = () => { G.lastAct = Date.now(); G.idleN = 0; };
 
   // ---------- board overlay ----------
   function bpos(i) { let r = i >> 3, c = i & 7; if (flipped) { r = 7 - r; c = 7 - c; } return { r, c }; }
@@ -261,7 +261,11 @@
   // ---------- bubble ----------
   function evCaption(ev) { return ev && ev.caption ? (CL() === 'ur' && ev.caption.ur ? ev.caption.ur : ev.caption.en || '') : ''; }
   const isGreeting = (ev) => !!ev && /^session\./.test(ev.id || ''); // welcome, new game, level, colour, new coach, goodbye
-  // Greetings are text only: they are never spoken on their own, only by the replay button (and "Hear voice" in the picker). Resolves like audio.speak.
+  const isBad = (ev) => /^(mistake|blunder)$/.test((ev.data || {}).quality) && (ev.offers || []).includes('takeback'); // the message after a mistake, a blunder or a missed mate
+  // Lessons are spoken. In a game only the message after a bad move and the result are; everything else (greetings, illegal moves, hints,
+  // remarks) is text, spoken when the player presses replay.
+  const isSpoken = (ev) => !isGreeting(ev) && (L.active || isBad(ev) || /^end\./.test(ev.id || ''));
+  function clearBubble() { ST.ev = null; ST.note = ''; ST.offersUsed = false; clearT(); audio.hush(); renderBubble(); }
   function show(ev, o) {
     o = o || {};
     if (!ev) return;
@@ -270,19 +274,19 @@
     if (ev.caption) { ST.hist.push({ en: ev.caption.en || '', ur: ev.caption.ur || '' }); if (ST.hist.length > 6) ST.hist.shift(); }
     if (!o.keepHL) setT(ev.highlight);
     renderBubble();
-    if (isGreeting(ev)) audio.hush();
-    else if (!o.silent && !S.off) return audio.speak(ev.speak || [], S.coach, S.voice);
+    if (o.silent) return;
+    if (isSpoken(ev)) audio.speak(ev.speak || [], S.coach, S.voice); else audio.hush();
   }
   // icon button with an accessible name and (English only; Urdu text would break the 12px floor) a visible label
   function tb(id, ic, label) { label = String(label).replace(/^[^\p{L}]+/u, '').trim() || String(label); return `<button class="cbb" id="${id}" type="button" aria-label="${esc(label)}" title="${esc(label)}"><span class="cbi" aria-hidden="true">${ic}</span>${CL() === 'ur' ? '' : `<small>${H(label)}</small>`}</button>`; }
   function renderBubble() {
     const box = $('coachBox'); if (!box) return;
-    if (S.off || !cfg || silent()) { box.style.display = 'none'; return; }
+    if (!cfg || silent()) { box.style.display = 'none'; return; }
     box.style.display = '';
-    const c = coachInfo(), ev = ST.ev, lvl = cfg.levels.find((l) => l.id === S.level);
-    const hasLessonsBtn = S.level === 'learn';
+    const c = coachInfo(), ev = ST.ev;
+    const idle = !ev && hasCoach() && !L.active; // nothing to say: no caption, and no strip on phones (coach.css .idle)
     const text = ev ? evCaption(ev) : '';
-    const showCap = S.captions || (ev && ev.offers && ev.offers.length && !ST.offersUsed) || !ev;
+    const showCap = S.captions || (ev && !isSpoken(ev)) || (ev && ev.offers && ev.offers.length && !ST.offersUsed) || !ev;
     let capHtml;
     if (!hasCoach() && !L.active) capHtml = `<span class="dim">${H(t('noCoach'))}</span>`;
     else if (!ev) capHtml = `<span>${H(t('placeholder'))}</span>`;
@@ -291,7 +295,7 @@
     if (ST.note) capHtml += `<span class="cb-note">${H(ST.note)}</span>`;
     const rtl = CL() === 'ur' && (!ev || hasUr(ev.caption));
     const offers = ev && !ST.offersUsed && ev.offers ? ev.offers : [];
-    box.className = audio.speaking ? 'speaking' : '';
+    box.className = (audio.speaking ? 'speaking' : '') + (idle ? ' idle' : '');
     if (document.body.classList.contains('learn-mode')) {
       const sp = audio.speaking ? ' speaking' : '', hist = ST.hist.slice().reverse().map((h) => { const u = CL() === 'ur' && h.ur; return `<div class="${u ? 'ur' : ''}" ${u ? 'dir="rtl" lang="ur"' : ''}>${H(u ? h.ur : h.en)}</div>`; }).join('');
       box.className = 'lm' + (audio.speaking ? ' speaking' : '');
@@ -306,14 +310,14 @@
     }
     box.innerHTML =
       `<div class="cb-head"><div class="cb-av${audio.speaking ? ' speaking' : ''}" style="background:${c.color}">${coachAv(c)}</div>` +
-      `<div class="cb-ttl"><span class="cb-name${lc()}">${H(c.name[CL()] || c.name.en)}</span><span class="cb-sub${lc()}">${H(lvl ? lvl.name[CL()] || lvl.name.en : '')}</span></div>` +
+      `<div class="cb-ttl"><span class="cb-name${lc()}">${H(c.name[CL()] || c.name.en)}</span></div>` +
       `<div class="cb-bars"><i></i><i></i><i></i><i></i></div>` +
       `<button class="cbb" id="cbSet" type="button" title="Coach settings" aria-label="Coach settings" style="flex:none">${LI('settings')}</button></div><button class="cb-x" type="button" aria-label="Close coach panel">${LI('x')}</button>` +
-      `<div class="cb-cap${rtl ? ' ur' : ''}${ev && ev.severity ? ' sev-' + ev.severity : ''}" id="cbCap" aria-live="polite" ${rtl ? 'dir="rtl" lang="ur"' : ''}>${capHtml}</div>` +
+      `<div class="cb-cap${rtl ? ' ur' : ''}${ev && ev.severity ? ' sev-' + ev.severity : ''}" id="cbCap" aria-live="polite"${idle ? ' hidden' : ''} ${rtl ? 'dir="rtl" lang="ur"' : ''}>${idle ? '' : capHtml}</div>` +
       (offers.length ? `<div class="cb-offers${lc()}">${offers.map((k) => `<button class="cbb off-${k}" data-offer="${k}">${H(t('o_' + k) === 'o_' + k ? k : t('o_' + k))}</button>`).join('')}</div>` : '') +
       `<div class="cb-tools${lc()}"><button class="cbb" id="cbHint">${HI('hint')}</button><button class="cbb" id="cbReplay">${HI('replay')}</button>` +
       `<button class="cbb" id="cbMute">${HI(S.muted ? 'unmute_b' : 'mute_b')}</button><button class="cbb" id="cbHist">${HI('hist')}</button>` +
-      (hasLessonsBtn ? `<button class="cbb" id="cbLessons">${HI('lessons')}</button>` : '') + '</div>' +
+      '</div>' + (mode() === 'bot' ? `<label class="cb-talk">${H(t('secTalk'))}<select id="cbTalk">${cfg.comments.map((c) => `<option value="${c.id}"${c.id === S.comments ? ' selected' : ''}>${H(c.name[CL()] || c.name.en)}</option>`).join('')}</select></label>` : '') +
       `<div class="cb-hist${ST.histOpen ? ' open' : ''}" id="cbHistList">${ST.hist.slice().reverse().map((h) => { const u = CL() === 'ur' && h.ur; return `<div class="${u ? 'ur' : ''}" ${u ? 'dir="rtl" lang="ur"' : ''}>${H(u ? h.ur : h.en)}</div>`; }).join('')}</div>`;
     bindBubble(box);
   }
@@ -322,6 +326,7 @@
     $('cbHint').onclick = doHint; $('cbReplay').onclick = replay;
     $('cbMute').onclick = () => { S.muted = !S.muted; audio.setVolume(S.volume, S.muted); saveSettings(); renderBubble(); };
     $('cbHist').onclick = () => { ST.histOpen = !ST.histOpen; renderBubble(); };
+    if ($('cbTalk')) $('cbTalk').onchange = (e) => { S.comments = e.target.value; saveSettings(); if (S.comments === 'none' && ST.ev && !/^(hint|illegal)\./.test(ST.ev.id)) clearBubble(); };
     if ($('cbLessons')) $('cbLessons').onclick = () => { if (L.active) showMenu(); else enterLessons(); };
     box.querySelectorAll('[data-offer]').forEach((b) => (b.onclick = () => onOffer(b.dataset.offer)));
   }
@@ -359,7 +364,6 @@
 
   // ---------- hints ----------
   function doHint() {
-    touch();
     if (L.active) return lessonHint();
     if (!hasCoach() || over || thinking || !atLatest() || mode() === 'two') return;
     if (botColor() && cur().turn === botColor()) return;
@@ -375,108 +379,77 @@
 
   // ---------- game hooks ----------
   function attempt(m) {
-    touch();
     if (L.active) return lessonMove(m);
     // The coach never holds back, delays or judges a legal move here: it speaks up in onMove, once the move is on the board.
     play(m);
   }
   function onMove(before, m, next) {
-    touch(); G.hintTier = 0; clearT();
+    G.hintTier = 0; clearT();
     const byHuman = botColor() ? before.turn === humanColor() : null;
     if (byHuman) G.illegalStreak = 0;
-    if (byHuman !== false) { G.epoch++; G.humanP = null; G.bad = null; } // a verdict still running for an older move is dropped
+    if (byHuman !== false) { G.epoch++; if (!L.active) clearBubble(); } // the last message was about an older position; so is a verdict still running
     if (!hasCoach() || L.active) return;
     sync();
-    if (byHuman === true && !over) {
-      const ep = G.epoch;
-      if (S.level === 'serious') return; // serious: no comments on moves
-      // judged by a worker search (up to ~1s) while the bot already thinks; the bot's reply is played as usual and only its comment waits for the verdict
-      const c = ctx();
-      const hp = Promise.resolve().then(() => Coach.afterMoveDeep(before, m, next, c)).catch(() => null).then((e) => {
-        if (G.humanP === hp) G.humanP = null;
-        if (!e || ep !== G.epoch) return;
-        const voice = show(e); if (e.offers && e.offers.includes('takeback')) G.bad = { ev: e, voice };
-      });
-      G.humanP = hp;
+    if (over) { // the result replaces whatever was said before it
+      G.epoch++; const ev = S.comments === 'none' ? null : safe(() => Coach.gameEnd(next, ctx()));
+      if (ev) show(ev); else clearBubble();
       return;
     }
-    const ep = G.epoch, ev = safe(() => (over ? Coach.gameEnd(next, ctx()) : byHuman === false ? Coach.afterOpponentMove(before, m, next, ctx()) : null));
-    if (!over && byHuman === false && S.level !== 'serious' && Coach.prefetch && next.turn === humanColor()) safe(() => Coach.prefetch(next));
-    if (!ev) return;
-    if (G.humanP) G.humanP.then(() => { if (ep === G.epoch) showReply(ev); }); else showReply(ev);
-  }
-  // The bot's reply must not wipe the message about the player's bad move: its comment is added below it, spoken after it, and Take back stays.
-  function showReply(ev) {
-    const bad = G.bad; G.bad = null;
-    if (!bad || ST.ev !== bad.ev || ST.offersUsed) { show(ev); return; }
-    const both = Object.assign(combine([bad.ev, ev]), { severity: bad.ev.severity, offers: bad.ev.offers, data: bad.ev.data, highlight: ev.highlight });
-    show(both, { silent: true });
-    Promise.resolve(bad.voice).then((n) => { if (n !== -1 && ST.ev === both && !S.off) audio.speak(ev.speak || [], S.coach, S.voice); });
+    if (S.comments === 'none') return;
+    if (byHuman === false) { if (Coach.prefetch) safe(() => Coach.prefetch(next)); return; } // the bot's moves are never commented on
+    if (!byHuman) return;
+    // judged by a worker search (up to ~1s) while the bot already thinks and replies; the message then stays until the player's next move
+    const ep = G.epoch, c = ctx();
+    Promise.resolve().then(() => Coach.afterMoveDeep(before, m, next, c)).catch(() => null).then((e) => {
+      if (!e || over || ep !== G.epoch || S.comments === 'none') return;
+      e.highlight = null; // no arrow to the better move and no marked squares: "Show better move" draws them when asked
+      show(e);
+    });
   }
   function onIllegal(s, from, to) {
-    touch();
     if (L.active) return lessonIllegal(s, from, to);
     if (!hasCoach()) return false;
-    if (from === to && (S.level !== 'learn' || !s.board[from])) return false;
-    sync();
-    G.illegalStreak += from === to ? 0 : 1;
+    if (from === to) return false; // a tap on a piece, not a try to move
+    sync(); G.illegalStreak++;
     const ev = safe(() => Coach.explainIllegal(s, from, to, ctx()));
-    if (!ev) { if (from !== to) G.illegalStreak--; return false; }
+    if (!ev) { G.illegalStreak--; return false; }
     show(ev); return true;
   }
   function onBlocked(kind) {
     if (!hasCoach() || L.active || Date.now() - G.blockedAt < 4000) return;
     G.blockedAt = Date.now(); const ev = say('illegal.' + kind); if (ev) show(ev);
   }
-  function onSelect() {} // app.js hook, nothing to do: selecting a piece never changes what the coach shows
   function onTakeback() {
-    touch(); if (L.active) return;
-    G.epoch++; G.humanP = null;
-    G.takebacks++; G.hintTier = 0; G.bad = null; clearT();
-    const ev = say('undo.done'); if (ev) show(ev);
+    if (L.active) return;
+    G.epoch++; G.takebacks++; G.hintTier = 0; clearBubble();
   }
-  function onPromoOpen() { if (L.active) return; const ev = say('move.promotion_choice'); if (ev) show(ev); }
   function beforeNewGame() { if (L.active) leaveLessonState(); }
   function onNewGame() {
-    G.takebacks = 0; G.illegalStreak = 0; G.hintTier = 0; G.epoch++; G.humanP = null; G.bad = null; touch(); clearT();
+    G.takebacks = 0; G.illegalStreak = 0; G.hintTier = 0; G.epoch++; clearT();
     if (!ready) return;
     greet();
-    if (hasCoach() && mode() === 'bot' && S.level !== 'serious' && Coach.prefetch && cur().turn === humanColor()) safe(() => Coach.prefetch(cur()));
+    if (hasCoach() && mode() === 'bot' && S.comments !== 'none' && Coach.prefetch && cur().turn === humanColor()) safe(() => Coach.prefetch(cur()));
   }
   function afterRender() {
     if (!inited) return; drawOverlay();
+    if (over && !L.active && ST.ev && /^(move|encourage|hint|illegal)\./.test(ST.ev.id) && ST.ev.id !== 'illegal.game_over') clearBubble(); // resigned, drawn or out of time: the last message is old
     if (L.active) { $('navBot').classList.remove('on'); $('navTwo').classList.remove('on'); }
     syncNavLearn();
   }
   function greet(forceWelcome) {
     if (!hasCoach()) { renderBubble(); return; }
-    const ids = [];
-    if (!G.welcomed || forceWelcome) { ids.push('session.welcome'); G.welcomed = true; } else ids.push('session.new_game');
-    ids.push('session.level.' + S.level);
-    if (mode() === 'bot' && !L.active && S.level !== 'learn') ids.push(humanColor() === 'w' ? 'session.you_white' : 'session.you_black');
-    const evs = ids.map((i) => say(i)).filter(Boolean); if (!evs.length) return;
-    show(combine(evs));
+    if (S.comments === 'none' && !L.active) { clearBubble(); return; }
+    const first = !G.welcomed || forceWelcome; G.welcomed = true;
+    const ev = say(first ? 'session.welcome' : 'session.new_game'), lv = ev && L.active ? say('session.level.learn') : null;
+    if (lv) { ev.caption = { en: ev.caption.en + ' ' + lv.caption.en, ur: ev.caption.ur + ' ' + lv.caption.ur }; ev.speak = ev.speak.concat(lv.speak); }
+    if (ev) show(ev);
   }
-  function combine(evs) {
-    return { id: evs[0].id, severity: 'info', caption: { en: evs.map((e) => e.caption.en).join(' '), ur: evs.map((e) => e.caption.ur || e.caption.en).join(' ') },
-      speak: [].concat(...evs.map((e) => e.speak || [])), offers: [] };
-  }
-
-  // idle nudges
-  setInterval(() => {
-    if (!hasCoach() || L.active || over || thinking || !atLatest() || mode() === 'two' || S.level === 'serious') return;
-    if ($('cmodal') && $('cmodal').classList.contains('open')) return;
-    if (botColor() && cur().turn === botColor()) return;
-    if (positions.length < 1 || Date.now() - G.lastAct < 45000 || G.idleN >= 2) return;
-    G.lastAct = Date.now(); const ev = say(G.idleN++ === 0 ? 'idle.nudge' : 'idle.long'); if (ev) show(ev);
-  }, 5000);
 
   // ---------- setup modal ----------
   let snap = null, setupReturn = null;
   function openSetup(first) {
     if (!cfg) return;
     snap = Object.assign({}, S, { first: !!first });
-    if (S.off && !first) { /* allow turning the coach back on */ }
     setupReturn = document.activeElement; $('cmodal').classList.add('open'); renderSetup();
     if (!COACH_PAGE) { const f = $('cmDone'); if (f) f.focus(); }
   }
@@ -486,17 +459,16 @@
       `<div class="cm-card${ur ? ' ur' : ''}" dir="${ur ? 'rtl' : 'ltr'}" ${COACH_PAGE ? 'role="region"' : 'role="dialog" aria-modal="true"'} aria-labelledby="cmTitle" lang="${ur ? 'ur' : 'en'}">` +
       `<div class="cm-top"><h2 id="cmTitle" class="${ur ? 'ur' : ''}" style="${ur ? 'line-height:2' : ''}">${LI('graduation-cap')} ${H(t('title'))}</h2>` +
       `</div>` +
-      `<div class="cm-coaches${S.off ? ' dim' : ''}">${cfg.coaches.map((c) =>
+      `<div class="cm-coaches">${cfg.coaches.map((c) =>
         `<div class="cc${S.coach === c.id ? ' sel' : ''}" data-id="${c.id}" role="button" tabindex="0" aria-pressed="${S.coach === c.id}" style="--cc:${c.color}"><div class="cc-av">${coachAv(c)}</div>` +
         `<div class="cc-name${lc()}">${H(c.name[CL()] || c.name.en)}</div><div class="cc-bio${lc()}">${H(c.bio[CL()] || c.bio.en)}</div>` +
         `<button class="cc-hear${lc()}" data-id="${c.id}">${HI('hear')}<span class="tip">${H(t('noVoice'))}</span></button></div>`).join('')}</div>` +
-      `<div class="cm-sec">${H(t('secLevel'))}</div><div class="cm-levels">${cfg.levels.map((l) =>
-        `<div class="lv${S.level === l.id ? ' sel' : ''}" data-lv="${l.id}" role="button" tabindex="0" aria-pressed="${S.level === l.id}"><b>${H(l.name[CL()] || l.name.en)}</b><span>${H(l.desc[CL()] || l.desc.en)}</span></div>`).join('')}</div>` +
+      `<div class="cm-sec">${H(t('secTalk'))}<span class="cm-sub">${H(t('talkSub'))}</span></div><div class="cm-levels">${cfg.comments.map((l) =>
+        `<div class="lv${S.comments === l.id ? ' sel' : ''}" data-lv="${l.id}" role="button" tabindex="0" aria-pressed="${S.comments === l.id}"><b>${H(l.name[CL()] || l.name.en)}</b><span>${H(l.desc[CL()] || l.desc.en)}</span></div>`).join('')}</div>` +
       `<div class="cm-sec">${H(t('secAudio'))}</div><div class="cm-opts">` +
       `<label>${LI('volume-2')} ${H(t('volume'))} <input type="range" id="cmVol" min="0" max="1" step="0.05" value="${S.volume}" dir="ltr"></label>` +
       `<label><input type="checkbox" id="cmMute" ${S.muted ? 'checked' : ''}> ${H(t('mute'))}</label>` +
-      `<label><input type="checkbox" id="cmCap" ${S.captions ? 'checked' : ''}> ${H(t('captions'))}</label>` +
-      `<label><input type="checkbox" id="cmOff" ${S.off ? 'checked' : ''}> ${H(t('off'))}</label></div>` +
+      `<label><input type="checkbox" id="cmCap" ${S.captions ? 'checked' : ''}> ${H(t('captions'))}</label></div>` +
       `<div class="cm-foot"><button id="cmDone" class="${ur ? 'ur' : ''}">${H(t('done'))}</button></div></div>`;
     m.querySelectorAll('.cc').forEach((c) => (c.onclick = (e) => { if (e.target.closest('.cc-hear')) return; S.coach = c.dataset.id; saveSettings(); renderSetup(); renderBubble(); }));
     m.querySelectorAll('.cc-hear').forEach((b) => (b.onclick = (e) => {
@@ -505,11 +477,10 @@
       audio.speak(['session.welcome#0'], b.dataset.id, S.voice).then((n) => { if (n === 0) { b.classList.add('tipon'); setTimeout(() => b.classList.remove('tipon'), 2600); } });
     }));
     m.querySelectorAll('.cc, .lv').forEach((x) => (x.onkeydown = (e) => { if (e.target === x && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); x.click(); } }));
-    m.querySelectorAll('.lv').forEach((l) => (l.onclick = () => { S.level = l.dataset.lv; saveSettings(); renderSetup(); renderBubble(); }));
+    m.querySelectorAll('.lv').forEach((l) => (l.onclick = () => { S.comments = l.dataset.lv; saveSettings(); renderSetup(); renderBubble(); }));
     $('cmVol').oninput = (e) => { S.volume = +e.target.value; audio.setVolume(S.volume, S.muted); saveSettings(); };
     $('cmMute').onchange = (e) => { S.muted = e.target.checked; audio.setVolume(S.volume, S.muted); saveSettings(); };
     $('cmCap').onchange = (e) => { S.captions = e.target.checked; saveSettings(); };
-    $('cmOff').onchange = (e) => { S.off = e.target.checked; saveSettings(); renderSetup(); };
     $('cmDone').onclick = closeSetup;
   }
   function closeSetup() {
@@ -523,11 +494,8 @@
       cancelAuto(); // stop the timer tied to the old voice's audio, then re-arm it for the finished step (waits for the new coach line to end)
       if (L.active && L.step && L.done) setTimeout(scheduleAdvance, 0);
     }
-    if (L.active && !S.off && (old.cap !== S.cap || old.voice !== S.voice)) { if (L.step) renderRunner(); else if (!L.nextT && !L.tick) showMenu(); }
-    if (S.off) { audio.stop(); if (L.active) exitLessons(true); return; }
-    const levelChanged = old.level !== S.level, wasOff = old.off;
-    if (old.first || wasOff) { if (S.level === 'learn') enterLessons(); else if (L.active) exitLessons(true); else if (LEARN_PAGE) { location.href = 'game.html'; return; } greet(true); return; }
-    if (levelChanged) { if (S.level === 'learn') enterLessons(); else if (L.active) exitLessons(true); }
+    if (L.active && (old.cap !== S.cap || old.voice !== S.voice)) { if (L.step) renderRunner(); else if (!L.nextT && !L.tick) showMenu(); }
+    if (old.first) { if (LEARN_PAGE || (!PG && S.level === 'learn')) enterLessons(); greet(true); return; }
     if (L.active && L.step) { // a running step keeps its prompt; re-speak it in the new voice instead of coach/language events
       if (old.coach !== S.coach || old.voice !== S.voice) {
         const st = L.step, pe = !L.done || st.type === 'show' ? lessonEv(st.intro, 'intro', st.extra, 'extra') : null;
@@ -535,12 +503,8 @@
       }
       return;
     }
-    let ev = null;
-    if (old.coach !== S.coach && old.voice !== S.voice) ev = say('session.language_changed');
-    else if (old.coach !== S.coach) ev = say('session.coach_changed');
-    else if (old.voice !== S.voice) ev = say('session.language_changed');
-    if (levelChanged) { const lv = say('session.level.' + S.level); ev = ev && lv ? combine([ev, lv]) : lv || ev; }
-    if (ev) show(ev);
+    if (old.coach !== S.coach && (L.active || S.comments !== 'none')) show(say('session.coach_changed'));
+    else if (S.comments === 'none' && !L.active) clearBubble();
   }
 
   // ---------- lessons ----------
@@ -615,7 +579,7 @@
   function syncBanner() {
     const el = $('lpBanner'); if (!el || !TU() || !L.step) return;
     const st = L.step, kind = st.type === 'show' ? 'info' : L.done ? 'ok' : L.bad ? 'bad' : 'info';
-    const txt = st.type === 'show' ? t('t_show') : L.done ? t('correct') : L.bad ? t('notQuite') : t('yourTurn') + ': ' + t('t_' + st.type);
+    const txt = st.type === 'show' ? t('t_show') : L.done ? t('correct') : L.bad ? t('notQuite') : st.type === 'move' ? t('yourTurn') : t('yourTurn') + ': ' + t('t_' + st.type);
     TU().banner(el, kind, { html: H(txt) });
   }
   function openLessonOptions(opener) {
@@ -750,7 +714,7 @@
     if (window.Rewards) Rewards.decorate();
     $('lpList').onclick = openList;
     $('lpNextLesson').onclick = () => {
-      touch(); const id = nextLessonId();
+      const id = nextLessonId();
       if (L.lesson && !id) { markSkip(); finishLesson(); return; }
       if (id) { cancelAuto(); cancelNext(); startLesson(id); }
     };
@@ -771,16 +735,16 @@
   function goLearn() {
     if (!cfg) return;
     if (typeof showPage === 'function' && typeof page !== 'undefined' && page !== 'game') showPage('game');
-    const was = S.level, wasOff = S.off; S.level = 'learn'; S.off = false; saveSettings(); sync();
+    const was = S.level; S.level = 'learn'; saveSettings(); sync();
     if (L.active) showMenu(); else enterLessons();
-    if (was !== 'learn' || wasOff) { const ev = say('session.level.learn'); if (ev) show(ev); }
+    if (was !== 'learn') { const ev = say('session.level.learn'); if (ev) show(ev); }
     renderBubble();
   }
   function startLesson(id) {
     const l = allLessons().find((x) => x.id === id); if (!l) return;
     if (!l.steps || !l.steps.length) { cancelNext(); closeList(); show({ id: 'lesson.empty', severity: 'info', caption: UI.emptyLesson, speak: [], offers: [] }, { silent: true, keepHL: true }); return; }
     cancelNext(); closeList();
-    const p = prog(); L.lesson = l; L.skipped = false; L.run = { mist: 0, hints: 0, n: 0, by: {} }; L.res = {}; touch();
+    const p = prog(); L.lesson = l; L.skipped = false; L.run = { mist: 0, hints: 0, n: 0, by: {} }; L.res = {};
     const sv = +p.step[id], st = p.done[id] || l.hidden ? 0 : Math.max(0, Math.min(Number.isInteger(sv) ? sv : 0, l.steps.length - 1));
     startStep(st);
   }
@@ -798,7 +762,7 @@
   }
   function startPractice() {
     const les = buildPractice(); if (!les) return;
-    cancelNext(); closeList(); L.lesson = les; L.skipped = false; L.run = { mist: 0, hints: 0, n: 0, by: {} }; L.res = {}; touch(); startStep(0);
+    cancelNext(); closeList(); L.lesson = les; L.skipped = false; L.run = { mist: 0, hints: 0, n: 0, by: {} }; L.res = {}; startStep(0);
   }
   const lclip = (kind) => `${L.step._clip || `lesson.${L.lesson.id}.${L.step.id}.`}${kind}`;
   function lessonEv(txt, kind, extra, extraKind, sev) {
@@ -843,7 +807,7 @@
     $('lpSkip').onclick = lessonNext; $('lpNext').onclick = lessonNext;
   }
   function lessonNext() {
-    touch(); cancelAuto();
+    cancelAuto();
     if (!L.lesson) return;
     markSkip();
     if (L.idx + 1 < L.lesson.steps.length) startStep(L.idx + 1); else finishLesson();
@@ -918,7 +882,7 @@
     if (!tg) {
       resultCard({ kind: 'ok', icon: LI('trophy'), title: t('allDone'), rw, buttons: [{ id: 'lpFriendly', label: H(t('friendlyGo')), primary: true }, { id: 'lpMenu', label: H(t('toMenu')), full: true }] });
       $('lpFriendly').onclick = () => {
-        S.level = 'friendly'; saveSettings(); exitLessons(true); sync(); const e = say('session.level.friendly'); if (e) show(e); renderBubble();
+        S.level = 'friendly'; saveSettings(); exitLessons(true); sync(); greet();
       };
       $('lpMenu').onclick = showMenu; renderLearnBar(); return;
     }
@@ -1065,19 +1029,19 @@
     renderBubble();
     if (COACH_PAGE) { snap = Object.assign({}, S); renderSetup(); return; } // Settings: the picker is part of the page
     if (LEARN_PAGE) {
-      if (!S.setup) { S.level = 'learn'; S.off = false; openSetup(true); } else goLearn(); // learn.html opens the lesson path directly
+      if (!S.setup) { S.level = 'learn'; openSetup(true); } else goLearn(); // learn.html opens the lesson path directly
       const want = new URLSearchParams(location.search).get('lesson'); // learn.html?lesson=fork jumps into a lesson (Review / Puzzles deep links)
       if (want && S.setup) loadLessons().then(() => { if (L.active && allLessons().some((l) => l.id === want && !l.hidden)) startLesson(want); });
       return;
     }
     if (!S.setup) { if (document.body.dataset.page !== 'analyze' && !silent()) openSetup(true); } // the analysis board opens straight to its own start menu (coach choice stays in Settings)
-    else if (!S.off) { if (S.level === 'learn' && !PG && (typeof page === 'undefined' || page === 'game')) enterLessons(); greet(); } // on reload the app lands on Home: don't start lessons on a hidden page
+    else { if (S.level === 'learn' && !PG && (typeof page === 'undefined' || page === 'game')) enterLessons(); greet(); } // on reload the app lands on Home: don't start lessons on a hidden page
   }
 
   window.CoachUI = {
-    init, attempt, onMove, onIllegal, onBlocked, onSelect, onTakeback, onPromoOpen, onNewGame, beforeNewGame, afterRender, touch,
+    init, attempt, onMove, onIllegal, onBlocked, onTakeback, onNewGame, beforeNewGame, afterRender,
     // post-game review hook: the active coach says a review.* line (caption + audio if a clip exists). Returns false when no coach is active.
-    reviewSay: (id, params) => { if (L.active || !hasCoach()) return false; const ev = say(id, params); if (!ev || (ev.data && ev.data.missingLine)) return false; show(ev); return true; },
+    reviewSay: (id, params) => { if (L.active || !hasCoach() || (S.comments === 'none' && /^review\.coach_/.test(id))) return false; const ev = say(id, params); if (!ev || (ev.data && ev.data.missingLine)) return false; show(ev); return true; },
     savedGame: () => L.saved, leaveLessons: () => { if (L.active) exitLessons(true); },
     lessonActive, lessonClick, openSetup, closeSetup, bidi, audio,
     _state: () => ({ S, G, L, ST, T, P, cfg, ready, coachLoaded }),
