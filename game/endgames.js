@@ -82,7 +82,7 @@
   // ================================================================ LIST
   function list(focusId) {
     gen++; killWorker(); T = null; setRun(false); P = load();
-    if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+    if (location.hash) try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* ignore */ }
     const D = ED.DRILLS, nx = EC.nextUp(D, P.best), done = D.filter((d) => P.best[d.id] > 0).length;
     const totalStars = D.reduce((a, d) => a + (P.best[d.id] || 0), 0);
     const lead = 'Learn the endings every player needs. Each drill explains the technique, then you play it against the engine at full strength.';
@@ -116,7 +116,7 @@
     P.last[d.id] = fen; save(P);
     const S = Chess.fromFEN(fen);
     T = { d, run: EC.newRun(d, fen, Chess), S, hist: [hashOf(S)], last: null, sel: -1, focus: -1, flip: d.user === 'b', busy: false, hinting: false, arrow: null, over: null };
-    try { history.replaceState(null, '', '#' + d.id); } catch (e) { /* ignore */ }
+    try { history.replaceState(history.state, '', '#' + d.id); } catch (e) { /* ignore */ }
     root.innerHTML = `<div class="eg-train">
 <div class="eg-top uihead"><button type="button" class="uihead-b" id="egBack" aria-label="Back to all drills">${I('arrow-left')}</button><h1 id="egTitle">${esc(d.title)}</h1><span class="eg-count" id="egCount"></span></div>
 <div class="eg-layout">
@@ -364,8 +364,8 @@
       if (T !== mine || !TU) return;
       TU.result({ kind: v.ok ? 'ok' : 'bad', icon: v.ok ? 'trophy' : 'circle-x', title: v.title, sub, html: v.ok ? starsHtml(stars, true) : '', text: v.text + ' ' + why,
         opener: document.getElementById('egBRestart') || document.getElementById('egRestart'),
-        buttons: [v.ok ? { act: 'next', label: 'Next drill', icon: 'arrow-right', primary: true } : { act: 'retry', label: 'Retry', icon: 'rotate-ccw', primary: true },
-          v.ok ? { act: 'retry', label: 'Retry', icon: 'rotate-ccw' } : { act: 'next', label: 'Next drill', icon: 'arrow-right' },
+        buttons: [v.ok ? { act: 'next', label: 'Next drill', primary: true } : { act: 'retry', label: 'Retry', icon: 'rotate-ccw', primary: true },
+          v.ok ? { act: 'retry', label: 'Retry', icon: 'rotate-ccw' } : { act: 'next', label: 'Next drill' },
           { act: 'board', label: 'See board', icon: 'eye' }],
         on: { next: nextDrill, retry: restart, board: () => {} } });
     }, reduced() ? 250 : 700);
@@ -387,8 +387,6 @@
     });
   }
 
-  // endgames.html is not in the shell's nav list: light up the Train section (not the Overview sub-tab) instead of Home
-  if (window.Shell && Shell.setCurrent) try { Shell.setCurrent('train'); document.querySelectorAll('[data-k="train"][aria-current]').forEach((a) => a.removeAttribute('aria-current')); } catch (e) { /* ignore */ }
   window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && ED.byId(id) && (!T || T.d.id !== id)) open(id); });
   const start = location.hash.slice(1);
   if (start && ED.byId(start)) { list(); open(start); } else list();

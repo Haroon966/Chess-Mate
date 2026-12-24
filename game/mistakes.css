@@ -76,7 +76,7 @@
 #mkBar.mk-bar{ display:none; }
 @media (max-width:700px){
   body.mk-run{ --tabh:calc(var(--bbar-h, 64px) + var(--sab, 0px)); }
-  body.mk-run #tabbar, body.mk-run #moreSheet{ display:none !important; }
+  body.mk-run #tabbar, body.mk-run #moreSheet, body.mk-run .subnav{ display:none !important; }
   body.mk-run #mkBar.mk-bar{ display:grid; }
   body.mk-run .mk-acts{ display:none; }
   body.mk-run .mk-side{ padding:12px 14px; }
@@ -93,4 +93,14 @@
   .mk-layout{ flex-direction:row; align-items:flex-start; }
   .mk-boardwrap{ flex:none; width:min(560px, calc(var(--vh100, 100svh) - 180px)); margin:0; }
   .mk-side{ flex:1; position:sticky; top:20px; }
+}
+/* phone on its side: the board at full height on the left, everything else beside it (nothing to scroll to reach a square) */
+@media (orientation:landscape) and (max-height:520px) and (max-width:1000px){
+  body.mk-run .subnav{ display:none; }
+  body.mk-run .pgpage{ max-width:none; padding:6px max(8px, var(--sar)) 6px 8px; }
+  .mk-train{ display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto 1fr; column-gap:12px; margin:0; }
+  .mk-layout{ display:contents; }
+  .mk-boardwrap{ grid-column:1; grid-row:1 / span 2; width:calc(var(--vh100, 100svh) - 12px); margin:0; align-self:start; position:sticky; top:6px; border-radius:4px; }
+  .mk-top, .mk-top.uihead{ grid-column:2; grid-row:1; margin:0; padding:0; min-height:48px; }
+  .mk-side{ grid-column:2; grid-row:2; margin:0; position:static; align-self:start; }
 }

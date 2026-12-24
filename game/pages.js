@@ -250,7 +250,7 @@
 <div class="uilist setlist">
   <div class="uirow setblock"><span class="uirow-t" id="bpLbl">Board colours<span class="uirow-s">Squares, last move and legal-move dots</span></span>
     <div class="bpick" id="themes" role="radiogroup" aria-labelledby="bpLbl">${BOARDS.map((b) => `<button type="button" class="bpw ${SET.theme === b.id ? 'on' : ''}" data-t="${esc(b.id)}" role="radio" aria-checked="${SET.theme === b.id}"><span class="bpmini" aria-hidden="true">${mini(b)}</span><span class="bpname">${esc(b.name)}</span></button>`).join('')}</div></div>
-  ${tog('anim', 'Move animation', '', 'sparkles')}${tog('hints', 'Show legal moves', 'Dots on the squares a piece can go to', 'eye')}${tog('autoq', 'Always promote to queen', '', 'crown')}${tog('coords', 'Board coordinates', '', 'grid-3x3')}${tog('evalbar', 'Evaluation bar', 'Desktop and tablet', 'gauge')}${tog('simple', 'Simple mode', 'Fewer buttons and no engine bar during games', 'smile')}${tog('haptics', 'Haptic feedback', 'Short vibration when a move is made (phones that support it)', 'smartphone')}
+  ${tog('anim', 'Move animation', '', 'play')}${tog('hints', 'Show legal moves', 'Dots on the squares a piece can go to', 'eye')}${tog('autoq', 'Always promote to queen', '', 'crown')}${tog('coords', 'Board coordinates', '', 'grid-3x3')}${tog('evalbar', 'Evaluation bar', 'Desktop and tablet', 'gauge')}${tog('simple', 'Simple mode', 'Fewer buttons and no engine bar during games', 'smile')}${tog('haptics', 'Haptic feedback', 'Short vibration when a move is made (phones that support it)', 'smartphone')}
 </div>
 <h2 class="uilist-h">Sound</h2>
 <div class="uilist setlist">${sw('id="sfxOn"', 'Sound effects', 'Moves, captures, check and game end', !muted(), 'volume-2')}</div>

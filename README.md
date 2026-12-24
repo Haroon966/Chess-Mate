@@ -20,7 +20,7 @@ The game lives in `game/`. `tts/` holds the offline tooling that generated the c
 - Installable on Android and iOS; works offline after the first visit; optional offline voice download.
 
 ## Phone layout
-The app is designed for phones first (tested at 360×640, 390×844, 430×932 and landscape by `game/scripts/test-mobile.js`):
+The app is designed for phones first (tested at 360×640, 390×844, 430×932 and landscape by `game/scripts/test-mobile.js`; `NODE_PATH=$(npm root -g) node game/scripts/test-mobile-flows.js [--size 390x844] [--only game,puzzles] [--perf]` does every task with touch, Back button and reloads):
 - Bottom tab bar: **Home, Play, Puzzles, Learn, Review**. Each section has a sub-tab row at the top of its pages: Play = Bots, Friend, Clock; Puzzles = Puzzles, Training; Learn = Lessons, Coach; Review = Games, Mistakes, Insights, Import, Analysis board. Settings and About are not a tab: on phones they open from the settings button in the Home header (sub-tab row Settings, About). Desktop shows a sidebar instead, with Settings at the bottom next to the sound button.
 - Home on a phone is an app dashboard: resume card, Play a bot, quick tiles (Daily puzzle, Learn progress, Two players, Import) and your recent games; the feature tour follows below.
 - The game, puzzles and running chess clock are full screen; every tap target is at least 44 px; safe areas (notches) are respected.

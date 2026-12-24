@@ -461,7 +461,7 @@
     TU.result({ kind: s.perfect ? 'ok' : 'info', icon: s.perfect ? 'trophy' : 'check', title: s.perfect ? 'Perfect run' : 'Line complete', sub: s.line.name,
       html: stats, text: s.perfect ? 'Every move from memory. The next review is pushed further out.' : 'Some moves were missed, so this line comes back tomorrow.',
       opener: document.getElementById('opBRestart') || document.getElementById('opRestart'),
-      buttons: [more ? { act: 'next', label: 'Next due line', icon: 'arrow-right', primary: true } : { act: 'again', label: 'Practise again', icon: 'repeat', primary: true },
+      buttons: [more ? { act: 'next', label: 'Next due line', primary: true } : { act: 'again', label: 'Practise again', icon: 'repeat', primary: true },
         more ? { act: 'again', label: 'Practise again', icon: 'repeat' } : null,
         { act: 'learn', label: 'Learn this line', icon: 'book-open' },
         { act: 'leave', label: 'Done', icon: 'check' }].filter(Boolean),
