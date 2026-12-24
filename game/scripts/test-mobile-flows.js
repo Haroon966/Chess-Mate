@@ -155,7 +155,11 @@ const FLOWS = {
     return T;
   },
   async game() {
-    const T = await open('game', 'play.html'); await T.tap('#goBtn', 400); await T.ready();
+    const T = await open('game', 'play.html');
+    for (const f of ['two-player', 'clock', 'play']) { // the Start button is on the screen as soon as the page shows, also while the page fades in
+      await T.p.goto(BASE + f + '.html', { waitUntil: 'load' }); T.ok(f + ': Start is on the screen at once', await T.p.evaluate(() => { document.documentElement.classList.add('mo-in'); const r = document.querySelector('.ckfoot .ckgo').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+    }
+    await T.tap('#goBtn', 400); T.ok('Play opens the game', await T.ready());
     await T.mv('e2e4'); await T.idle(); T.ok('tap move', (await T.st()).n === 2);
     await T.drag('d2d4', 48, () => T.shot('drag')); await T.idle(); const s = await T.st(); T.ok('drag move, page stays still', s.n >= 3 && s.y === 0, s);
     const c = await T.sq('h5'), z0 = await T.p.evaluate(() => visualViewport.scale); await T.p.touchscreen.tap(...c); await T.p.touchscreen.tap(...c); await sleep(300); T.ok('double tap does not zoom', await T.p.evaluate(() => visualViewport.scale) === z0);
