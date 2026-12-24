@@ -76,10 +76,11 @@
   // T = { it, S, tries, solved, shown, graded, last, sel, focus }
 
   // ================================================================ HOME
+  const head = (lead) => (window.Shell && Shell.head ? Shell.head('My mistakes', { back: 'practice.html', backLabel: 'Back to Practice', lead }) : `<h1>My mistakes</h1>${lead ? `<p class="lead">${lead}</p>` : ''}`);
   function home() {
     view = 'home'; setRun(false); items = loadItems(); srs = loadSrs();
     const now = Date.now(), sel = MC.filter(items, filt), c = MC.counts(items, srs, now), cs = MC.counts(sel, srs, now);
-    let h = `<h1>My Mistakes</h1><p class="lead">Positions from your own games where a better move was there. Find it, and the ones you get right come back less and less often until they are learned.</p>`;
+    let h = head('Positions from your own games where a better move was there. Find it, and the ones you get right come back less and less often until they are learned.');
     if (!items.length) {
       h += `<section class="card mk-empty"><div class="mk-emptyart">${(window.Shell && Shell.art && Shell.art('search')) || I('target')}</div><h2>Analyse some games first</h2><p>Mistakes appear here after a game has been analysed: open a game from your history and press Analyse, or import your online games and analyse them.</p>
 <div class="btnrow"><a class="btn primary" href="import.html">${I('download')} Import games</a><a class="btn" href="history.html">${I('history')} Game history</a></div></section>`;
@@ -89,6 +90,9 @@
 <div class="mk-stat due"><b>${c.due}</b><span>to review today</span></div>
 <div class="mk-stat learned"><b>${c.learned}</b><span>learned</span></div>
 <div class="mk-stat total"><b>${c.total}</b><span>total</span></div></section>`;
+    const n = Math.min(cs.due, MC.SESSION);
+    h += `<div class="mk-startrow"><button type="button" class="btn primary mk-start" id="mkStart"${sel.length ? '' : ' disabled'}>${I('play')} ${cs.due ? 'Start training (' + n + ')' : 'Practise anyway'}</button>
+<p class="sub" id="mkStartSub">${!sel.length ? 'No positions match these filters.' : cs.due ? `${cs.due} due of ${sel.length} matching position${sel.length === 1 ? '' : 's'}. A session has up to ${MC.SESSION}.` : 'Nothing is due right now. You can still practise the ones coming up next.'}</p></div>`;
     const kc = (k) => (k === 'all' ? items.length : items.filter((i) => i.kind === k).length);
     const games = []; const seenG = new Set();
     items.forEach((i) => { if (i.gid && !seenG.has(i.gid)) { seenG.add(i.gid); games.push(i); } });
@@ -97,13 +101,21 @@
 <div class="mk-flabel" id="mkfP">Phase</div><div class="chips" role="group" aria-labelledby="mkfP">${FILTER_PHASE.map(([k, t]) => `<button type="button" class="chip${filt.phase === k ? ' on' : ''}" data-f="phase" data-v="${k}" aria-pressed="${filt.phase === k}">${esc(t)}</button>`).join('')}</div>
 ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select id="mkGame" class="mk-select"><option value="all">All games</option>${games.map((g) => `<option value="${esc(g.gid)}"${filt.gid === g.gid ? ' selected' : ''}>${esc((g.opp ? 'vs ' + g.opp : 'Game') + (g.date ? ', ' + fmtDate(g.date) : ''))}</option>`).join('')}</select>` : ''}
 </section>`;
-    const n = Math.min(cs.due, MC.SESSION);
-    h += `<div class="mk-startrow"><button type="button" class="btn primary mk-start" id="mkStart"${sel.length ? '' : ' disabled'}>${I('play')} ${cs.due ? 'Start training (' + n + ')' : 'Practise anyway'}</button>
-<p class="sub" id="mkStartSub">${!sel.length ? 'No positions match these filters.' : cs.due ? `${cs.due} due of ${sel.length} matching position${sel.length === 1 ? '' : 's'}. A session has up to ${MC.SESSION}.` : 'Nothing is due right now. You can still practise the ones coming up next.'}</p></div>`;
     root.innerHTML = h;
     root.querySelectorAll('.chip[data-f]').forEach((b) => { b.onclick = () => { filt[b.dataset.f] = b.dataset.v; home(); const nb = root.querySelector(`.chip[data-f="${b.dataset.f}"][data-v="${b.dataset.v}"]`); if (nb) nb.focus(); }; });
     const gs = root.querySelector('#mkGame'); if (gs) gs.onchange = () => { filt.gid = gs.value; home(); const g2 = root.querySelector('#mkGame'); if (g2) g2.focus(); };
     root.querySelector('#mkStart').onclick = startSession;
+  }
+
+  // mistakes.html?cause=<code>&from=<ms>&to=<ms> (the weekly report): exactly those positions, whether they are due or not
+  function startWeekly() {
+    let q; try { q = new URLSearchParams(location.search); } catch (e) { return false; }
+    if (!q.get('cause')) return false;
+    try { window.history.replaceState(null, '', 'mistakes.html'); } catch (e) { /* file: */ }
+    items = loadItems(); srs = loadSrs();
+    queue = MC.filter(items, { cause: q.get('cause'), from: +q.get('from') || 0, to: +q.get('to') || 0 }).sort((a, b) => (b.loss || 0) - (a.loss || 0)).slice(0, MC.SESSION);
+    if (!queue.length) return false;
+    qi = 0; results = []; view = 'train'; trainer(); return true;
   }
 
   function startSession() {
@@ -181,7 +193,7 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
       R({ act: 'retry', icon: 'rotate-ccw', label: 'Try this position again', hidden: !(T && (T.solved || T.shown)) }),
       R({ act: 'open', icon: 'external-link', label: 'Open in game', sub: 'See the whole game and its analysis', href: it && it.gid && it.inHist ? 'game.html?review=' + encodeURIComponent(it.gid) : null, hidden: !(it && it.gid && it.inHist) }),
       R({ act: 'flip', icon: 'refresh-cw', label: 'Flip board' }),
-      R({ act: 'back', icon: 'arrow-left', label: 'Back to My Mistakes', sub: 'End this session (' + (qi + 1) + ' of ' + queue.length + ')' })]) +
+      R({ act: 'back', icon: 'arrow-left', label: 'Back to My mistakes', sub: 'End this session (' + (qi + 1) + ' of ' + queue.length + ')' })]) +
       TU.group('Sound', [R({ act: 'sfx', id: 'mkOptSfx', icon: 'volume-2', kind: 'switch', on: !(typeof window.getMuted === 'function' && window.getMuted()), label: 'Sound effects' })]);
     const sh = TU.sheet({ title: 'Options', html: html(), opener: opener || document.getElementById('mkOpt'), keep: ['sfx', 'flip'], on: {
       retry: retryItem, back: backHome,
@@ -194,7 +206,7 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
     if (!TU) return;
     const it = T.it, last = qi + 1 >= queue.length;
     TU.result({ kind, title, sub, text, opener: document.getElementById('mkBNext') || document.getElementById('mkNext'),
-      buttons: [{ act: 'next', label: last ? 'Finish session' : 'Next position', icon: last ? 'check' : 'arrow-right', primary: true },
+      buttons: [{ act: 'next', label: last ? 'Finish session' : 'Next position', icon: last ? 'check' : '', primary: true },
         { act: 'again', label: 'Try again', icon: 'rotate-ccw' }, { act: 'board', label: 'See board', icon: 'eye' },
         { act: 'open', label: 'Open in game', icon: 'external-link', href: it.gid && it.inHist ? 'game.html?review=' + encodeURIComponent(it.gid) : '', hidden: !(it.gid && it.inHist), full: true }],
       on: { next, again: retryItem, board: () => {} } });
@@ -323,7 +335,7 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
       const expl = san + (alt ? ' is as good as the engine move ' + it.best + '.' : ' is the best move here.') + (first ? ' This one moves up a box.' : ' It will come back soon for another go.');
       say((first ? 'Correct! ' : 'Got it. ') + expl, 'ok');
       afterDone();
-      const mine = T; setTimeout(() => { if (T === mine && T.solved) showResult('ok', first ? 'Solved ✓' : 'Got it ✓', first ? 'Found on the first try' : (T.hints ? 'Solved with a hint' : 'Solved on a later try'), expl); }, reduced() ? 300 : 900);
+      const mine = T; setTimeout(() => { if (T === mine && T.solved) showResult('ok', first ? 'Solved' : 'Got it', first ? 'Found on the first try' : (T.hints ? 'Solved with a hint' : 'Solved on a later try'), expl); }, reduced() ? 300 : 900);
     } else {
       T.tries++;
       draw({ bad: to }); shake();
@@ -372,10 +384,10 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
   function summary() {
     view = 'done'; setRun(false);
     const right = results.filter(Boolean).length, tot = queue.length, c = MC.counts(items, loadSrs(), Date.now());
-    root.innerHTML = `<h1>My Mistakes</h1><section class="card mk-done"><div class="mk-emptyart">${(right === tot && window.Shell && Shell.art && Shell.art('trophy')) || I(right === tot ? 'trophy' : 'target')}</div>
+    root.innerHTML = `${head()}<section class="card mk-done"><div class="mk-emptyart">${(right === tot && window.Shell && Shell.art && Shell.art('trophy')) || I(right === tot ? 'trophy' : 'target')}</div>
 <h2>Session complete</h2><p>${right} of ${tot} found on the first try.${right === tot && tot ? ' Clean sweep!' : ''}</p>
 <div class="mk-stats"><div class="mk-stat due"><b>${c.due}</b><span>still due today</span></div><div class="mk-stat learned"><b>${c.learned}</b><span>learned</span></div><div class="mk-stat total"><b>${c.total}</b><span>total</span></div></div>
-<div class="btnrow"><button type="button" class="btn primary" id="mkAgain">${I('repeat')} ${c.due ? 'Train again' : 'Practise more'}</button><button type="button" class="btn" id="mkHome">Back to My Mistakes</button></div></section>`;
+<div class="btnrow"><button type="button" class="btn primary" id="mkAgain">${I('repeat')} ${c.due ? 'Train again' : 'Practise more'}</button><a class="btn" href="practice.html">Back to Practice</a><button type="button" class="btn" id="mkHome">All my mistakes</button></div></section>`;
     if (right === tot && tot) sound('win');
     root.querySelector('#mkAgain').onclick = () => { items = loadItems(); startSession(); };
     root.querySelector('#mkHome').onclick = home;
@@ -385,5 +397,9 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
   // refresh the list when an analysis finishes in another tab / this page
   window.addEventListener('chess:analysis', () => { if (view === 'home') home(); });
   window.addEventListener('storage', (e) => { if (view === 'home' && e.key && (e.key.startsWith('chessAna') || e.key === TACTICS_KEY || e.key === SRS_KEY)) home(); });
-  home();
+  if (!startWeekly()) {
+    home();
+    // mistakes.html?start=due (Home and Practice): straight into a session
+    if (items.length && new URLSearchParams(location.search).get('start') === 'due') startSession();
+  }
 })();

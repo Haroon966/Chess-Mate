@@ -26,7 +26,7 @@ body{ min-height:var(--vh100); padding:0 var(--sar) calc(var(--bbar-h) + 16px + 
 .pz-theme{ font-weight:700; } .pz-prating{ color:var(--dim); }
 .pz-boardwrap{ width:var(--bw); margin:0 auto; }
 .pz-board{ width:var(--bw); height:var(--bw); display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); grid-template-rows:repeat(8,minmax(0,1fr));
-  user-select:none; touch-action:manipulation; box-shadow:0 8px 30px rgba(0,0,0,.45); }
+  user-select:none; touch-action:none; box-shadow:0 8px 30px rgba(0,0,0,.45); }
 @media (min-width:600px){ .pz-board, .pz-boardwrap{ border-radius:4px; overflow:hidden; } }
 .pz-sq{ position:relative; min-width:0; min-height:0; cursor:pointer; }
 .pz-sq.l{ background:var(--lightsq); } .pz-sq.d{ background:var(--darksq); }
@@ -80,7 +80,7 @@ body{ min-height:var(--vh100); padding:0 var(--sar) calc(var(--bbar-h) + 16px + 
 .pz-xp{ margin:0 0 8px; font-weight:800; color:var(--gold); }
 
 /* sheets */
-.pz-scrim{ position:fixed; inset:0; z-index:30; background:rgba(0,0,0,.55); display:flex; align-items:flex-end; justify-content:center; overscroll-behavior:contain; }
+.pz-scrim{ position:fixed; inset:0; z-index:40; background:rgba(0,0,0,.55); display:flex; align-items:flex-end; justify-content:center; overscroll-behavior:contain; }
 .pz-scrim[hidden]{ display:none; }
 .pz-sheetc{ width:100%; max-width:520px; max-height:88svh; overflow:auto; background:var(--panel); border-radius:16px 16px 0 0; padding:12px 16px calc(16px + var(--sab)); animation:pzrise .22s ease-out; overscroll-behavior:contain; }
 @media (min-width:600px){ .pz-scrim{ align-items:center; } .pz-sheetc{ border-radius:16px; } }
@@ -97,7 +97,7 @@ body{ min-height:var(--vh100); padding:0 var(--sar) calc(var(--bbar-h) + 16px + 
 .pz-cap[dir="rtl"]{ font-size:19px; }
 .pz-note{ margin:0 0 8px; font-size:13px; color:var(--dim); }
 .pz-steps{ list-style:none; margin:6px 0; padding:0; }
-.pz-step{ display:flex; gap:10px; align-items:flex-start; width:100%; min-height:var(--tap); padding:8px 10px; margin:3px 0; border:0; border-radius:10px; background:transparent; color:var(--fg); font:inherit; font-size:15px; line-height:1.4; text-align:start; cursor:pointer; }
+.pz-step{ display:flex; gap:10px; align-items:flex-start; width:100%; min-height:var(--tap); padding:8px 10px; margin:3px 0; border:0; border-radius:10px; background:transparent; color:var(--fg); font:inherit; font-size:15px; line-height:1.4; text-align:start; cursor:pointer; white-space:normal; } .pz-step > :last-child{ min-width:0; overflow-wrap:anywhere; }
 .pz-step .n{ flex:none; width:26px; height:26px; border-radius:50%; background:var(--surface-3); text-align:center; line-height:26px; font-size:13px; font-weight:800; }
 .pz-step.cur{ background:var(--step-cur); box-shadow:inset 0 0 0 2px var(--green); } .pz-step.cur .n{ background:var(--accent); color:var(--on-accent); }
 .pz-summary{ margin:8px 0; padding:10px 12px; border-radius:10px; background:var(--bg); font-size:15px; line-height:1.5; }
@@ -120,6 +120,11 @@ body.why-open{ padding-top:calc(6px + var(--sat)); padding-bottom:0; overflow:hi
 .pz-toast{ position:fixed; left:50%; top:calc(14px + var(--sat)); transform:translate(-50%,-140%); z-index:80; max-width:min(92vw,420px); padding:12px 16px; border-radius:12px; background:#fbc745; color:#2d2000; font-weight:700; font-size:15px; box-shadow:0 6px 20px rgba(0,0,0,.5); transition:transform .3s; pointer-events:none; }
 .pz-toast.show{ transform:translate(-50%,0); } .pz-toast:empty{ display:none; } .pz-toast .ic{ margin-right:8px; }
 .pz-fx{ position:fixed; inset:0; width:100%; height:100%; z-index:50; pointer-events:none; } .pz-fx[hidden]{ display:none; }
+/* short phones: the counters step aside (Options, Progress has them), so the board gets the room */
+@media (orientation:portrait) and (max-height:700px) and (max-width:599px){
+  :root{ --bw:max(240px, min(100vw, calc(var(--vh100) - 318px))); }
+  .pz-stats{ display:none; } .pz-links{ white-space:nowrap; }
+}
 @media (orientation:landscape) and (max-height:520px){ .pz-sheet{ top:0 !important; left:50%; } }
 
 /* Lucide icons (icons.js): same base rules as app.css, which this page does not load */
@@ -137,3 +142,15 @@ body.why-open{ padding-top:calc(6px + var(--sat)); padding-bottom:0; overflow:hi
 :root[data-theme="light"] .pz-board{ box-shadow:0 6px 22px rgba(38,31,19,.18); }
 :root[data-theme="light"] .pz-scrim{ background:rgba(30,28,25,.45); }
 :root[data-theme="light"] .pz-sheet{ box-shadow:0 -6px 24px rgba(38,31,19,.2); }
+/* phone on its side: the board at full height on the left, the header, text and buttons beside it */
+@media (orientation:landscape) and (max-height:520px) and (max-width:1000px){
+  :root{ --bw:calc(var(--vh100) - 12px); }
+  body{ min-height:0; padding-bottom:0; }
+  .pz-main{ max-width:none; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto auto 1fr; column-gap:12px; padding:6px 12px 6px 6px; }
+  .pz-boardwrap{ grid-column:1; grid-row:1 / -1; margin:0; }
+  .pz-top{ position:absolute; z-index:5; top:0; left:calc(var(--bw) + 18px + var(--sal)); right:var(--sar); background:none; padding:4px 12px 4px 0; }
+  .pz-stats{ display:none; } .pz-modebar{ grid-column:2; margin-top:54px; } .pz-info, .pz-msg{ grid-column:2; } .pz-msg{ align-self:start; }
+  body #pzBar.pz-bar{ position:fixed; left:calc(var(--bw) + 18px + var(--sal)); right:var(--sar); bottom:0; width:auto; margin:0; border-radius:14px 14px 0 0; }
+  .pz-sheet{ left:calc(var(--bw) + 12px + var(--sal)); }
+}
+@media (max-width:350px){ .pz-links a{ padding:0 4px; min-width:44px; justify-content:center; margin-left:0; font-size:13px; } .pz-top{ gap:4px; padding-left:6px; padding-right:8px; } .pz-top h1{ font-size:18px; } .pz-links{ white-space:nowrap; } }

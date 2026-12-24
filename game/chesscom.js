@@ -225,6 +225,8 @@
       const all = splitPgn(text);
       if (!all.length) return { ok: false, error: 'Paste a PGN first' };
       const clean = cleanPgn(all[0]);
+      const vt = /^\s*\[Variant\s+"\s*(king of the hill|crazyhouse|fog of war|dark ?chess)\s*"\]/im.exec(all[0]); // other game modes: the review is for standard chess
+      if (vt) return { ok: false, error: `This is a ${vt[1]} game. Only standard chess games can be imported.` };
       let g; try { g = PGN.parse(clean); } catch (e) { g = { error: 'Could not read that text' }; }
       const moves = (g && g.moves) || [];
       if (!moves.length) return { ok: false, error: 'No moves found in this PGN' };

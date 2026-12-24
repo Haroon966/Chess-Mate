@@ -17,7 +17,7 @@ function E(i, o) {
     v: 1, gid: 'g' + i, t: T0 + i * DAY + 1000, date: T0 + i * DAY, you, mode: 'import', src: 'chess.com', opp: 'opp' + i, oppElo: 1200, youElo: 1210,
     result: o.result || '1-0', outcome: 'outcome' in o ? o.outcome : you ? 'win' : null, timeClass: 'timeClass' in o ? o.timeClass : 'blitz', tcText: '3+2', opening: 'opening' in o ? o.opening : null,
     lvl: 'quick', engine: 'builtin', deep: false, n: 60,
-    acc: { w: you === 'b' ? 50 : acc, b: you === 'b' ? acc : 50 }, accYou: you ? acc : null, accOpp: you ? 50 : null, perfYou: 1300,
+    acc: { w: you === 'b' ? 50 : acc, b: you === 'b' ? acc : 50 }, accYou: you ? acc : null, accOpp: you ? 50 : null,
     phase: { w: ph, b: ph }, counts: { w: cnt, b: cnt }, cls: [],
     mist: o.mist || [],
   };

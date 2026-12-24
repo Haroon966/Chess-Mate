@@ -40,6 +40,7 @@ const last = () => positions[positions.length - 1];
 const lesson = () => !!(window.CoachUI && CoachUI.lessonActive());
 // An illegal move that both players carried on from (pgn.js illegalMove): the reason in words, or '' for any other half-move k of the game.
 const illegalAt = (k) => { const l = typeof exOn === 'function' && exOn() ? explore.stash.moves : moves; return (l && l[k] && l[k].illegal) || ''; };
+const variantOn = () => !!(cfg.variant && window.GameModes); // another game mode (variants.js, modes-game.js): king of the hill, crazyhouse
 const illegalMark = (k) => (illegalAt(k) ? `<span class="mill" title="${esc(illegalAt(k))}">Illegal</span>` : '');
 const illegalLine = (k, san) => (illegalAt(k) ? `<div class="millwhy"><b>${esc(san)}</b> is illegal. ${esc(illegalAt(k))}</div>` : '');
 
@@ -86,7 +87,7 @@ function modal(o) {
     bt.appendChild(e);
   });
   m.dataset.kind = o.kind || ''; m.style.display = 'flex'; m.onclick = (e) => { if (e.target === m && !o.sticky) closeModal(); };
-  m.onkeydown = (e) => { if (e.key === 'Escape' && !o.sticky) { e.stopPropagation(); closeModal(); } else trapTab(m, e); };
+  m.onkeydown = (e) => { if (e.key === 'Escape' && (!o.sticky || o.esc)) { e.stopPropagation(); closeModal(); if (o.esc) o.esc(); } else trapTab(m, e); };
   if (o.init) o.init(m.querySelector('.mbody'));
   const first = bt.querySelector('.primary') || bt.querySelector('button') || m.querySelector('.mcard'); if (first) { if (!first.hasAttribute('tabindex') && first.tagName !== 'BUTTON') first.tabIndex = -1; first.focus(); }
 }
@@ -206,7 +207,7 @@ function canMate(board, color) { // can `color` possibly checkmate? (material on
 function timeoutLoss(c) {
   clk[c] = 0; clk.run = null; clkSnap[positions.length - 1] = { w:clk.w, b:clk.b };
   const win = opp(c), name = win === 'w' ? 'White' : 'Black';
-  if (!canMate(last().board, win)) setResult({ winner:null, kind:'timeout', text:'Draw: time out vs insufficient material' });
+  if (!cfg.variant && !canMate(last().board, win)) setResult({ winner:null, kind:'timeout', text:'Draw: time out vs insufficient material' });
   else setResult({ winner:win, kind:'timeout', text:`${name} wins on time` });
 }
 
@@ -218,7 +219,7 @@ function botOf(id) { return id == null ? null : (window.botById ? window.botById
 function botLine(k) { const l = cfg && cfg.bot && cfg.bot.lines; return l && typeof l[k] === 'string' ? l[k] : ''; }
 
 function startGame(c) {
-  cfg = { mode:c.mode, bot:c.bot || null, color:c.color || 'w', tc:c.tc || null, human:null, ana:!!c.ana };
+  cfg = { mode:c.mode, bot:c.bot || null, color:c.color || 'w', tc:c.tc || null, human:null, ana:!!c.ana, variant:window.Variants && Variants.has(c.variant) ? c.variant : null };
   cfg.human = c.mode === 'two' ? null : c.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : c.color;
   if (cfg.bot) $('level').value = String(levelOf(cfg.bot.elo));
   showPage('game'); newGame(c.fen || undefined);
@@ -229,7 +230,7 @@ function newGame(fen) {
   if (document.body.classList.contains('rv-mode')) leaveAnalysisView();
   if (window.CoachUI) CoachUI.beforeNewGame();
   endRetry(true); exEnd(true); cancelBot(); invalidateReview(); noSave = false; reviewRec = null; gameId = newId(); rated = null; gFlags = {};
-  const start = fen ? Chess.fromFEN(fen) : Chess.newGame();
+  const start = cfg.variant ? Variants.start(cfg.variant, fen) : fen ? Chess.fromFEN(fen) : Chess.newGame();
   startFen = fen || PGN.START_FEN;
   positions = [start]; moves = []; sans = []; evals = [0]; view = 0; selected = -1;
   legalNow = Chess.legal(start); over = false; thinking = false; result = null; premove = null; review = null;
@@ -238,10 +239,12 @@ function newGame(fen) {
   initClock();
   syncNav(); render(); saveGame(); maybeBot();
   if (window.CoachUI) CoachUI.onNewGame();
-  if (cfg.mode === 'bot' && botLine('start') && !lesson()) toast(`${cfg.bot.avatar} ${cfg.bot.name}: “${botLine('start')}”`); // toast() sets textContent
+  if (variantOn()) GameModes.onNew();
+  if (cfg.mode === 'bot' && botLine('start') && !lesson()) toast(`${cfg.bot.name}: “${botLine('start')}”`); // toast() sets textContent
 }
 
 function detectEnd(prev, next, st) {
+  if (next.v) { const k = Chess.posKey(next); return Variants.end(next, positions.filter((p) => Chess.posKey(p) === k).length); }
   const mover = prev.turn, name = mover === 'w' ? 'White' : 'Black';
   if (st === 'checkmate') return { winner:mover, kind:'mate', text:`Checkmate: ${name} wins!` };
   if (st === 'stalemate') return { winner:null, kind:'stalemate', text:'Stalemate: draw' };
@@ -267,12 +270,13 @@ function resCode() { return !result ? '*' : result.winner === 'w' ? '1-0' : resu
 function showGameOver() {
   if (!over || !result || lesson() || page !== 'game') return;
   const r = result, human = humanColor();
-  const title = r.winner == null ? 'Draw' : human ? (r.winner === human ? `You won! ${ic('party-popper') || '🎉'}` : (cfg.bot ? `${esc(cfg.bot.name)} won` : 'You lost')) : `${r.winner === 'w' ? 'White' : 'Black'} won`;
-  const b = [{ text:'Rematch', icon:'repeat', cls:'primary', fn:rematch }, { text:'Review', icon:'chart-column', fn:startReview }];
+  const title = r.winner == null ? 'Draw' : human ? (r.winner === human ? 'You won!' : (cfg.bot ? `${esc(cfg.bot.name)} won` : 'You lost')) : `${r.winner === 'w' ? 'White' : 'Black'} won`;
+  const b = [{ text:'Rematch', icon:'repeat', cls:'primary', fn:rematch }];
+  if (!cfg.variant) b.push({ text:'Review', icon:'chart-column', fn:startReview });
   if (cfg.mode === 'bot') b.push({ text:'Other bots', fn:() => showPage('bots') });
   if (MULTI) b.push({ text:'History', fn:() => { location.href = 'history.html'; } });
   b.push({ text:'PGN', fn:openShare }, { text:'Close' });
-  modal({ title, html:`<div style="font-size:17px">${esc(r.text)}</div>${cfg.bot ? `<div class="sub mtop6">${AV(cfg.bot, 'in')} ${esc(cfg.bot.name)}, ${cfg.bot.elo}</div>` : ''}${overLine(r, human)}${ratedLine()}`, buttons:b });
+  modal({ title, html:`<div style="font-size:17px">${esc(r.text)}</div>${cfg.bot ? `<div class="sub mtop6">${AV(cfg.bot, 'in')} ${esc(cfg.bot.name)}, ${cfg.bot.elo}</div>` : ''}${overLine(r, human)}${variantOn() ? GameModes.endLine() : ratedLine()}`, buttons:b });
 }
 function overLine(r, human) { // personality bot's reaction (escaped); win/lose are from the bot's side
   const k = r.winner == null ? 'draw' : !human ? '' : r.winner === human ? 'lose' : 'win', t = k && cfg.mode === 'bot' ? botLine(k) : '';
@@ -304,17 +308,17 @@ function rateInfo() { // the current bot game as rating.js sees it (whyUnrated: 
 function archiveGame() { // every finished game goes to the history list (Store.history, capped) exactly once per game id
   try {
     if (!result || noSave || exOn() || cfg.ana || lesson() || !window.Store) return;
-    const rb = cfg.mode === 'bot' && cfg.bot && window.Rating ? rateInfo() : null, why = rb ? Rating.core.whyUnrated(rb) : '';
+    const rb = !cfg.variant && cfg.mode === 'bot' && cfg.bot && window.Rating ? rateInfo() : null, why = variantOn() ? GameModes.whyUnrated() : rb ? Rating.core.whyUnrated(rb) : '';
     if (!moves.length) { if (rb) rated = { unrated:why || 'game aborted' }; return; }
     if (!Store.history.get(gameId)) try { window.dispatchEvent(new CustomEvent('chess:goal', { detail: { kind: 'game' } })); } catch (e) {} // Contract B (goals.js)
-    Store.history.add({ id:gameId, date:Date.now(), pgn:PGN.build(currentGame()), result:resCode(), bot:cfg.bot ? cfg.bot.id : null, color:cfg.human, moves:moves.length, mode:cfg.mode, tc:cfg.tc ? cfg.tc.k : null, reason:result.text, unrated:why || undefined, elo:cfg.bot ? cfg.bot.elo : undefined });
+    Store.history.add({ id:gameId, date:Date.now(), pgn:PGN.build(currentGame()), result:resCode(), bot:cfg.bot ? cfg.bot.id : null, color:cfg.human, moves:moves.length, mode:cfg.mode, tc:cfg.tc ? cfg.tc.k : null, reason:result.text, unrated:why || undefined, elo:cfg.bot ? cfg.bot.elo : undefined, variant:cfg.variant || undefined });
     rated = rb ? Rating.record(Object.assign(rb, { t:Date.now(), result:resCode(), unrated:why })) : null; // rating.js
   } catch (e) {}
 }
 // leaving a rated bot game in progress (new game, another bot, import) counts as a loss, so a lost position can't be escaped
 function quitCounts() {
   try {
-    if (!window.Rating || !positions || lesson() || retry || exOn() || over || noSave || cfg.ana || cfg.mode !== 'bot' || !cfg.bot || !moves.length) return false;
+    if (!window.Rating || !positions || lesson() || retry || exOn() || over || noSave || cfg.ana || cfg.variant || cfg.mode !== 'bot' || !cfg.bot || !moves.length) return false;
     return !Rating.core.whyUnrated(rateInfo());
   } catch (e) { return false; }
 }
@@ -334,7 +338,7 @@ function saveGame() {
   try {
     if (!positions || lesson() || noSave || retry || (typeof exOn === 'function' && exOn())) return; // a side line is never saved (the game itself is unchanged since its last save)
     Store.setJSON(AnaCore.anaKey(cfg.ana), {
-      v:1, ana:!!cfg.ana, id:gameId, mode:cfg.mode, bot:cfg.bot && cfg.bot.id, human:cfg.human, color:cfg.color, tc:cfg.tc && cfg.tc.k, fen:startFen, flipped,
+      v:1, ana:!!cfg.ana, id:gameId, mode:cfg.mode, bot:cfg.bot && cfg.bot.id, human:cfg.human, color:cfg.color, tc:cfg.tc && cfg.tc.k, fen:startFen, flipped, variant:cfg.variant || undefined,
       moves:moves.map((m) => (m.illegal ? [m.from, m.to, m.promo || null, m.illegal, m.flag || null] : [m.from, m.to, m.promo || null])), clk:clk && { w:Math.max(0, remain('w')), b:Math.max(0, remain('b')), inc:clk.inc, run:clk.run }, result, rv:reviewPack(), fl:gFlags,
     });
   } catch (e) {}
@@ -344,11 +348,11 @@ function restoreGame(wantAna) { // the analysis board and the real game use sepa
     const d = Store.getJSON(AnaCore.anaKey(!!wantAna), null);
     if (!d || d.v !== 1 || !!d.ana !== !!wantAna || (d.result && !d.rv)) return false;
     const bot = d.bot ? botOf(d.bot) : null;
-    if (d.mode === 'bot' && !bot) return false;
-    cfg = { mode:d.mode, bot, color:d.color, human:d.human, tc:d.tc ? tcFrom(d.tc) : null, ana:!!wantAna }; gameId = d.id || newId(); noSave = false; reviewRec = null; rated = null;
+    if (d.mode === 'bot' && !bot || d.variant && !(window.Variants && Variants.has(d.variant))) return false;
+    cfg = { mode:d.mode, bot, color:d.color, human:d.human, tc:d.tc ? tcFrom(d.tc) : null, ana:!!wantAna, variant:d.variant || null }; gameId = d.id || newId(); noSave = false; reviewRec = null; rated = null;
     gFlags = d.fl && typeof d.fl === 'object' ? { tb:!!d.fl.tb, hint:!!d.fl.hint, eng:!!d.fl.eng } : {};
     if (bot) $('level').value = String(levelOf(bot.elo));
-    const start = Chess.fromFEN(d.fen); startFen = d.fen;
+    const start = cfg.variant ? Variants.start(cfg.variant, d.fen) : Chess.fromFEN(d.fen); startFen = d.fen;
     positions = [start]; moves = []; sans = []; evals = [0];
     for (const [f, t, p, why, flag] of d.moves) {
       const s = positions[positions.length - 1], list = Chess.legal(s), m = why ? PGN.illegalMove(s, { from:f, to:t, promo:p, flag }, why) : list.find((x) => x.from === f && x.to === t && (x.promo || null) === p);
@@ -390,6 +394,7 @@ function avatarOf(c) {
 function renderBar(el, c, board) {
   const caps = capturedBy(board, c).map((t) => `<img src="pieces/${COLOR[c === 'w' ? 'b' : 'w']}_${NAME[t]}.png">`).join('');
   const diff = material(board, c) - material(board, c === 'w' ? 'b' : 'w');
+  if (variantOn()) { const h = GameModes.bar(c, board); if (h != null) { el.innerHTML = `${avatarOf(c)}${nameOf(c)}${h}${clk ? `<div class="clock" data-c="${c}">0:00</div>` : ''}`; return; } }
   el.innerHTML = `${avatarOf(c)}${nameOf(c)}<div class="caps">${caps}${diff > 0 ? `<span class="adv">+${diff}</span>` : ''}</div>${clk ? `<span class="clk-low" data-c="${c}" hidden>Low time</span><div class="clock" data-c="${c}">0:00</div>` : rvPlyClock(c)}`;
 }
 
@@ -416,7 +421,7 @@ const sigOf = () => startFen + '|' + moves.map((m) => m.from + '-' + m.to + (m.p
 // review / analysis view: a board move at ANY position explores a side line (review-ui.js explore); legal moves of the viewed position
 const legalHere = () => (atLatest() ? legalNow : Chess.legal(cur()));
 function syncHint() { const hb = $('hintBtn'); if (!hb || !positions) return; const cbx = $('coachBox'); hb.hidden = !cbx || cbx.style.display === 'none' || cfg.mode === 'two' || cfg.mode === 'import' || !$('cbHint'); hb.disabled = over || thinking || !atLatest();
-  const sh = $('gbHint'); if (sh) { sh.hidden = hb.hidden; sh.disabled = hb.disabled; } } // simple-mode phone bar mirrors the Hint button
+  const sh = $('gbHint'); if (sh) { sh.hidden = hb.hidden; sh.disabled = hb.disabled; } } // the phone bar mirrors the Hint button
 let kbSq = 60, kbFocus = false; // keyboard cursor on the board (roving tabindex)
 function render() {
   const s = cur(), board = $('board'); board.innerHTML = '';
@@ -495,6 +500,8 @@ function render() {
     : `<span><b>Two players</b></span><span>${cfg.tc ? cfg.tc.label : 'No clock'}</span>`;
   renderReviewPanel();
 
+  if (variantOn()) $('gameInfo').firstElementChild.insertAdjacentHTML('beforeend', `, ${GameModes.title()}`);
+
   // ---- move list (first row is padded when a FEN start has black to move)
   // while exploring a side line the list keeps showing the game, with the branch point highlighted
   const exl = exMoveList(), mlSans = exl ? exl.sans : sans, mlView = exl ? exl.cur : view;
@@ -518,6 +525,7 @@ function render() {
   $('undoBtn').disabled = !moves.length || thinking || exOn();
   syncHint();
   syncNav();
+  if (window.GameModes) GameModes.after();
   if (pendingAnim) { const a = pendingAnim; pendingAnim = null; if (SET.anim) animate(a.m, a.rev); }
   if (window.CoachUI) CoachUI.afterRender();
   syncHint();
@@ -550,7 +558,7 @@ function slideImg(toSq, fromSq) {
   an.onfinish = () => { img.style.zIndex = ''; };
 }
 function animate(m, rev) {
-  if (!m || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!m || m.drop || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (!rev) { slideImg(m.to, m.from); if (m.flag === 'castleK') slideImg(m.to - 1, m.to + 1); else if (m.flag === 'castleQ') slideImg(m.to + 1, m.to - 2); }
   else { slideImg(m.from, m.to); if (m.flag === 'castleK') slideImg(m.to + 1, m.to - 1); else if (m.flag === 'castleQ') slideImg(m.to - 2, m.to + 1); }
 }
@@ -652,6 +660,7 @@ function setupInput() {
     const c0 = cur(); noAnimNext = true; selected = d.from; click(to); noAnimNext = false;
     if (cur() === c0 && selected === -1 && (exCan() || (!over && atLatest())) && !premove && !$('promo').style.display.includes('flex')) { selected = d.from; render(); }
   };
+  if (window.GameModes) GameModes.setup();
   board.addEventListener('pointerup', end); board.addEventListener('pointercancel', end);
   board.addEventListener('lostpointercapture', (e) => { if (drag && drag.id === e.pointerId && !drag.started) drag = null; });
   // keyboard: arrows move the cursor, Enter/Space selects / moves (same path as a click)
@@ -671,7 +680,7 @@ function setupInput() {
 function attempt(m) { if (retry) return retryMove(m); if (exCan()) return exMove(m); if (window.CoachUI) CoachUI.attempt(m); else play(m); }
 
 function click(i) {
-  if (window.CoachUI) { CoachUI.touch(); if (CoachUI.lessonActive()) return CoachUI.lessonClick(i); }
+  if (window.CoachUI) { if (CoachUI.lessonActive()) return CoachUI.lessonClick(i); }
   const ex = exCan(); // review / analysis view: explore a side line (no coach, no game change)
   if (ex) { if (exBusy()) return; }
   else {
@@ -691,7 +700,6 @@ function click(i) {
   selected = p && p[0] === s.turn ? i : -1;
   if (selected !== -1 && selected !== was) sfx('pick');
   if (selected !== -1 && !legalNow.some((m) => m.from === selected)) noMoveSq = selected; // stuck (pinned / doesn't resolve check)
-  if (selected !== was && window.CoachUI) CoachUI.onSelect();
   render();
 }
 
@@ -717,27 +725,26 @@ const PROMO_NAME = { Q:'Queen', R:'Rook', B:'Bishop', N:'Knight' };
 function askPromo(mv) {
   if (SET.autoq) { const q = mv.find((m) => m.promo === 'Q') || mv[0]; return attempt(q); }
   const box = $('promoChoices'); box.innerHTML = '';
-  let armed = false; $('promo').onpointerdown = () => { armed = true; }; // on touch, the tap that opened the picker also sends it a click: ignore that one
+  // a tap opens this on pointerdown; the click of that same tap then lands on this layer: only a click that began here counts
+  let armed = false; const own = (e) => armed || !e || e.detail === 0; $('promo').onpointerdown = () => { armed = true; };
   for (const m of mv) {
     const img = document.createElement('img');
     img.src = `pieces/${COLOR[cur().turn]}_${NAME[m.promo]}.png`;
     img.alt = 'Promote to ' + (PROMO_NAME[m.promo] || m.promo); img.tabIndex = 0; img.setAttribute('role', 'button');
-    img.onclick = (e) => { if (e && e.detail && !armed) return; $('promo').style.display = 'none'; attempt(m); };
+    img.onclick = (e) => { if (!own(e)) return; $('promo').style.display = 'none'; attempt(m); };
     img.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); img.onclick(); } };
     box.appendChild(img);
   }
   $('promo').style.display = 'flex';
   promoReturn = document.activeElement; const pf = box.querySelector('img'); if (pf) pf.focus();
   $('promo').onkeydown = (e) => { if (e.key === 'Escape') { $('promo').style.display = 'none'; render(); } else trapTab($('promo'), e); };
-  $('promo').onclick = (e) => { if (armed && e.target === $('promo')) { $('promo').style.display = 'none'; render(); } };
-  if (window.CoachUI && !exCan()) CoachUI.onPromoOpen();
+  $('promo').onclick = (e) => { if (e.target === $('promo') && own(e)) { $('promo').style.display = 'none'; render(); } };
 }
 
 // ---------------------------------------------------------------- moves
 function goto(v) {
   if (thinking || lesson()) return;
   if (exOn() && v < explore.base) return exEnd(false, Math.max(0, v)); // stepping back past the branch start returns to the game
-  if (window.CoachUI) CoachUI.onSelect();
   const old = view;
   view = Math.max(0, Math.min(positions.length - 1, v)); selected = -1;
   if (view !== old) {
@@ -782,7 +789,7 @@ function maybeBot() {
   if (over || !botColor() || s.turn !== botColor() || !cfg.bot) return;
   thinking = true; render();
   const gen = ++botGen, t0 = Date.now(), pos = positions.slice();
-  ask({ type:'move', state:s, profile:cfg.bot.profile, history:pos.slice(0, -1).map((p) => Bot.hash(p)[0]), ply:moves.length, time:botThinkTime() }).then((d) => {
+  ask({ type:'move', state:variantOn() ? GameModes.botState(s) : s, profile:cfg.bot.profile, history:pos.slice(0, -1).map((p) => Bot.hash(p)[0]), ply:moves.length, time:botThinkTime() }).then((d) => {
     if (gen !== botGen) return;
     // the search was dropped by killWorker() without a new game (e.g. a review was cancelled): ask again, otherwise the game deadlocks on the bot's turn
     if (d.cancelled) { thinking = false; setTimeout(() => { if (gen === botGen) maybeBot(); }, 60); return; }
@@ -963,7 +970,7 @@ function resign() {
 function offerDraw() {
   if (over || lesson() || retry || exOn() || !moves.length) return toast(moves.length ? '' : 'Make a move first');
   if (cfg.mode === 'bot') {
-    const bc = botColor(), sc = Chess.score(last(), 2), mine = bc === 'w' ? sc : -sc; // bot's view
+    const bc = botColor(), sc = cfg.variant ? 0 : Chess.score(last(), 2), mine = cfg.variant ? VariantBot.judge(GameModes.botState(last()), bc) : bc === 'w' ? sc : -sc; // bot's view
     const accept = mine <= -60 || (moves.length > 60 && mine <= 40);
     if (accept) { toast(`${cfg.bot.name} accepts the draw`); setResult({ winner:null, kind:'agreed', text:'Draw agreed' }); } else toast(`${cfg.bot.name} declines the draw`);
   } else {
@@ -1013,7 +1020,7 @@ function importText(text) {
   guardQuit(() => { if (g.error) toast(g.error + ', loaded up to there'); loadGame(g); });
 }
 function loadGame(g, rec) {
-  cfg = { mode:'two', bot:null, color:'w', human:null, tc:null };
+  cfg = { mode:'two', bot:null, color:'w', human:null, tc:null, variant:g.start.v || null };
   showPage('game');
   if (window.CoachUI) CoachUI.beforeNewGame();
   endRetry(true); exEnd(true); cancelBot(); invalidateReview(); noSave = !!rec; reviewRec = rec || null; gameId = newId(); rated = null; gFlags = {};
@@ -1086,7 +1093,7 @@ window.openBoard = openBoard;
 // ---------------------------------------------------------------- wiring
 $('newBtn').onclick = () => guardQuit(() => { newGame(); sfx('start'); if (MULTI && /[?]/.test(location.search)) history.replaceState(null, '', 'game.html'); });
 $('undoBtn').onclick = takeback;
-// Simple mode, phones: Hint and More slots in the bottom bar (shell.js #gBar); CSS shows them only in body.simple.gb-game.
+// Phones: Hint and More slots in the bottom bar (shell.js #gBar); app.css shows Hint in every bot game and More only in Simple mode.
 // They reuse the existing buttons: Hint -> #hintBtn (-> coach #cbHint), More -> the Options sheet (#gbOpt: everything of #acts).
 (function simpleBar() {
   const bar = $('gBar'), main = $('gbMain'); if (!bar || !main || document.body.dataset.page !== 'game') return;
@@ -1175,16 +1182,19 @@ function bootMulti() {
         names:{ w:rec.white || null, b:rec.black || null }, elos:{ w:rec.wElo || null, b:rec.bElo || null }, tcText:rec.tcText || null, src:rec.src || 'pgn', url:rec.url || null };
     }
     if (g.cut) setTimeout(() => toast(g.error), 400);
-    flipped = rec.color === 'b'; view = 0; enterAnalysisView();
+    const ply = q.get('ply') == null ? -1 : parseInt(q.get('ply'), 10); // &ply=: open at this move (0 = the first)
+    flipped = rec.color === 'b'; view = ply >= 0 ? Math.min(ply + 1, moves.length) : 0; enterAnalysisView();
     const saved = typeof rvRestoreSaved === 'function' && rvRestoreSaved(rec.id); // a saved analysis (AnalysisStore): instant, no engine run
     render(); handled = true;
     const auto = q.get('auto') === '1';
     if (auto) { try { history.replaceState(null, '', 'game.html?review=' + encodeURIComponent(rec.id)); } catch (e) {} }
-    if (saved) { if (auto) setTimeout(() => { try { showSummary(); } catch (e) {} }, 0); else toast('Saved analysis loaded: step through it, or open the Summary'); }
+    if (cfg.variant) { if (innerWidth > 700) toast(`${GameModes.title()}: step through the game with the arrows`); } // phones: the line under the board says it
+    else if (saved) { if (auto) setTimeout(() => { try { showSummary(); } catch (e) {} }, 0); else if (ply < 0) toast('Saved analysis loaded: step through it, or open the Summary'); }
     else if (rec.mode === 'import') {
       if (auto && typeof startReview === 'function') setTimeout(() => { try { startReview(); } catch (e) {} }, 0);
       else toast('Imported game: use the arrows, or press Review for engine analysis');
-    } else toast('Review mode: use the arrows, or press Review for engine analysis');
+    } else if (auto && typeof startReview === 'function') setTimeout(() => { try { startReview(); } catch (e) {} }, 0); // Home: "Review the game"
+    else toast('Review mode: use the arrows, or press Review for engine analysis');
   } else if (q.get('new') === 'bot' || q.get('new') === 'two') {
     const tc = tcFrom((q.get('tc') || 'none').replace(/ /g, '+'));
     const go = () => {
@@ -1192,8 +1202,8 @@ function bootMulti() {
         const bot = botOf(q.get('bot')) || BOTS[2], col = ['w', 'b', 'r'].includes(q.get('color')) ? q.get('color') : 'w';
         const pf = q.get('fen') ? AnaCore.parseInput(q.get('fen')) : null; // &fen=: start from a position ("Practice vs computer" on the analysis board)
         if (pf && !pf.ok) toast(pf.error + ' Starting from the usual position.');
-        startGame({ mode:'bot', bot, color:col, tc, fen:pf && pf.ok && pf.kind === 'fen' ? Chess.toFEN(pf.game.start, 1) : undefined });
-      } else startGame({ mode:'two', color:'w', tc });
+        startGame({ mode:'bot', bot, color:col, tc, fen:pf && pf.ok && pf.kind === 'fen' ? Chess.toFEN(pf.game.start, 1) : undefined, variant:q.get('variant') });
+      } else startGame({ mode:'two', color:'w', tc, variant:q.get('variant') });
       history.replaceState(null, '', 'game.html?mode=' + cfg.mode);
     };
     // a rated bot game still in progress: resume it and ask (leaving it counts as a loss); Cancel / Escape just keeps playing it

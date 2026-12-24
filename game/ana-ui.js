@@ -85,7 +85,7 @@ function auBuild() {
   const panel = $('panel'), col = $('boardCol'); if (!panel || !col) return false;
   const head = document.createElement('div'); head.id = 'anaHead';
   head.innerHTML = `<button type="button" id="anaTitle" class="ah-title"><span class="ah-t"></span> <span class="ah-r"></span><i class="ah-pen">${auIc('pencil')}</i></button>` +
-    `<button type="button" class="ah-scan" id="anaScanBtn">${auIc('camera')} Scan a board</button>` +
+    `<button type="button" class="ah-scan" id="anaScanBtn" aria-label="Scan a board" title="Scan a board">${auIc('camera')} <span>Scan<span class="ah-long"> a board</span></span></button>` +
     `<button type="button" class="ah-b" id="anaExpBtn" aria-pressed="false" aria-label="Opening explorer" title="Opening explorer">${auIc('book-open')}</button>` +
     `<button type="button" class="ah-b" id="anaSetBtn" aria-label="Analysis settings" title="Analysis settings">${auIc('settings')}</button>` +
     '<div id="anaEvalH" aria-hidden="true"><i></i></div>';

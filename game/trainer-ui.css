@@ -57,3 +57,4 @@
 .tr-chips{ display:flex; flex-wrap:wrap; gap:6px; padding:4px 0; }
 .tr-chip{ min-height:var(--tap, 44px); padding:0 12px; border:0; border-radius:22px; background:var(--surface-2); color:var(--fg); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
 .tr-chip small{ opacity:.7; margin-left:3px; } .tr-chip[aria-pressed="true"]{ background:var(--accent); color:var(--on-accent); }
+@media (orientation:landscape) and (max-height:520px){ .tr-res .tr-badge{ display:none; } .tr-res{ padding-top:12px; } } /* the buttons fit without scrolling */

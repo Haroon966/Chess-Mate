@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Generates coach/data-embed.js: the coach JSON data inlined as globals so game.html / learn.html / coach.html work when opened
+/* Generates coach/data-embed.js: the coach JSON data inlined as globals so game.html / learn.html / settings.html work when opened
  * straight from disk (file://), where fetch() of local JSON is blocked.
  *   window.COACH_DATA = { coaches, lines, lessons }   window.COACH_AUDIO_MANIFEST = <coach/audio/manifest.json>
  * It also installs a tiny fetch shim for those 4 URLs (file:// always; http(s) only when the real fetch fails), so pages that

@@ -21,7 +21,7 @@ API
       bestSan[k]  SAN of engine best when played != best, else ''      altSan[k] up to 2 other alt SANs
       pvSan[k]    SAN of best line, up to 5 plies (array)              mateMissed[k] 'Mate in N missed' | ''
       acc {w,b}   accuracy % (null if no moves);  accYou/accOpp when youColor given
-      perf {w,b}  estimated performance rating;   phase {w:{opening,middlegame,endgame}, b:{..}} avg accuracy (null if none)
+      phase {w:{opening,middlegame,endgame}, b:{..}} avg accuracy (null if none)
       phaseN      same shape, move counts
       count {w:{label:n}, b:{label:n}}
       keyMoments  [{i,kind,loss}] (<=10, biggest swings first; kinds blunder|mistake|miss|brilliant)
@@ -33,7 +33,7 @@ API
   ReviewCore.obviousMove(Chess, state, move, prevMove, prevState, res)  true for moves that are never "great"
   ReviewCore.deepPlan(rc, done) -> [position index]   what a deeper pass should search next, most useful first
   ReviewCore.decisive(rc, states, max=3) -> [k]       the moves that decided the game, in game order
-  ReviewCore.winPct(cp), MARK, LABELS, BOOK_LINES, perfFromAcc(acc), toPgnEvalComments(res, states)
+  ReviewCore.winPct(cp), MARK, LABELS, BOOK_LINES, toPgnEvalComments(res, states)
 
 Thresholds (mover win-% lost): best = played engine move (or within 10 cp of best); excellent <=2; good <=5;
   inacc <=10; mistake <=20; blunder >20.  miss = forced mate thrown away (mover not left mated), or a win (>=75%)
@@ -41,7 +41,6 @@ Thresholds (mover win-% lost): best = played engine move (or within 10 cp of bes
   mover stays >=40%, and the move is not one that anybody would find: see obviousMove() (recapture, taking material that is simply
   free, moving an attacked piece to safety, any answer to a check, the only legal move, mate in one, a safe promotion).  brilliant = best-or-within-10cp move that sacrifices (SEE net loss >= 200 cp vs captured value),
   mover ends >=45% and was not already >=600 cp up.  book = first <=10 plies following a known line.
-Perf rating: 400 + 2400*(acc/100)^2.2, clamped 400..3000 (monotone; ~ 50% -> 920, 80% -> 1860, 95% -> 2630).
 Phases (by ply index of the move): opening = ply < 20; else endgame when non-pawn non-king material of both sides
   <= 2400 cp (e.g. Q+R+B+N total), otherwise middlegame.
 */
@@ -97,7 +96,6 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
   const same = (a, b) => !!a && !!b && a.from === b.from && a.to === b.to && (a.promo || null) === (b.promo || null);
   const stripSan = (s) => String(s).replace(/[+#!?]/g, '');
   const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
-  const perfFromAcc = (acc) => (acc == null ? null : Math.round(Math.max(400, Math.min(3000, 400 + 2400 * Math.pow(Math.max(0, acc) / 100, 2.2)))));
 
   function npMaterial(st) {
     let t = 0;
@@ -326,7 +324,6 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
     }
 
     const acc = { w: avg(accArr.w), b: avg(accArr.b) };
-    const perf = { w: perfFromAcc(acc.w), b: perfFromAcc(acc.b) };
     const phase = { w: {}, b: {} }, phaseN = { w: {}, b: {} };
     for (const c of ['w', 'b']) for (const p of ['opening', 'middlegame', 'endgame']) { phase[c][p] = avg(ph[c][p]); phaseN[c][p] = ph[c][p].length; }
 
@@ -342,8 +339,8 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
     const mistakeIdx = [];
     for (let k = 0; k < n; k++) if (['mistake', 'blunder', 'miss'].includes(cls[k]) && (!you || states[k].turn === you)) mistakeIdx.push(k);
 
-    const out = { E, mateE, wp, cls, tactic, loss, wpLoss, bestSan, altSan, pvSan, mateMissed, gap, acc, perf, phase, phaseN, count, keyMoments, mistakeIdx, you, mark: MARK, labels: LABELS };
-    if (you) { out.accYou = acc[you]; out.accOpp = acc[you === 'w' ? 'b' : 'w']; out.perfYou = perf[you]; out.perfOpp = perf[you === 'w' ? 'b' : 'w']; }
+    const out = { E, mateE, wp, cls, tactic, loss, wpLoss, bestSan, altSan, pvSan, mateMissed, gap, acc, phase, phaseN, count, keyMoments, mistakeIdx, you, mark: MARK, labels: LABELS };
+    if (you) { out.accYou = acc[you]; out.accOpp = acc[you === 'w' ? 'b' : 'w']; }
     return out;
   }
 
@@ -371,6 +368,6 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
     });
   }
 
-  const api = { build, obviousMove, deepPlan, decisive, tacticOf, missedTactics, mergeTactics, uciOf, TACTICS_KEY, TACTICS_CAP, winPct, MARK, LABELS, BOOK_LINES, perfFromAcc, toPgnEvalComments };
+  const api = { build, obviousMove, deepPlan, decisive, tacticOf, missedTactics, mergeTactics, uciOf, TACTICS_KEY, TACTICS_CAP, winPct, MARK, LABELS, BOOK_LINES, toPgnEvalComments };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ReviewCore = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -61,7 +61,7 @@
       if (!e || !Array.isArray(e.mist)) return;
       e.mist.forEach((m) => {
         if (!m || (e.you && m.side && m.side !== e.you)) return;
-        out.push({ fen: m.fen, bestUci: m.bestUci, best: m.best, played: m.played, kind: m.kind, loss: typeof m.loss === 'number' ? m.loss : null, phase: m.phase, ply: m.i,
+        out.push({ fen: m.fen, bestUci: m.bestUci, best: m.best, played: m.played, kind: m.kind, loss: typeof m.loss === 'number' ? m.loss : null, phase: m.phase, ply: m.i, cause: m.cause || null,
           alts: m.alts, gid: e.gid || null, date: e.date || e.t || 0, opp: e.opp || '', src: e.src || '', from: 'analysis' });
       });
     });
@@ -114,7 +114,8 @@
   const learned = (rec) => !!rec && rec.box >= MAX_BOX;
   function filter(items, f) {
     f = f || {};
-    return (items || []).filter((it) => (!f.kind || f.kind === 'all' || it.kind === f.kind) && (!f.phase || f.phase === 'all' || it.phase === f.phase) && (!f.gid || f.gid === 'all' || it.gid === f.gid));
+    return (items || []).filter((it) => (!f.kind || f.kind === 'all' || it.kind === f.kind) && (!f.phase || f.phase === 'all' || it.phase === f.phase) && (!f.gid || f.gid === 'all' || it.gid === f.gid) &&
+      (!f.cause || it.cause === f.cause) && (!f.from || it.date >= f.from) && (!f.to || it.date < f.to));
   }
   function counts(items, srs, now) {
     srs = srs || {}; now = now == null ? Date.now() : now;
