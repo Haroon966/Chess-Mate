@@ -22,6 +22,11 @@
       pic: () => pic([[4, 0, 'black_king'], [3, 1, 'black_pawn'], [4, 1, 'black_pawn'], [1, 3, 'white_knight']], [[2, 1]], [1, 3, 2, 1]),
       how: ['A piece you capture changes colour and goes to your hand, the row beside the board.', 'Instead of moving, you may drop a piece from your hand on any empty square: tap it, then tap the square, or drag it there. A drop may block a check or give mate.',
         'Pawns cannot be dropped on the first or last rank.', 'A promoted piece turns back into a pawn when it is captured.', 'Checkmate wins, but it only counts if no drop can stop it.'] },
+    { id: 'fog', name: 'Fog of war', line: 'You see only the squares your pieces can move to. Win by taking the king.',
+      pic: () => pic([[0, 3, 'white_king'], [2, 3, 'white_rook'], [2, 0, 'black_knight'], [1, 2, 'white_pawn']], [[0, 0, 'dark'], [3, 0, 'dark'], [4, 0, 'dark'], [5, 0, 'dark'], [0, 1, 'dark'], [3, 1, 'dark'], [4, 1, 'dark'], [5, 1, 'dark'], [3, 2, 'dark'], [4, 2, 'dark'], [5, 2, 'dark']]),
+      how: ['You see your own pieces and the squares they can move to. All other squares are dark.', 'Take the other king to win. There is no check and no warning, so a king may also castle or step into danger.',
+        'A pawn sees a diagonal square only when it can capture there, and never the piece that blocks it.', 'The other player\'s moves show as ? in the move list. When you lose a piece you see where.',
+        'Moves cannot be taken back. The whole board is shown after the game.'] },
   ];
   const get = (id) => LIST.find((m) => m.id === (id || '')) || LIST[0];
   const name = (id) => get(id).name;
@@ -47,6 +52,7 @@ ${cur ? `<button type="button" class="ckpill mhow" data-how="${cur}">How ${esc(n
     if (root.Store) root.Store.setJSON(SEEN, Object.assign({}, root.Store.getJSON(SEEN, {}), { [m.id]: 1 }));
     const o = { title: esc(m.name), kind: 'howto', html: howHtml(m), buttons: [{ text: btn || 'Close', cls: 'primary', fn: done }] };
     if (typeof root.modal === 'function') root.modal(o); else dialog(o); // app.js has the dialog on the board pages
+    document.querySelectorAll('#modal, #modal .mcard, #modal .mbody').forEach((e) => { e.scrollTop = 0; }); // the focused button is at the end: start reading at the top
   }
   function dialog(o) { // the same dialog on pages without app.js (Play, Two players)
     const box = document.getElementById('modal'), from = document.activeElement; if (!box) return;

@@ -25,6 +25,7 @@ The app is designed for phones first (tested at 360×640, 390×844, 430×932 and
 - Home shows one next step with one button, your latest three games and today's goal. Everything else is in the tab bar.
 - Practice shows what to practise now with one button, and a plain list of everything there is to practise.
 - The game, puzzles and running chess clock are full screen; every tap target is at least 44 px; safe areas (notches) are respected.
+- Game mode (on Play and Two players): Standard, King of the hill, Crazyhouse or Fog of war. The rules are in `game/variants.js`, the bots for these modes in `game/variant-bot.js`; run `node build-worker.js` in `game/` after changing them. Tests: `node test_variants.js` and `node game/scripts/test-modes.js`.
 
 ## The next step
 `game/next-step.js` picks the one thing Home and Practice suggest. The rules are fixed, pure and tested (`game/test_next_step.js`); the first one that applies wins.

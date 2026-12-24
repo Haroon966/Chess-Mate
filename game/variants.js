@@ -1,5 +1,5 @@
-// variants.js: rules of the other game modes (king of the hill, crazyhouse). Browser (global Variants), worker and Node.
-// A position of a mode is the usual engine.js state plus `v`, the mode's id ('koth', 'zh'). Standard positions have no `v`.
+// variants.js: rules of the other game modes (king of the hill, crazyhouse, fog of war). Browser (global Variants), worker and Node.
+// A position of a mode is the usual engine.js state plus `v`, the mode's id ('koth', 'zh', 'fog'). Standard positions have no `v`.
 // Loading this file wraps the public functions of Chess, PGN and Bot with one test, "does this position carry a `v`?": without it the
 // original function runs. engine.js and bot.js are not changed and their searches call their own inner functions, so standard chess keeps
 // its behaviour and speed.
@@ -14,6 +14,13 @@
 //                     Notation N@f3; FEN with the hands in [] and ~ after a promoted piece. A dropped rook does not bring castling back.
 //                     No draw for lack of material and none by the 50-move rule: pieces do not leave the game (python-chess and Lichess do the
 //                     same: CrazyhouseBoard in https://github.com/niklasf/python-chess/blob/master/chess/variant.py). Threefold repetition stays.
+//   Fog of war        https://en.wikipedia.org/wiki/Dark_chess and https://support.chess.com/en/articles/8708650 : a player sees his own pieces and the
+//   (dark chess)      squares they can move to; hidden squares are marked, so they are not mistaken for empty ones. A pawn does not see what blocks
+//                     it, and sees a diagonal square only when it can capture there. No check, no checkmate, no warning: the game is won by
+//                     taking the king, and the king may move into, stay in and castle out of, through or into an attack. An en passant capture is
+//                     allowed; the pawn that can be taken and the square it passed are shown to the capturing player for that one turn.
+//                     The sources do not mention draws. Used here: no legal move, threefold repetition and 50 moves are draws as usual, and
+//                     there is none for lack of material, because a lone king can still take a king.
 (function (root) {
   'use strict';
   const isNode = typeof module !== 'undefined' && typeof require !== 'undefined';
@@ -100,6 +107,45 @@
     },
   };
 
+  // ---------------------------------------------------------------- fog of war
+  // A full position is { ...state, v:'fog' }. mask(s, me) is what `me` sees of it: hidden squares are null on the board and 1 in `hid`, `eyes` = me.
+  // The moves of a masked position are the same as those of the full one, as every square a piece can go to is visible.
+  const CASTLE = [['K', 'castleK', 2, [1, 2], 3], ['Q', 'castleQ', -2, [-1, -2, -3], -4]];
+  function fogMoves(s) {
+    const b = s.board, me = s.turn, home = me === 'w' ? 60 : 4, out = [];
+    for (const m of STD.pseudo(s)) if (m.flag !== 'castleK' && m.flag !== 'castleQ' && !(s.hid && (s.hid[m.to] || (m.flag === 'double' && s.hid[(m.from + m.to) >> 1])))) out.push(m);
+    if (b[home] === me + 'K') for (const [side, flag, d, free, rook] of CASTLE)
+      if (s.castle[me + side] && b[home + rook] === me + 'R' && free.every((k) => !b[home + k] && !(s.hid && s.hid[home + k]))) out.push({ from: home, to: home + d, flag });
+    return out;
+  }
+  function mask(s, me) {
+    const hid = new Uint8Array(64).fill(1), b = s.board; let ep = -1;
+    if (me) {
+      for (let i = 0; i < 64; i++) if (b[i] && b[i][0] === me) hid[i] = 0;
+      for (const m of fogMoves(Object.assign({}, s, { turn: me, ep: s.turn === me ? s.ep : -1 }))) { hid[m.to] = 0; if (m.flag === 'ep') { ep = m.to; hid[m.to + (me === 'w' ? 8 : -8)] = 0; } }
+    }
+    return { board: b.map((p, i) => (hid[i] ? null : p)), turn: s.turn, castle: { wK: me === 'w' && s.castle.wK, wQ: me === 'w' && s.castle.wQ, bK: me === 'b' && s.castle.bK, bQ: me === 'b' && s.castle.bQ }, ep, half: 0, v: 'fog', hid, eyes: me };
+  }
+  // where the piece taken by move m stood in position s, or -1
+  const takenAt = (s, m) => (m.flag === 'ep' ? m.to + (s.turn === 'w' ? 8 : -8) : s.board[m.to] ? m.to : -1);
+  // Everything the player `me` knows: his view now, his views of the game so far (64 characters: own and visible pieces, '.' visible and empty,
+  // '?' hidden) and what he took himself. The bot is given this and nothing else.
+  function fogView(list, moves, me) {
+    const see = (s) => { const k = mask(s, me); let t = ''; for (let i = 0; i < 64; i++) { const p = k.board[i]; t += k.hid[i] ? '?' : !p ? '.' : p[0] === me ? p[1] : p[1].toLowerCase(); } return t; };
+    const past = list.map((s, i) => ({ see: see(s), took: i && list[i - 1].turn === me ? takenAt(list[i - 1], moves[i - 1]) : -1, mine: i ? list[i - 1].turn === me : null }));
+    return Object.assign(mask(list[list.length - 1], me), { past, usual: STD.posKey(list[0]) === STD.posKey(STD.newGame()) });
+  }
+  const gone = (s) => (kingSq(s.board, 'w') < 0 ? 'w' : kingSq(s.board, 'b') < 0 ? 'b' : null); // whose king was taken (full positions only)
+  RULES.fog = {
+    start: (fen) => tagged(fen ? STD.fromFEN(fen) : STD.newGame(), 'fog'),
+    legal: (s) => (!s.hid && gone(s) ? [] : fogMoves(s)), pseudo: fogMoves,
+    apply: (s, m) => tagged(STD.apply(s, m), 'fog'),
+    status(s) { return !s.hid && gone(s) ? 'kingtaken' : fogMoves(s).length ? 'ok' : 'stalemate'; },
+    end(s) { const g = gone(s); return g ? { winner: opp(g), kind: 'king', text: `${name(opp(g))} took the ${g === 'w' ? 'white' : 'black'} king` } : null; },
+    fifty: true, inCheck: () => false, fen: STD.toFEN, hash: (s) => Bot.hash.std(s),
+    key: (s) => STD.posKey(Object.assign({}, s, { ep: -1 })) + (s.ep >= 0 && fogMoves(s).some((m) => m.flag === 'ep') ? 'e' + s.ep : ''),
+  };
+
   // How a finished game of a mode ended, or null when it goes on. `same` = how often the position has occurred.
   function end(s, same) {
     const R = RULES[s.v], e = R.end(s); if (e) return e;
@@ -127,8 +173,8 @@
 
   // ---------------------------------------------------------------- PGN: the Variant tag picks the mode when a game is read, and names it when one is written
   // Tag names as on Lichess and in python-chess ("King of the Hill"); reading ignores case, spaces and hyphens.
-  const TAG = { koth: 'King of the Hill', zh: 'Crazyhouse' };
-  const ALIAS = { kingofthehill: 'koth', koth: 'koth', crazyhouse: 'zh', zh: 'zh' };
+  const TAG = { koth: 'King of the Hill', zh: 'Crazyhouse', fog: 'Fog of War' };
+  const ALIAS = { kingofthehill: 'koth', koth: 'koth', crazyhouse: 'zh', zh: 'zh', fogofwar: 'fog', fog: 'fog', darkchess: 'fog' };
   const fromTag = (t) => ALIAS[String(t || '').toLowerCase().replace(/[\s_-]+/g, '')] || null;
   const tagOf = (text) => { const m = /^\s*\[Variant\s+"([^"]*)"\]/im.exec(String(text || '')); return m ? fromTag(m[1]) : null; };
   if (PGN) {
@@ -173,6 +219,6 @@
 
   // start(v, fen): the first position of a game; v empty = standard chess
   const start = (v, fen) => (RULES[v] ? RULES[v].start(fen || null) : fen ? STD.fromFEN(fen) : STD.newGame());
-  const api = { start, end, DROP, HILL, onHill, RULES, TAG, fromTag, tagOf, STD, has: (v) => !!RULES[v] };
+  const api = { start, end, DROP, HILL, onHill, mask, fogView, takenAt, RULES, TAG, fromTag, tagOf, STD, has: (v) => !!RULES[v] };
   if (typeof module !== 'undefined') module.exports = api; else root.Variants = api;
 })(this);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* The other game modes in a browser (Playwright global module + system Chrome / chromium):
- *   node game/scripts/test-modes.js [--only koth,zh,standard] [--shots <dir>]
+ *   node game/scripts/test-modes.js [--only koth,zh,fog,standard] [--shots <dir>]
  * For each mode on phones and in landscape: the choice on Play and Two players, "How it works", a game against a bot, a game for two on
  * one phone, the result, history, stepping through, reload, layout (no sideways scroll, 44 px targets). Exit code 1 when a check fails.
  */
@@ -160,6 +160,66 @@ const PHONE = [360, 640], SIZES = [[320, 568], [360, 640], [390, 844], [640, 360
     for (const s of SIZES) { const full = 'r1b1k2r/ppp2ppp/8/8/8/8/PPP2PPP/R1B1K2R[QRBNPPPqrbnpp] w - -';
       for (const o of ['two', 'bot']) { const p = await phone(s, seen); p.what = `zh ${o} ${s.join('x')}`; await p.open(F('zh', o) + '&bot=zain&color=w&tc=' + encodeURIComponent('10+0')); await from(p, full); await p.layout('board, full hands, clock');
         log(p.what + ': the bars fit', await p.evaluate(() => ['topBar', 'botBar'].every((i) => { const b = document.getElementById(i); return b.scrollWidth <= b.clientWidth + 1 && [...b.children].filter((e) => e.getClientRects().length).every((e) => e.getBoundingClientRect().right <= innerWidth + 1); }))); await p.shot(`zh-9-${o}-${s.join('x')}`); await p.end(); } }
+  };
+  T.fog = async () => {
+    await choose('fog', 'Fog of war');
+    // what the page shows and says about the board: all of its HTML, without the elements that count time
+    const page = (p) => p.evaluate(() => { const d = document.body.cloneNode(true); d.querySelectorAll('script, style, .clock, #toast').forEach((e) => e.remove()); return d.innerHTML.replace(/focus-visible/g, ''); });
+    const squares = (p) => p.evaluate(() => ({ dark: [...document.querySelectorAll('.sq.fogsq')].map((e) => +e.dataset.i), img: [...document.querySelectorAll('.sq.fogsq img')].length, aria: [...document.querySelectorAll('.sq.fogsq')].every((e) => /, hidden/.test(e.getAttribute('aria-label')) && !/white|black|empty/.test(e.getAttribute('aria-label'))) }));
+    const uncover = async (p) => { await p.waitForSelector('#fogShow'); await p.tap('#fogShow'); await sleep(80); };
+    { // two players: the cover, the views, taking the king
+      const p = await phone(PHONE, seen); p.what = 'fog two players'; await p.open(F('fog') + '&tc=5%2B0');
+      let q = await squares(p); log(p.what + ': the first view is dark from the fifth rank up', q.dark.length === 32 && q.dark.every((i) => i < 32) && !q.img && q.aria, q.dark.length);
+      await p.tapSq('e7'); log(p.what + ': tapping a dark square shows nothing', await p.evaluate(() => selected === -1 && !document.querySelector('.hint, .sel')));
+      await p.shot('fog-0-first-view'); await p.mv('e2', 'e4'); log(p.what + ': a moment to see the move, but no second one', !(await p.$('#fogCover'))); await p.mv('d2', 'd4'); await p.tapSq('e7');
+      log(p.what + ': the other side cannot be moved before the cover', await p.evaluate(() => moves.length === 1 && selected === -1)); await p.waitForSelector('#fogCover'); await sleep(100); await p.shot('fog-5-cover');
+      log(p.what + ': the cover names the next player and fills the screen', /Pass the phone to Black/.test(await p.textContent('#fogCover')) && await p.evaluate(() => { const r = document.getElementById('fogCover').getBoundingClientRect(); return r.width === innerWidth && r.height === innerHeight && [[5, 5], [180, 300], [350, 630]].every(([x, y]) => document.elementFromPoint(x, y).closest('#fogCover')); }));
+      q = await squares(p); log(p.what + ': nothing behind the cover either', q.dark.length === 64 && !(await p.$('#board .sq img')) && !(await p.evaluate(() => /e4/.test($('moves').textContent)))); await p.layout('cover');
+      await p.evaluate(() => { clk.run = 'b'; clk.t0 = Date.now(); }); await sleep(700); log(p.what + ': the clock waits behind the cover', await p.evaluate(() => remain('b') > 299600), await p.evaluate(() => remain('b')));
+      await p.keyboard.press('Escape'); await p.keyboard.press('ArrowLeft'); await sleep(50); log(p.what + ': Escape and the arrow keys do not lift it', !!(await p.$('#fogCover')) && !(await p.$('#board .sq img')));
+      await p.evaluate(() => { clk.run = null; }); await uncover(p); q = await squares(p);
+      log(p.what + ': black sees his own side, at the bottom, and not the white move', await p.evaluate(() => flipped) && q.dark.length === 32 && q.dark.every((i) => i > 31) && !q.img && /\?/.test(await p.textContent('#moves')) && !/e4/.test(await p.evaluate(() => $('moves').innerHTML + $('gameInfo').innerHTML)));
+      await p.evaluate(() => openMoveList()); log(p.what + ': also not in the full move list', !/e4/.test(await p.textContent('#mlAll'))); await p.evaluate(() => { closeModal(); openShare(); }); log(p.what + ': no PGN during the game', !(await p.isVisible('#modal')) && /after the game/.test(await p.textContent('#toast')));
+      log(p.what + ': no take back', await p.evaluate(() => { takeback(); return moves.length === 1 && $('undoBtn').disabled; }));
+      await p.evaluate(() => goto(0)); q = await squares(p); log(p.what + ': stepping back shows the same player\'s view', q.dark.length === 32 && !q.img); await p.evaluate(() => goto(1));
+      await p.mv('d7', 'd5'); await uncover(p); await p.mv('e4', 'd5'); log(p.what + ': what you took is listed', await p.evaluate(() => /black_pawn/.test($('botBar').innerHTML) && /\+1/.test($('botBar').textContent))); await uncover(p);
+      log(p.what + ': a lost piece: where, but not by which piece', await p.evaluate(() => /\?xd5/.test($('moves').textContent) && !/exd5/.test($('moves').textContent) && document.querySelector('.sq.last').dataset.i === '27' && document.querySelectorAll('.sq.last').length === 1), await p.textContent('#moves'));
+      await p.reload(); await p.waitForFunction(() => typeof positions !== 'undefined' && positions); await sleep(300); log(p.what + ': a resumed game starts covered', !!(await p.$('#fogCover')) && !(await p.$('#board .sq img')) && await p.evaluate(() => moves.length === 3));
+      await uncover(p); await p.mv('d8', 'd5'); await uncover(p); await p.mv('d1', 'h5'); await uncover(p); await p.mv('h7', 'h6'); await uncover(p); await p.shot('fog-4-mid-game');
+      await p.mv('h5', 'f7'); await uncover(p); log(p.what + ': an attacked king gets no warning', await p.evaluate(() => !document.querySelector('.chk, .chkr, .can, .badge') && !/check/i.test($('status').textContent + $('moves').textContent))); await p.mv('a7', 'a6'); await uncover(p);
+      await p.mv('f7', 'e8'); await sleep(900); const s = await state(p); log(p.what + ': taking the king wins', s.over && s.text === 'White took the black king', JSON.stringify(s)); q = await squares(p);
+      log(p.what + ': the whole board is shown then', !q.dark.length && !/\?/.test(await p.textContent('#moves')) && !(await p.$('#fogCover'))); await p.shot('fog-6-result'); await sleep(1300); log(p.what + ': and no cover comes', !(await p.$('#fogCover')));
+      const pgn = await p.evaluate(() => PGN.build(currentGame())); log(p.what + ': PGN', /\[Variant "Fog of War"\]/.test(pgn) && /Qxe8 1-0/.test(pgn)); await p.evaluate(() => closeModal());
+      await history(p, 'Fog of war'); q = await squares(p); log(p.what + ': a game from My Games is fully shown', !q.dark.length); await p.end();
+    }
+    { // Back on the cover leaves the page and never lifts the cover
+      const p = await phone(PHONE, seen); p.what = 'fog back'; await p.open('two-player.html'); await p.open(F('fog')); await p.mv('e2', 'e4'); await p.waitForSelector('#fogCover'); await sleep(100); await p.goBack().catch(() => {}); await sleep(600);
+      log(p.what + ': the Back button leaves the game', /two-player/.test(p.url()), p.url()); await p.open('game.html?mode=two'); await sleep(150); log(p.what + ': the game is kept, covered', !!(await p.$('#fogCover')) && await p.evaluate(() => moves.length === 1)); await p.end();
+    }
+    { // against a bot: two games that differ only in hidden pieces look, sound and are sent to the bot the same
+      const run = async (reply) => {
+        const p = await phone(PHONE, seen); p.what = 'fog bot'; await p.open('play.html'); await p.open(F('fog', 'bot') + '&bot=chloe&color=w&tc=none');
+        await p.evaluate((r) => { window.heard = []; const f = window.sfx; window.sfx = (n) => { window.heard.push(n); f(n); }; window.vib = []; navigator.vibrate = (n) => { window.vib.push(n); return true; }; window.anims = []; const a = Element.prototype.animate; Element.prototype.animate = function (k, o) { window.anims.push(JSON.stringify(k)); return a.call(this, k, o); };
+          window.asked = []; const l = r.slice(); window.ask = (m) => { window.asked.push(JSON.stringify([m.state, m.history, m.ply])); const t = l.shift(), s = last(); return Promise.resolve({ move: PGN.parseSAN(s, t) }); }; newGame(); gameId = 'same'; }, reply);
+        const shots = []; for (const [a, b] of [['e2', 'e4'], ['g1', 'f3'], ['b1', 'c3'], ['a2', 'a3']]) { const n = await p.evaluate(() => moves.length); await p.mv(a, b); shots.push(await page(p)); await p.waitForFunction((k) => moves.length >= k + 2, n); await sleep(350); shots.push(await page(p)); await p.tapSq('c7'); await p.tapSq('c5'); shots.push(await page(p)); }
+        const r = await p.evaluate(() => ({ heard: heard.join(), vib: vib.join(), anims: anims.join(), moves: sans.join(' '), asked: asked.slice() })); r.shots = shots; r.p = p; return r;
+      };
+      // black castles in the first game and shuffles in the second
+      const A = await run(['Nh6', 'g6', 'Bg7', 'O-O']), B = await run(['Nh6', 'f6', 'g6', 'Rg8']), p = A.p; p.what = 'fog bot';
+      const bad = A.shots.findIndex((h, i) => h !== B.shots[i]); if (bad >= 0) { const x = A.shots[bad], y = B.shots[bad]; let i = 0; while (x[i] === y[i]) i++; console.log(bad, x.slice(i - 150, i + 80), '\n', y.slice(i - 150, i + 80)); }
+      log(p.what + ': the page is the same whatever is hidden', bad < 0 && A.moves !== B.moves, `${A.shots.length} pages, ${A.moves} / ${B.moves}`); log(p.what + ': also sounds, vibration and animation', A.heard === B.heard && A.vib === B.vib && A.anims === B.anims, A.heard);
+      log(p.what + ': the bot gets its own view only', A.asked.every((t) => { const [s, h] = JSON.parse(t); return s.eyes === 'b' && !h.length && s.board.every((x, i) => !(s.hid[i] && x)); }));
+      log(p.what + ': no premove, no squares of the bot', await p.evaluate(() => !premoveMode() && !premove)); await B.p.end(); await p.end();
+    }
+    { // a bot from the worker, to the end
+      const p = await phone(PHONE, seen); p.what = 'fog bot game'; await p.open(F('fog', 'bot') + '&bot=tariq&color=b&tc=10%2B0'); await p.waitForFunction(() => moves.length >= 1, null, { timeout: 20000 });
+      log(p.what + ': the bot opens, black sees no white piece', await p.evaluate(() => /^\W*1\.\W*\?/.test($('moves').textContent) && !document.querySelector('#board img[src*=white]')), await p.textContent('#moves'));
+      await p.mv('e7', 'e6'); await p.waitForFunction(() => moves.length >= 3, null, { timeout: 20000 }); log(p.what + ': it answers', true); await p.evaluate(() => offerDraw()); await sleep(100); log(p.what + ': answers a draw offer', /draw/.test(await p.textContent('#toast'))); await p.shot('fog-7-bot');
+      await p.reload(); await p.waitForFunction(() => typeof positions !== 'undefined' && positions); await sleep(300); let q = await squares(p); log(p.what + ': resumed in the fog, without a cover', q.dark.length > 10 && !q.img && !(await p.$('#fogCover')));
+      await p.evaluate(() => resign()); await p.click('#modal .danger'); await sleep(800); q = await squares(p); log(p.what + ': resigning shows the board', !q.dark.length && /do not change your rating/.test(await p.textContent('#modal')));
+      log(p.what + ': stored as unrated', await p.evaluate(() => { const r = Store.history.list()[0]; return r.variant === 'fog' && !!r.unrated && !Rating.state().n; })); await p.end();
+    }
+    for (const s of SIZES) { const p = await phone(s, seen); p.what = 'fog ' + s.join('x'); await p.open(F('fog') + '&tc=5%2B0'); await p.layout('board'); if (s[0] === 640) await p.shot('fog-9-landscape'); await p.mv('e2', 'e4'); await p.waitForSelector('#fogCover'); await p.layout('cover'); log(p.what + ': the cover button is in view', await p.evaluate(() => { const r = document.getElementById('fogShow').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })); await p.end(); }
   };
   T.standard = async () => { // nothing of the modes shows in standard chess, and a game saved before the modes existed still opens
     const old = { v: 1, ana: false, id: 'old1', mode: 'bot', bot: 'chloe', human: 'w', color: 'w', tc: null, fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', flipped: false, moves: [[52, 36, null], [12, 28, null]], clk: null, result: null, fl: {} };
