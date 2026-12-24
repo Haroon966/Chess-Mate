@@ -179,8 +179,8 @@
   }
   function histActions(rec) {
     const G = GR(), m = G.fromHistory(rec, { bots: BOTS, tcOf, acc: accMap([rec]) }), out = [
-      { act: 'review', href: 'game.html?review=' + encodeURIComponent(rec.id), icon: 'chart-column', label: m.analysed ? 'Open review' : 'Analyse' }];
-    if (rec.pgn) out.push({ act: 'board', href: 'analyze.html?hist=' + encodeURIComponent(rec.id), icon: 'search', label: 'Open on the analysis board' });
+      { act: 'review', href: 'game.html?review=' + encodeURIComponent(rec.id), icon: 'chart-column', label: rec.variant ? 'Open game' : m.analysed ? 'Open review' : 'Analyse' }];
+    if (rec.pgn && !rec.variant) out.push({ act: 'board', href: 'analyze.html?hist=' + encodeURIComponent(rec.id), icon: 'search', label: 'Open on the analysis board' });
     out.push({ act: 'copy', icon: 'clipboard', label: 'Copy PGN' }, { act: 'dl', icon: 'download', label: 'Download PGN' });
     if (rec.mode === 'import' && extUrl(rec.url)) out.push({ act: 'ext', href: rec.url, ext: true, icon: 'external-link', label: 'Open on ' + (SRC_NAME[rec.src] || 'the site') });
     out.push({ act: 'del', icon: 'trash-2', label: 'Delete', danger: true });

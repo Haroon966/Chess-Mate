@@ -178,7 +178,7 @@
   // Store.history records with a PGN and no saved analysis, newest first
   function pending(records, analysedIds) {
     const has = analysedIds instanceof Set ? analysedIds : new Set(analysedIds || []);
-    return (Array.isArray(records) ? records : []).filter((r) => r && r.id && r.pgn && !has.has(r.id) && (typeof r.moves !== 'number' || r.moves >= 2))
+    return (Array.isArray(records) ? records : []).filter((r) => r && r.id && r.pgn && !r.variant && !has.has(r.id) && (typeof r.moves !== 'number' || r.moves >= 2))
       .slice().sort((a, b) => (b.date || 0) - (a.date || 0));
   }
 

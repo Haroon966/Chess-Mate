@@ -324,6 +324,7 @@ function startReview() {
   if (explore) exEnd(false); // a review is always of the game, never of a side line
   if (retry) return toast('Finish or exit the retry first');
   if (lesson() || !positions || !moves.length) return toast('Play a move first');
+  if (cfg.variant) return toast('The engine review is for standard chess');
   if (rvOK()) { revShow = true; render(); return showSummary(); }
   if (thinking) return toast('Wait for the bot to move');
   rvLoadSf().then(() => startReviewDialog());
@@ -623,7 +624,7 @@ const exBusy = () => !!(explore && explore.busy);
 const exKey = (s) => Chess.posKey(s) + (s.half >= 100 ? '|50' : '');
 function exCan() { // may a board move start / extend a side line right now?
   try {
-    if (retry || typeof ExploreCore === 'undefined') return false; // the retry drill owns the board until it ends
+    if (retry || cfg.variant || typeof ExploreCore === 'undefined') return false; // the retry drill owns the board until it ends
     if (explore) return true;
     if (!positions || page !== 'game' || lesson() || thinking) return false;
     if (cfg.ana) return document.body.dataset.page === 'analyze' && !atLatest(); // analysis board: a move at an earlier position starts a side line
@@ -889,10 +890,11 @@ function gameOptions() { // bot / friend game: everything of the desktop #acts m
     gbRow({ b: 'hintBtn' }, 'lightbulb', 'Hint', 'The coach points at a good move') + gbRow({ b: 'newBtn' }, 'plus', 'New game') + gbRow({ b: 'flipBtn' }, 'refresh-cw', 'Flip board') +
     gbRow({ b: 'resignBtn' }, 'flag', 'Resign', two ? 'Choose who resigns' : '') + gbRow({ b: 'drawBtn' }, 'handshake', two ? 'Draw' : 'Offer a draw') +
     gbRow({ b: 'reviewBtn' }, 'chart-column', 'Review game', 'Engine analysis of every move') + gbRow({ o: 'moves' }, 'list', 'All moves') +
-    gbRow({ b: 'pgnBtn' }, 'clipboard', 'PGN / FEN', 'Copy, download or load a game') + gbSound(),
-    (o) => { if (o === 'moves') { closeModal(); if (window.openMoveList) openMoveList(); return true; } });
+    gbRow({ b: 'pgnBtn' }, 'clipboard', 'PGN / FEN', 'Copy, download or load a game') + (variantOn() ? gbRow({ o: 'how' }, 'book-open', 'How it works', GameModes.title()) : '') + gbSound(),
+    (o) => { if (o === 'how') { closeModal(); Modes.how(cfg.variant); return true; } if (o === 'moves') { closeModal(); if (window.openMoveList) openMoveList(); return true; } });
 }
 function rvmOptions() { // analysis view of a saved / imported game
+  if (variantOn()) return GameModes.rvOptions();
   const auto = exAuto(), ok = rvOK(), canShare = ok && window.ShareCard && typeof ShareCard.open === 'function';
   const list = cfg.mode === 'import' ? 'import.html' : 'history.html';
   const seg = `<div class="uirow uiseg" role="group" aria-label="Explore opponent"><i class="uirow-i">${rvIc('route')}</i><span class="uirow-t">Explore: opponent<span class="uirow-s">Who answers your side-line moves</span></span><span class="seg"><button type="button" data-o="auto" aria-pressed="${auto}" class="${auto ? 'on' : ''}">${rvIc('cpu')} Engine</button><button type="button" data-o="both" aria-pressed="${!auto}" class="${!auto ? 'on' : ''}">${rvIc('users')} Me</button></span></div>`;
@@ -962,6 +964,7 @@ function anaLinesSet(on) { // analyze.html: engine-lines panel under the board (
 }
 function rvmSlimHtml() { // one line between the board and your row: the move's class badge + "Best was ..."
   if (explore) return '';
+  if (variantOn()) return GameModes.slim();
   if (retry) return rvRetrySlim();
   if (view > 0 && (illegalAt(view - 1) || (rvOK() && rvUnjudged(view - 1)))) return rvUnjudgedText(view - 1);
   if (!rvOK()) return `<span class="sub">${rvIc('sparkles')} Tap <b>Review</b> for the engine analysis</span>`;
@@ -1000,7 +1003,7 @@ function gbPaint() { // after every render (app.js) and review-panel repaint: sl
   bk.disabled = view === 0; fw.disabled = view >= positions.length - 1;
   if (m === 'game') { const u = $('undoBtn'); mb.disabled = !u || u.disabled; }
   else { mb.disabled = false; mb.classList.toggle('done', (m === 'rv' || m === 'ana') && rvOK()); }
-  mb.removeAttribute('aria-pressed');
+  mb.removeAttribute('aria-pressed'); mb.hidden = !!cfg.variant && m === 'rv'; // no engine review in the other game modes
   b.classList.toggle('retrying', !!retry);
   const s = $('gSlim'); if (s) s.innerHTML = m === 'rv' ? rvmSlimHtml() : m === 'ana' ? anaSlimHtml() : '';
   if (m === 'ana' && typeof anaUiPaint === 'function') anaUiPaint(); // ana-ui.js: title, opening name, explorer, phone eval bar

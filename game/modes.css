@@ -1,0 +1,19 @@
+/* modes.css: the other game modes (modes.js, modes-game.js): the "How it works" dialog, and what these modes add to the board screen. */
+.mhow{ margin:14px 0 0; }
+.howbody{ font-size:16px; line-height:1.45; }
+.howbody ul{ margin:12px 0 4px; padding-left:20px; } .howbody li{ margin:0 0 8px; }
+.howpic{ display:block; width:min(240px,100%); height:auto; border-radius:8px; }
+.howpic .ml{ fill:var(--lightsq); } .howpic .md{ fill:var(--darksq); }
+.howpic .mm{ fill:none; stroke:#fff; stroke-width:2; } .howpic .mh{ fill:#3b3936; }
+.howpic .ma{ fill:none; stroke:var(--accent); stroke-width:6; stroke-linecap:round; }
+
+/* ---------- board screen of a mode (body[data-variant]) ---------- */
+body[data-variant] #coachBox, body[data-variant] #eval{ display:none !important; } /* the coach and the evaluation bar know standard chess only */
+body[data-variant] #hintBtn, body[data-variant] #reviewBtn, body[data-variant] #gBar [hidden]{ display:none !important; }
+body[data-variant]{ --coach-h:0px; }
+/* king of the hill: a thin frame around the four middle squares, under the pieces */
+.hillm{ position:absolute; inset:0; pointer-events:none; border:0 solid rgba(255,255,255,.85); }
+.hillm.t{ border-top-width:2px; } .hillm.b{ border-bottom-width:2px; } .hillm.l{ border-left-width:2px; } .hillm.r{ border-right-width:2px; }
+/* a finished game opened from My Games: three buttons, as there is no review */
+body[data-variant].gb-rv #gBar{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+body[data-variant] #abTitle.end{ font-size:14px; padding:6px 4px; }
