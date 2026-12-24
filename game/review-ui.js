@@ -508,7 +508,7 @@ function showSummary(again) { // again = true: repaint after the deeper pass (ke
       `<div class="rvmomb">${e && e.line.length ? `<button data-why="${k}">Show why</button>` : ''}${R.res[k] && R.res[k].move ? `<button data-try="${k}">Try again</button>` : ''}</div></li>`;
   }).join('');
   const all = !!R.sumAll;
-  modal({ title: `<span>Game analysis</span><button class="rvx" data-x="close" aria-label="Close">${rvIc('x') || '✕'}</button>`, cls: 'wide rvsum', kind: 'summary', html:
+  modal({ title: `<span>Game analysis</span><button class="rvx" data-x="close" aria-label="Close">${rvIc('x') || '✕'}</button>`, cls: 'wide rvsum' + (again ? ' still' : ''), kind: 'summary', html:
     `${head}<div class="accrow">${cards}</div>` +
     (moms ? `<h3 class="rvmomt">What decided the game</h3><ul class="rvmoms">${moms}</ul>` : '<p class="rvmom0">No mistakes or blunders in this game.</p>') +
     `<button class="rvallb" id="rvAllBtn" aria-expanded="${all}" aria-controls="rvAll">All details${rvIc('chevron-down')}</button><div id="rvAll"${all ? '' : ' hidden'}>` +

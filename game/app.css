@@ -434,6 +434,7 @@ body.rv-mode #undoBtn, body.rv-mode #resignBtn, body.rv-mode #drawBtn, body.rv-m
   .rvsum .acc b{ font-size:44px; }
 }
 @media (max-width:360px){ .rvcnt{ grid-template-columns:1fr; } .rvcnth .rvci + .rvci{ display:none; } }
+.mcard.rvsum.still{ animation:none; } /* repaint after the deeper pass: the open sheet stays where it is */
 @keyframes rvSheetUp{ from{ transform:translateY(100%); } to{ transform:none; } }
 /* board badge pops in when stepping onto a move */
 .sq .rvsq.pop{ animation:rvPop .22s cubic-bezier(.34,1.56,.64,1) both; transform-origin:70% 30%; }
