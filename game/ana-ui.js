@@ -85,6 +85,7 @@ function auBuild() {
   const panel = $('panel'), col = $('boardCol'); if (!panel || !col) return false;
   const head = document.createElement('div'); head.id = 'anaHead';
   head.innerHTML = `<button type="button" id="anaTitle" class="ah-title"><span class="ah-t"></span> <span class="ah-r"></span><i class="ah-pen">${auIc('pencil')}</i></button>` +
+    `<button type="button" class="ah-scan" id="anaScanBtn">${auIc('camera')} Scan a board</button>` +
     `<button type="button" class="ah-b" id="anaExpBtn" aria-pressed="false" aria-label="Opening explorer" title="Opening explorer">${auIc('book-open')}</button>` +
     `<button type="button" class="ah-b" id="anaSetBtn" aria-label="Analysis settings" title="Analysis settings">${auIc('settings')}</button>` +
     '<div id="anaEvalH" aria-hidden="true"><i></i></div>';
@@ -93,7 +94,7 @@ function auBuild() {
   const slim = $('gSlim'); col.insertBefore(op, slim ? slim.nextSibling : null);
   const ex = document.createElement('div'); ex.id = 'anaExp'; ex.setAttribute('role', 'region'); ex.setAttribute('aria-label', 'Opening explorer');
   const box = $('anaBox'); panel.insertBefore(ex, box ? box.nextSibling : null);
-  $('anaTitle').onclick = auTitleSheet; $('anaSetBtn').onclick = auSettings; $('anaExpBtn').onclick = anaExpToggle;
+  $('anaTitle').onclick = auTitleSheet; $('anaSetBtn').onclick = auSettings; $('anaExpBtn').onclick = anaExpToggle; $('anaScanBtn').onclick = auScan;
   op.addEventListener('click', (e) => { if (e.target.closest('[data-au="main"]') && exOn()) exEnd(false); });
   ex.addEventListener('click', auExpClick);
   return true;
@@ -278,6 +279,7 @@ function anaUiAct(a) {
   if (a === 'hub') auHubOpen(false);
   else if (a === 'edit') auEditorOpen(Chess.toFEN(cur(), auFull()), cur().castle);
   else if (a === 'practice') auPractice();
+  else if (a === 'scan') auScan();
   else if (a === 'save') auSave();
   else if (a === 'prev') auPrevSheet();
   else if (a === 'share') auShare();
@@ -308,6 +310,7 @@ function auHubOpen(auto) {
       if (a === 'close' || a === 'cont') auHubClose();
       else if (a === 'paste') anaLoadDialog();
       else if (a === 'setup') auEditorOpen(SetupCore.START_FEN);
+      else if (a === 'scan') auScan();
       else if (a === 'new') { auHubClose(); startGame({ mode: 'two', color: 'w', tc: null, ana: true }); toast('New analysis'); }
       else if (a === 'prev') auPrevSheet();
     });
@@ -318,6 +321,7 @@ function auHubOpen(auto) {
     `<button type="button" class="uihead-b" data-h="close" aria-label="Show the board" title="Show the board">${auIc('x')}</button></header>` +
     (has ? `<div class="uilist ah-list ah-cont">${row('cont', 'play', 'Continue where you left off', `${esc(t.t)}, ${moves.length} move${moves.length === 1 ? '' : 's'}`)}</div>` : '') +
     `<div class="uilist ah-list">` + row('paste', 'clipboard-paste', 'Paste PGN or FEN', 'Import any game or position') +
+    row('scan', 'camera', 'Scan a board', 'Read the position from a photo') +
     row('setup', 'pencil', 'Set up position', 'Place the pieces, then analyse') + row('new', 'microscope', 'New analysis', 'Start with a new board') +
     row('games', 'history', 'My games', 'Pick a finished game to analyse', 'a') +
     row('prev', 'book-marked', 'Load previous', n ? `${n} saved analys${n === 1 ? 'is' : 'es'}` : 'Your saved analyses') + '</div>' +
@@ -333,6 +337,15 @@ function auHubClose() {
   hub.hidden = true; document.body.classList.remove('au-hub-open');
   const r = AU.hubReturn; AU.hubReturn = null;
   if (r && r.focus && document.contains(r) && r !== document.body) { try { r.focus(); } catch (e) {} } else { const g = $('gbOpt'); if (g && auPhone()) try { g.focus({ preventScroll: true }); } catch (e) {} }
+}
+
+// ---------------------------------------------------------------- "Scan a board": scan-ui.js, loaded when it is first opened
+let auScanT = null;
+function auScan() {
+  const js = (src) => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => { e.remove(); no(new Error(src)); }; document.head.appendChild(e); });
+  const css = () => new Promise((ok, no) => { const e = document.createElement('link'); e.rel = 'stylesheet'; e.href = 'scan.css'; e.onload = ok; e.onerror = () => { e.remove(); no(new Error('scan.css')); }; document.head.appendChild(e); });
+  if (!auScanT) auScanT = Promise.all([css(), js('scan-core.js').then(() => js('scan-ui.js'))]);
+  auScanT.then(() => ScanUI.open(), () => { auScanT = null; toast('Could not open the scanner. Check your connection.'); });
 }
 
 // ---------------------------------------------------------------- B. position editor

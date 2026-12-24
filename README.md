@@ -15,6 +15,7 @@ The game lives in `game/`. `tts/` holds the offline tooling that generated the c
 - Six personality bots (Attacker, Defender, Gambiteer, Simplifier, Pawn pusher, Trapper) in their own section of Play; each style changes how the engine plays (`personas.js`, style terms in `bot.js`).
 - Opening practice (`openings.html`): 12 openings with explained lines, learn and practice modes, spaced-repetition reviews and your own saved lines.
 - Endgame practice (`endgames.html`): 12 drills from basic mates to Lucena/Philidor against the engine, with stars and hints.
+- Scan a board (Analysis board): photograph a physical board, correct what was read wrongly, and Stockfish shows the best move. The photo stays on the device; see "Scan a board".
 - Lessons and an AI coach with four voices (Ali, Zeeshan, Shoaib, Sameer), with captions. Against bots every legal move is played at once; the coach talks about it afterwards and offers to take it back. Greetings are text only (the replay button speaks them).
 - Resume your last game, history, settings, backup/restore.
 - Installable on Android and iOS; works offline after the first visit; optional offline voice download.
@@ -109,6 +110,15 @@ The review gives an illegal move no label and leaves it out of accuracy, mistake
 - **Great** is for the only good move when it had to be found. It is not given for taking back, taking something that is simply free, moving an attacked piece to safety, answering a check, the only legal move, mate in one or a safe promotion (`obviousMove`).
 - **Deeper check:** a Standard review looks again at inaccuracies and worse, great and brilliant moves, and moves close to a label boundary, both sides of each move, up to depth 18. `deepPlan` picks the order and the whole pass stops after about 40 seconds (`RV_DEEP_MS`), so long games get fewer positions rejudged.
 
+## Scan a board
+On the Analysis board, "Scan a board" (also in Options, under Load FEN / PGN) reads the position from a photo in the browser: take or choose a photo, turn and frame it, check the position, choose whose turn it is, Analyse. Squares the app is not sure about carry a "?" until you pick the piece.
+- **Files:** `scan-ui.js` (screens), `scan-core.js` (picture maths, limits, the model's address and sha256; no DOM, tested by `test_scan.js`), `scan-worker.js` (runs the model), `scan.css`, `scan/ort-1.31.1/` (ONNX Runtime Web, self-hosted). Nothing of it is loaded before the button is used.
+- **The model is not in the repo.** Run `bash game/scripts/fetch-scan-model.sh` to put it into `game/scan/model/` (git-ignored, sha256 checked). Without it the screen says that the download failed. A deployed site needs the same step before `build.js` in the workflow, or `MODEL.url` in `scan-core.js` set to the publisher's pinned address (it is in the comment there). Read `NOTICE.md` first: noncommercial use only.
+- **Download:** asked for once, 51 MB (model 35.9 MB, runtime 14.8 MB), kept in the cache `chess-scan-v1`, which app updates leave alone; after that it works offline. "Clear offline data" removes it.
+- **Privacy:** the photo is read in memory, never sent or saved, and let go when the scan closes.
+- **How well it reads** (measured with known positions from two filmed games, low camera angle, 43 pictures of 320 or 644 px that were not used for choosing the limits): 95 of 100 squares right on the whole photo and 96 with the frame set by hand, and only 4 or 5 of the 43 boards fully right. The "?" marks caught 69 of 100 wrong squares (82 with the frame), so every board has to be compared with the photo. Usual mistakes: a wrong kind of piece, extra pieces behind tall ones. Sharp photos from higher up were not measured.
+- **Time:** about 20 to 25 s per photo on a busy laptop (i7-10510U, one thread, because GitHub Pages cannot send the headers threads need), and about 95 s with Chrome's 4x CPU slowdown.
+
 ## Learn course
 36 lessons in 7 units (pieces, rules, checkmate patterns, tactics, openings, endgames, strategy). The original 17 live in `game/coach/lessons.json` (voiced, audio-validated). Everything newer is written in a compact format in `game/coach/lessons-src.js` and built with:
 ```sh
@@ -126,6 +136,7 @@ node game/scripts/build.js --check          # validate + size report, writes not
 node game/scripts/build.js --out dist       # clean deployable tree in ./dist (relative to the cwd; this is what CI deploys)
 node game/scripts/test-pwa.js               # Playwright end-to-end PWA test (needs global playwright + Chrome)
 node game/scripts/test-bot-play.js          # Playwright: any legal move against a bot is played at once, the coach speaks after it, greetings are text only
+node game/scripts/test-scan.js              # Playwright touch test of "Scan a board" with a stand-in for the model (no photo or model needed)
 node game/scripts/make-icons.js             # regenerate PNG/ICO app icons from game/icons/icon.svg (uses Playwright Chromium)
 node game/scripts/lint-rules.js             # house design rules (also run by build.js --check), see "Design rules"
 node game/scripts/hues.js [--fix]           # every shade on its colour family's hue (--fix snaps them)
@@ -158,6 +169,7 @@ Size notes: the coach audio is about 191 MB (5,264 mp3 clips). GitHub limits fil
 - First visit precaches the app shell (pages, scripts, styles, piece images, icons, coach JSON; about 2 MB). After that every page works offline. Pages are fetched network-first (so updates arrive) with the cached copy as fallback; `offline.html` is shown for pages never cached.
 - Coach voice clips are cached as they are played (cache-first, Range requests supported). In Settings you can pre-download a whole voice (one coach + one language, about 658 clips, ~25-45 MB) for fully offline coaching: `PWA.downloadVoice(coachId, lang, onProgress)`.
 - When a new version is deployed you will see "Update available - Reload".
+- "Scan a board" keeps its own cache (`chess-scan-v1`), filled only after you agree to the download.
 - JS API: `window.PWA` (`canInstall`, `install`, `isInstalled`, `isIOS`, `downloadVoice`, `cachedVoices`, `cacheSize`, `clearCaches`, `persist`, `update`, `swVersion`, `onChange`) and a `pwa-change` window event; see the header of `game/pwa.js`.
 - Fonts from Google Fonts are cached after first use; without them Urdu text falls back to system fonts.
 
