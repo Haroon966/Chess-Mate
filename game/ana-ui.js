@@ -328,8 +328,10 @@ function auHubOpen(auto) {
     `<p class="ah-foot sub">The board is one tap away: ${auIc('x')} shows it.</p></div>`;
   if (hub.hidden) AU.hubReturn = document.activeElement;
   hub.hidden = false; document.body.classList.add('au-hub-open');
-  const card = hub.querySelector('.ah-card'); card.tabIndex = -1; setTimeout(() => { try { card.focus({ preventScroll: true }); } catch (e) {} }, 30); // focus inside the dialog (Tab reaches the rows)
-  void auto;
+  const card = hub.querySelector('.ah-card'); card.tabIndex = -1; // focus inside the dialog (Tab reaches the rows)
+  const foc = () => { try { card.focus({ preventScroll: true }); } catch (e) {} };
+  if (auto) hub.ownerDocument.addEventListener('keydown', () => { if (!hub.hidden && !hub.contains(document.activeElement)) foc(); }, { once: true, capture: true }); // the page opened with it: no focus ring around the list until a key is used
+  else setTimeout(foc, 30);
 }
 function anaHubClose() { auHubClose(); }
 function auHubClose() {

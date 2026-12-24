@@ -149,6 +149,7 @@ body.why-open{ padding-top:calc(6px + var(--sat)); padding-bottom:0; overflow:hi
   .pz-main{ max-width:none; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto auto 1fr; column-gap:12px; padding:6px 12px 6px 6px; }
   .pz-boardwrap{ grid-column:1; grid-row:1 / -1; margin:0; }
   .pz-top{ position:absolute; z-index:5; top:0; left:calc(var(--bw) + 18px + var(--sal)); right:var(--sar); background:none; padding:4px 12px 4px 0; }
+  .pz-top{ gap:4px; } .pz-links{ white-space:nowrap; } .pz-links a{ padding:0 4px; margin-left:0; min-width:44px; justify-content:center; font-size:13px; } @media (max-width:700px){ .pz-top h1{ font-size:17px; } }
   .pz-stats{ display:none; } .pz-modebar{ grid-column:2; margin-top:54px; } .pz-info, .pz-msg{ grid-column:2; } .pz-msg{ align-self:start; }
   body #pzBar.pz-bar{ position:fixed; left:calc(var(--bw) + 18px + var(--sal)); right:var(--sar); bottom:0; width:auto; margin:0; border-radius:14px 14px 0 0; }
   .pz-sheet{ left:calc(var(--bw) + 12px + var(--sal)); }

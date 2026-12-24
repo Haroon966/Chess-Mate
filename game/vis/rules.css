@@ -27,7 +27,7 @@ img, svg, video, canvas{ max-width:100%; }
   .cc-name, .bpname, .lv b, .uirow-t){ white-space:nowrap; }
 :where(button, [role="button"], a, .uirow-t, .chip) :where(.uirow-s, .cc-bio, .lv span, small, .sub, p, .hd-t small, .bdesc, .bkr, .eg-ns, .trc p, .op-prog, .note){ white-space:normal; }
 /* rows: a title that is longer than the row ends in an ellipsis rather than spilling over the value / radio on the right */
-.uirow .uirow-t{ overflow:hidden; text-overflow:ellipsis; }
+.uirow .uirow-t{ overflow:hidden; text-overflow:ellipsis; white-space:normal; }
 .uirow .uirow-t > .uirow-s{ overflow:visible; }
 
 /* ---------- 4. small text is never thin ----------

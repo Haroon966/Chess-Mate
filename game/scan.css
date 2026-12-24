@@ -42,8 +42,10 @@
   .scan-two .scan-head{ grid-column:1 / -1; } .scan-two .scan-main, .scan-two .scan-frame{ grid-column:1; grid-row:2 / span 3; width:auto; margin:0; } .scan-two .scan-side{ grid-column:2; grid-row:3; max-width:none; margin:0; padding-top:0; } .scan-two .scan-foot{ grid-column:2; grid-row:4; margin:0; padding:10px 0; flex-wrap:wrap; }
   .scan{ --se-bs:max(352px, min(calc(var(--vh100) - var(--sat) - var(--sab) - 16px), 52vw, 600px)); }
   .scan-res .scan-head{ grid-column:2; grid-row:1; } .scan-two .scan-sum{ grid-column:2; grid-row:2; max-width:none; } .scan-res .scan-main{ grid-row:1 / span 4; width:var(--se-bs); } .scan-main .scan-board{ margin:8px 0 0; position:sticky; top:8px; border-radius:4px; }
+  @media (max-width:760px){ .scan-side .se-turn{ grid-template-columns:minmax(0,1fr); } }
   .scan-stage{ --h:calc(var(--vh100) - var(--sat) - var(--sab) - 88px); width:min(56vw, calc(var(--h) * var(--ar,1))); }
 }
 @media (hover:hover){ .scan-board .se-sq:hover{ box-shadow:inset 0 0 0 3px var(--sel-ring); } }
+.scan .se-turn .pc{ display:none; } /* looked like radio buttons with White already chosen */
 .scan .se-turn button{ border-color:var(--line); } .scan .se-turn button.on{ border-color:var(--accent); }
 .mcard.scan-pick button{ min-height:44px !important; }

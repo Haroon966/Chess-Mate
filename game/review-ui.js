@@ -21,10 +21,11 @@ const RV_GLYPH = { brilliant: '!!', great: '!', inacc: '?!', mistake: '?', blund
 const rvSame = (a, b) => !!a && !!b && a.from === b.from && a.to === b.to && (a.promo || null) === (b.promo || null);
 const rvOK = () => !!(review && review.rc && !retry && positions && review.sig === sigOf());
 const rvOn = () => rvOK() && revShow;
-const rvYou = () => (cfg.mode === 'bot' || cfg.mode === 'import' ? cfg.human || null : null);
+const rvYou = () => (cfg.mode === 'bot' || cfg.mode === 'import' ? cfg.human || null : cfg.you || null); // cfg.you: a bot game opened from My Games
 // the other side's name: the bot, or the opponent of an imported game ('Opponent' when unknown); short = first word only
 const rvOppName = (short) => {
   if (cfg.mode === 'import') { const o = cfg.opp || {}; return o.name ? (short ? o.name : o.name + (o.elo ? ` (${o.elo})` : '')) : 'Opponent'; }
+  if (cfg.you) { const n = cfg.names[cfg.you === 'w' ? 'b' : 'w'], e = cfg.elos[cfg.you === 'w' ? 'b' : 'w']; return short ? n.split(' ')[0] : n + (e ? ` (${e})` : ''); }
   return cfg.bot ? (short ? cfg.bot.name.split(' ')[0] : `${cfg.bot.name} (${cfg.bot.elo})`) : null;
 };
 // your name: the imported game's player name for your colour, else 'You'
@@ -270,7 +271,7 @@ function renderReviewPanel() {
       });
       h += '</div>';
     }
-  } else h += `<div class="rvsub" style="padding:6px 0">Step through the game with ${rvIc('chevron-left') || '◀'} ${rvIc('chevron-right') || '▶'} (or ← →), or jump straight to your mistakes. ${rc.mistakeIdx.length ? '<b>' + rc.mistakeIdx.length + '</b> to look at.' : 'No mistakes found.'}</div>`;
+  } else h += `<div class="rvsub" style="padding:6px 0">Step through the game with ${rvIc('chevron-left') || '◀'} ${rvIc('chevron-right') || '▶'}<span class="kbd"> (or ← →)</span>, or jump straight to your mistakes. ${rc.mistakeIdx.length ? '<b>' + rc.mistakeIdx.length + '</b> to look at.' : 'No mistakes found.'}</div>`;
   const mi = rc.mistakeIdx, prev = mi.slice().reverse().find((x) => x + 1 < view), next = mi.find((x) => x + 1 > view);
   const canRetry = k >= 0 && RV_BAD.includes(rc.cls[k]) && (!R.you || R.states[k].turn === R.you) && !!R.res[k] && !!R.res[k].move;
   const whyOn = k >= 0 && rvWhy(R, k);
@@ -462,7 +463,7 @@ function rvBurst(power) { // short confetti burst on a full-screen canvas (< 1 s
 }
 function rvShareData() { // Contract C payload (your side; White's side when nobody is "you")
   const R = review, rc = R.rc, me = R.you || 'w', ot = opp(me), res = rvResult();
-  const names = cfg.mode === 'import' ? { w: (cfg.names && cfg.names.w) || 'White', b: (cfg.names && cfg.names.b) || 'Black' }
+  const names = cfg.mode === 'import' || cfg.names ? { w: (cfg.names && cfg.names.w) || 'White', b: (cfg.names && cfg.names.b) || 'Black' }
     : cfg.mode === 'bot' && cfg.bot ? { [cfg.human]: 'You', [opp(cfg.human)]: cfg.bot.name } : { w: 'White', b: 'Black' };
   let best = null;
   for (const kind of ['brilliant', 'great']) {
@@ -501,7 +502,7 @@ function showSummary(again) { // again = true: repaint after the deeper pass (ke
   const moms = ReviewCore.decisive(rc, R.states, 3).map((k) => {
     const c = rc.cls[k], e = rvWhy(R, k);
     return `<li><button class="rvmomh" data-i="${k}">${rvBadge(c, true)}<b>${esc(rvMoveLabel(k))}</b><span class="rvl ${c}">${RV_NAME[c]}</span><span class="sub">${nm(R.states[k].turn)}</span></button>${e ? rvWhyP(e) : ''}` +
-      `<div class="rvmomb">${e && e.line.length ? `<button data-why="${k}">Show why</button>` : ''}${R.res[k] && R.res[k].move ? `<button data-try="${k}">Try again</button>` : ''}</div></li>`;
+      `<div class="rvmomb">${e && e.line.length ? `<button data-why="${k}">Show why</button>` : ''}${R.res[k] && R.res[k].move ? `<button data-try="${k}">${!you || R.states[k].turn === you ? 'Try again' : 'Find a better move'}</button>` : ''}</div></li>`;
   }).join('');
   const all = !!R.sumAll;
   modal({ title: `<span>Game analysis</span><button class="rvx" data-x="close" aria-label="Close">${rvIc('x') || '✕'}</button>`, cls: 'wide rvsum' + (again ? ' still' : ''), kind: 'summary', html:

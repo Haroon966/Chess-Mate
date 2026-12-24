@@ -68,8 +68,8 @@ ${PERS.length ? `<div class="ckh2" role="heading" aria-level="2" id="bkpersh">Pe
 <div class="bkgame"><div class="ckh2" role="heading" aria-level="2">Game</div>
 <ul class="cklist"><li class="bkcolrow"><span class="bklbl" id="bkcoll">Play as</span><div class="bksegs" role="radiogroup" aria-labelledby="bkcoll">${col('w', 'White', '♔')}${col('r', 'Random', I('dices'))}${col('b', 'Black', '♚')}</div></li>
 <li><button type="button" class="bkrowbtn" id="bkTc"><span class="bklbl">Time control</span><span class="bkval">${esc(tc ? tc.name : 'No clock')}</span></button></li>
-<li>${Modes.rowHtml('bkMode', mode)}</li></ul></div>
-<div class="ckfoot"><div class="bksimple">${toggle('bkSimple', 'Simple mode', simpleOn(), 'Fewer buttons and no engine bar')}</div><a class="ckgo" id="goBtn" href="${href}">${I('play')} Play ${esc(b.name.split(' ')[0])}</a></div></div></div></div>`;
+<li>${Modes.rowHtml('bkMode', mode)}</li><li class="bksimple">${toggle('bkSimple', 'Simple mode', simpleOn(), 'Fewer buttons and no engine bar')}</li></ul></div>
+<div class="ckfoot"><a class="ckgo" id="goBtn" href="${href}">${I('play')} Play ${esc(b.name.split(' ')[0])}</a></div></div></div></div>`;
       if (focusName) { const f = el.querySelector(`input[name="${focusName}"]:checked`); if (f) f.focus(); }
       else if (!keepFocus) { scrollTo(0, 0); }
     }

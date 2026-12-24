@@ -21,6 +21,7 @@
   const sqName = (i) => 'abcdefgh'[i & 7] + (8 - (i >> 3));
   const sqIdx = (n) => (8 - +n[1]) * 8 + (n.charCodeAt(0) - 97);
   const fmtDate = (t) => { try { return t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''; } catch (e) { return ''; } };
+  const vsOpp = (o) => (!o ? '' : / vs /.test(o) ? o : 'vs ' + o); // a game with both names ("me vs you") already says vs
   const cap = (s) => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
   const TU = window.TrainerUI; // shared trainer bar / banner / result sheet / Options sheet (trainer-ui.js)
   let bar = null; // phone bottom bar (<= 700 px): Options | Hint (main) | Solution | Next
@@ -99,7 +100,7 @@
     h += `<section class="card mk-filters"><h2>Filters</h2>
 <div class="mk-flabel" id="mkfK">Kind</div><div class="chips" role="group" aria-labelledby="mkfK">${FILTER_KIND.map(([k, t]) => `<button type="button" class="chip${filt.kind === k ? ' on' : ''}" data-f="kind" data-v="${k}" aria-pressed="${filt.kind === k}">${esc(t)} <small>${kc(k)}</small></button>`).join('')}</div>
 <div class="mk-flabel" id="mkfP">Phase</div><div class="chips" role="group" aria-labelledby="mkfP">${FILTER_PHASE.map(([k, t]) => `<button type="button" class="chip${filt.phase === k ? ' on' : ''}" data-f="phase" data-v="${k}" aria-pressed="${filt.phase === k}">${esc(t)}</button>`).join('')}</div>
-${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select id="mkGame" class="mk-select"><option value="all">All games</option>${games.map((g) => `<option value="${esc(g.gid)}"${filt.gid === g.gid ? ' selected' : ''}>${esc((g.opp ? 'vs ' + g.opp : 'Game') + (g.date ? ', ' + fmtDate(g.date) : ''))}</option>`).join('')}</select>` : ''}
+${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select id="mkGame" class="mk-select"><option value="all">All games</option>${games.map((g) => `<option value="${esc(g.gid)}"${filt.gid === g.gid ? ' selected' : ''}>${esc((vsOpp(g.opp) || 'Game') + (g.date ? ', ' + fmtDate(g.date) : ''))}</option>`).join('')}</select>` : ''}
 </section>`;
     root.innerHTML = h;
     root.querySelectorAll('.chip[data-f]').forEach((b) => { b.onclick = () => { filt[b.dataset.f] = b.dataset.v; home(); const nb = root.querySelector(`.chip[data-f="${b.dataset.f}"][data-v="${b.dataset.v}"]`); if (nb) nb.focus(); }; });
@@ -132,7 +133,7 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
     T = { it, S: Chess.fromFEN(it.fen), tries: 0, hints: 0, solved: false, shown: false, graded: false, last: null, sel: -1, focus: -1, flip: false };
     T.flip = T.S.turn === 'b';
     const art = MC.KIND_ART[it.kind] || 'miss', lbl = MC.KIND_LABEL[it.kind] || 'Mistake';
-    const meta = [it.opp ? 'vs ' + it.opp : '', fmtDate(it.date), cap(it.phase), typeof it.loss === 'number' && it.loss > 0 ? 'cost ' + Math.round(it.loss) + '% win chance' : ''].filter(Boolean).join(', ');
+    const meta = [vsOpp(it.opp), fmtDate(it.date), cap(it.phase), typeof it.loss === 'number' && it.loss > 0 ? 'cost ' + Math.round(it.loss) + '% win chance' : ''].filter(Boolean).join(', ');
     root.innerHTML = `<div class="mk-train">
 <div class="mk-top"><button type="button" class="btn sm" id="mkBack">Back</button><div class="mk-prog" role="img" aria-label="Position ${qi + 1} of ${queue.length}"><span style="transform:scaleX(${qi / queue.length})"></span></div><span class="mk-count">${qi + 1} / ${queue.length}</span></div>
 <div class="mk-layout">

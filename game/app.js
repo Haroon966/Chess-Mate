@@ -92,6 +92,7 @@ function modal(o) {
   m.onkeydown = (e) => { if (e.key === 'Escape' && (!o.sticky || o.esc)) { e.stopPropagation(); closeModal(); if (o.esc) o.esc(); } else trapTab(m, e); };
   if (o.init) o.init(m.querySelector('.mbody'));
   const first = bt.querySelector('.primary') || bt.querySelector('button') || m.querySelector('.mcard'); if (first) { if (!first.hasAttribute('tabindex') && first.tagName !== 'BUTTON') first.tabIndex = -1; first.focus(); }
+  const card = m.querySelector('.mcard'); if (card) card.scrollTop = 0; // focusing the button at the end must not scroll the title away
 }
 function closeModal() {
   $('modal').style.display = 'none'; $('modal').innerHTML = ''; $('modal').dataset.kind = '';
@@ -383,7 +384,7 @@ const material = (board, c) => board.reduce((a, p) => a + (p && p[0] === c && PV
 
 function nameOf(c) {
   if (document.body.dataset.page === 'analyze' && typeof auMeta === 'function') { const n = auMeta()[c]; if (n) return `<span class="pname">${esc(n)}</span>`; } // names from the analysis title
-  if (cfg.mode === 'two') return `<span class="pname">${c === 'w' ? 'White' : 'Black'}</span>`;
+  if (cfg.mode === 'two') return `<span class="pname">${cfg.names ? esc(cfg.names[c]) : c === 'w' ? 'White' : 'Black'}${cfg.elos && cfg.elos[c] ? ` <span class="plevel">${esc(cfg.elos[c])}</span>` : ''}</span>`;
   if (cfg.mode === 'import') { const n = cfg.names && cfg.names[c], e = (cfg.elos && cfg.elos[c]) || (humanColor() && c !== humanColor() && cfg.opp && cfg.opp.elo) || null;
     return `<span class="pname">${esc(n || (c === humanColor() ? 'You' : c === 'w' ? 'White' : 'Black'))}${e ? ` <span class="plevel">${esc(e)}</span>` : ''}</span>`; }
   return c === humanColor() ? '<span class="pname">You</span>'
@@ -476,24 +477,24 @@ function render() {
 
   // ---- status line
   const lastState = last(), real = Chess.status(lastState);
-  let msg, end = false;
+  let msg, end = false, short = ''; // short: the same in the narrow app bar of phones
   if (!inLesson && view > 0 && moves[view - 1].illegal) msg = `Illegal move. ${moves[view - 1].illegal}`;
   else if (!inLesson && over && result) { msg = result.text; end = true; }
   else if (real === 'checkmate') { msg = `Checkmate: ${lastState.turn === 'w' ? 'Black' : 'White'} wins!`; end = true; }
   else if (real === 'stalemate') { msg = 'Stalemate: draw'; end = true; }
   else if (real === 'insufficient') { msg = 'Draw: insufficient material'; end = true; }
-  else if (!atLatest()) msg = 'Reviewing moves: jump to the latest move to resume';
-  else if (thinking) msg = `${cfg.bot ? cfg.bot.name : 'Bot'} is thinking…` + (premove || fogOn() ? '' : ' (you can premove)');
+  else if (!atLatest()) { msg = 'Reviewing moves: jump to the latest move to resume'; short = 'Looking at an earlier move'; }
+  else if (thinking) { msg = `${cfg.bot ? cfg.bot.name : 'Bot'} is thinking…` + (premove || fogOn() ? '' : ' (you can premove)'); short = premove ? 'Your next move is set' : 'Bot is thinking…'; }
   else {
     const mine = !botColor() || lastState.turn === humanColor();
     msg = (botColor() ? (mine ? 'Your move' : "Bot's move") : (lastState.turn === 'w' ? 'White to move' : 'Black to move')) + (real === 'check' ? ', in check' : '');
   }
-  if (retry) { msg = retry.msg; end = false; }
-  if (exOn()) { msg = exMsg(); end = false; }
+  if (retry) { msg = retry.msg; short = ''; end = false; }
+  if (exOn()) { msg = exMsg(); short = ''; end = false; }
   $('status').textContent = msg;
   $('status').className = (end ? 'end' : '') + (real === 'checkmate' || (result && result.kind === 'mate') ? ' mate' : '') + (real === 'check' && atLatest() && !end ? ' chk' : '');
   noMoveSq = -1;
-  { const ab = $('abTitle'); if (ab) { ab.textContent = msg; ab.className = $('status').className; const bk = $('abBack'); if (bk) { bk.href = cfg.mode === 'import' ? 'import.html' : cfg.mode === 'two' ? 'two-player.html' : 'play.html'; bk.setAttribute('aria-label', cfg.mode === 'import' ? 'Back to Import' : cfg.mode === 'two' ? 'Back to Two Players' : 'Back to Play'); } } }
+  { const ab = $('abTitle'); if (ab) { ab.textContent = short || msg; ab.className = $('status').className; const bk = $('abBack'), mine = reviewRec && cfg.mode === 'two'; if (bk) { bk.href = cfg.mode === 'import' ? 'import.html' : mine ? 'history.html' : cfg.mode === 'two' ? 'two-player.html' : 'play.html'; bk.setAttribute('aria-label', cfg.mode === 'import' ? 'Back to Import' : mine ? 'Back to My Games' : cfg.mode === 'two' ? 'Back to Two Players' : 'Back to Play'); } } }
 
   // ---- game info / review line
   $('gameInfo').innerHTML = reviewRec && cfg.mode === 'import' ? importInfo(reviewRec)
@@ -986,7 +987,7 @@ function offerDraw() {
 // ---------------------------------------------------------------- PGN / FEN: export, import
 function currentGame() {
   const human = humanColor(), bot = cfg.bot;
-  if (cfg.mode === 'import') { // keep the real player names / ratings of an imported game
+  if (cfg.mode === 'import' || cfg.names) { // keep the real player names / ratings of an imported game
     const tags = { White: (cfg.names && cfg.names.w) || 'White', Black: (cfg.names && cfg.names.b) || 'Black' };
     if (cfg.elos && cfg.elos.w) tags.WhiteElo = String(cfg.elos.w); if (cfg.elos && cfg.elos.b) tags.BlackElo = String(cfg.elos.b);
     if (cfg.tcText) tags.TimeControl = String(cfg.tcText);
@@ -1187,6 +1188,9 @@ function bootMulti() {
         opp:{ name:rec.opp || (col === 'w' ? rec.black : col === 'b' ? rec.white : null) || null, elo:rec.oppElo || null },
         names:{ w:rec.white || null, b:rec.black || null }, elos:{ w:rec.wElo || null, b:rec.bElo || null }, tcText:rec.tcText || null, src:rec.src || 'pgn', url:rec.url || null };
     }
+    else if (rec.mode === 'bot' && !cfg.variant && (rec.color === 'w' || rec.color === 'b')) { // your own game against a bot: "You" and the bot's name, not White and Black
+      const b = botOf(rec.bot), opp = b ? b.name : 'Bot', w = rec.color === 'w'; Object.assign(cfg, { you:rec.color, names:{ w:w ? 'You' : opp, b:w ? opp : 'You' }, elos:{ [w ? 'b' : 'w']:rec.elo || (b && b.elo) || null } });
+    }
     if (g.cut) setTimeout(() => toast(g.error), 400);
     const ply = q.get('ply') == null ? -1 : parseInt(q.get('ply'), 10); // &ply=: open at this move (0 = the first)
     flipped = rec.color === 'b'; view = ply >= 0 ? Math.min(ply + 1, moves.length) : 0; enterAnalysisView();
@@ -1195,7 +1199,7 @@ function bootMulti() {
     const auto = q.get('auto') === '1';
     if (auto) { try { history.replaceState(null, '', 'game.html?review=' + encodeURIComponent(rec.id)); } catch (e) {} }
     if (cfg.variant) { if (innerWidth > 700) toast(`${GameModes.title()}: step through the game with the arrows`); } // phones: the line under the board says it
-    else if (saved) { if (auto) setTimeout(() => { try { showSummary(); } catch (e) {} }, 0); else if (ply < 0) toast('Saved analysis loaded: step through it, or open the Summary'); }
+    else if (saved) { if (auto) setTimeout(() => { try { showSummary(); } catch (e) {} }, 0); else if (ply < 0) toast('Saved review opened'); }
     else if (rec.mode === 'import') {
       if (auto && typeof startReview === 'function') setTimeout(() => { try { startReview(); } catch (e) {} }, 0);
       else toast('Imported game: use the arrows, or press Review for engine analysis');

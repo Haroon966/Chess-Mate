@@ -22,6 +22,7 @@
     const fb = () => { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Could not copy'); } a.remove(); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fb); else fb();
   }
+  const whenPWA = (f) => { if (window.PWA) f(); else addEventListener('DOMContentLoaded', () => { if (window.PWA) f(); }); }; // pwa.js is deferred: it runs after this file
   const sfxp = (k) => { try { if (window.sfx) window.sfx(k); } catch (e) {} };
   const resumeInfo = (d) => {
     const bot = d.bot ? botOf(d.bot) : null, ply = d.moves.length, tc = d.tc ? tcOf(d.tc) : null;
@@ -249,23 +250,23 @@ ${advancedSettings.html()}
 
     const st = q('#installState');
     const paintInstall = () => { if (window.PWA) st.textContent = PWA.isInstalled() ? 'Running as an installed app.' : PWA.canInstall() ? '' : 'If there is no install button, use your browser menu: “Install app” or “Add to Home Screen”.'; };
-    paintInstall(); window.addEventListener('pwa-change', paintInstall);
+    whenPWA(paintInstall); window.addEventListener('pwa-change', paintInstall);
 
-    if (window.PWA && PWA.downloadVoice) { // offline voices (pwa.js)
-      q('#voiceSec').style.display = '';
-      fetch('coach/coaches.json').then((r) => r.json()).then((j) => { q('#vCoach').innerHTML = j.coaches.map((c) => `<option value="${c.id}">${esc(c.name.en)}</option>`).join(''); }).catch(() => {});
+    whenPWA(() => { // offline voices (pwa.js)
+      q('#voiceSec').style.display = ''; const names = {};
+      fetch('coach/coaches.json').then((r) => r.json()).then((j) => { j.coaches.forEach((c) => { names[c.id] = c.name.en; }); paint(); q('#vCoach').innerHTML = j.coaches.map((c) => `<option value="${c.id}">${esc(c.name.en)}</option>`).join(''); }).catch(() => {});
       const paint = async () => {
-        let t = ''; try { const c = PWA.cachedVoices && await PWA.cachedVoices(); if (c) t = Object.entries(c).map(([id, l]) => Object.entries(l).filter(([lang]) => lang === 'en').map(([lang, v]) => `${id}: ${v.complete ? 'ready' : v.count + '/' + v.total}`).join(', ')).filter(Boolean).join(', '); } catch (e) {}
-        try { const s = PWA.cacheSize && await PWA.cacheSize(); if (s) t += (t ? ', ' : '') + 'cache ' + bytes(s.usage); } catch (e) {}
+        let t = ''; try { const c = PWA.cachedVoices && await PWA.cachedVoices(); if (c) t = Object.entries(c).map(([id, l]) => Object.entries(l).filter(([lang, v]) => lang === 'en' && v.count).map(([lang, v]) => `${names[id] || id}: ${v.complete ? 'ready' : v.count + ' of ' + v.total + ' clips'}`).join(', ')).filter(Boolean).join(', '); } catch (e) {}
+        try { const s = PWA.cacheSize && await PWA.cacheSize(); if (s && t) t += ', ' + bytes(s.usage) + ' in all'; } catch (e) {}
         q('#vState').textContent = t || 'No voices downloaded yet.';
       };
       paint();
       q('#vGo').onclick = async () => {
         const b = q('#vGo'); b.disabled = true;
-        try { const r = await PWA.downloadVoice(q('#vCoach').value, 'en', (p) => { q('#vState').textContent = 'Downloading… ' + (typeof p === 'number' ? Math.round(p * 100) + '%' : p && p.total ? p.done + '/' + p.total : ''); }); toast(r && r.failed ? `Done, ${r.failed} clips failed` : 'Voice downloaded'); } catch (e) { toast('Download failed'); }
+        try { const r = await PWA.downloadVoice(q('#vCoach').value, 'en', (p) => { q('#vState').textContent = 'Downloading… ' + (typeof p === 'number' ? Math.round(p * 100) + '%' : p && p.total ? p.done + ' of ' + p.total + ' clips' : ''); }); toast(r && r.failed ? `Done, ${r.failed} clips failed` : 'Voice downloaded'); } catch (e) { toast('Download failed'); }
         b.disabled = false; paint();
       };
-    }
+    });
   }
 
   // =========================================================== HISTORY (My Games)
@@ -321,7 +322,7 @@ ${advancedSettings.html()}
 <section class="card"><h2>chess.com and Lichess games</h2><ul class="plain"><li><span class="hq">“</span>Analyse my games” fetches your games directly from your browser using chess.com’s and Lichess’s free public APIs (no key, no login). No server of ours is involved.</li><li>The username you type is saved only on this device. Imported games are stored in this browser like your own games and analysed by the engine on your device.</li><li>New games can take a few hours to appear in chess.com’s public data; you can paste a PGN instead.</li></ul></section>
 <section class="card"><h2>Trademarks</h2><p class="m0"><span class="hq">“</span>Chess Mate” is a working name. This game is not affiliated with, endorsed by or sponsored by Chess.com, Lichess, Microsoft or Google. Chess.com is a trademark of Chess.com, LLC, and Lichess of the Lichess.org association; they are named here only to say where imported games come from.</p></section>
 <section class="card"><h2>Version</h2><div class="kv"><span>Interface</span><span>v0.5 (multi-page)</span><span>Storage schema</span><span>${Store.SCHEMA}</span><span>App version</span><span id="swv">–</span></div></section>`;
-    if (window.PWA && PWA.swVersion) PWA.swVersion().then((v) => { if (v) q('#swv').textContent = v; }).catch(() => {});
+    whenPWA(() => PWA.swVersion().then((v) => { if (v) q('#swv').textContent = v; }).catch(() => {}));
   }
 
   ({ home, play, settings, history, about }[PG] || (() => {}))();

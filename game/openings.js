@@ -123,7 +123,7 @@
     const c = custom.find((x) => x.id === id); if (!c || !TU) return;
     const L = OC.customLine(c);
     TU.sheet({ title: c.name, opener, html: TU.group('', [
-      TU.row({ act: 'learn', icon: 'book-open', label: 'Step through the line', sub: c.sans.length + ' half-moves' }),
+      TU.row({ act: 'learn', icon: 'book-open', label: 'Step through the line', sub: c.sans.length + (c.sans.length === 1 ? ' move' : ' moves') }),
       TU.row({ act: 'edit', icon: 'pencil', label: 'Rename / edit note' }),
       TU.row({ act: 'del', icon: 'trash-2', label: 'Delete line' })]),
     on: { learn: () => go('learn/' + L.key), edit: () => editMeta(c, opener), del: () => confirmDelete(c, opener) } });

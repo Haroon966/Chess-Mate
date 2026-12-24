@@ -178,3 +178,11 @@ body.au-hub-open #gBar, body.au-ed-open #gBar{ visibility:hidden; }
 .se-side > *{ flex-shrink:0; } /* desktop: the side column scrolls instead of squeezing the hint */
 /* desktop / landscape: the panel (title row, controls, lines, explorer) scrolls when it is taller than the board column */
 @media (min-width:701px), (orientation:landscape){ body[data-page="analyze"] #panel{ overflow-y:auto; overscroll-behavior:contain; } }
+/* landscape phone: the engine lines and the step buttons come first, the settings after them; the buttons of a played game are left out */
+@media (orientation:landscape) and (max-height:700px) and (max-width:1000px){
+  body[data-page="analyze"] #panel{ display:flex; flex-direction:column; } body[data-page="analyze"] #panel > *{ order:3 !important; flex-shrink:0; }
+  body[data-page="analyze"] #panel > #anaHead{ order:0 !important; position:sticky; top:0; z-index:2; background:var(--panel); }
+  body[data-page="analyze"] #panel > #anaBox, body[data-page="analyze"] #panel > #anaExp, body[data-page="analyze"] #panel > #revLine{ order:1 !important; }
+  body[data-page="analyze"] #panel > #moves, body[data-page="analyze"] #panel > #navrow{ order:2 !important; } body[data-page="analyze"] #panel > #moves{ flex:none; }
+  body[data-page="analyze"] :is(#newBtn, #undoBtn, #resignBtn, #drawBtn, #gameInfo, #status){ display:none; }
+}
