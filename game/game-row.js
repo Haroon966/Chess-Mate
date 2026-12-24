@@ -14,7 +14,7 @@
   'use strict';
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ic = (n, c, l) => (root.Icon ? root.Icon(n, c, l) : '');
-  const SRC = { 'chess.com': 'chess.com', lichess: 'Lichess', pgn: 'PGN' };
+  const SRC = { 'chess.com': 'chess.com', lichess: 'Lichess', pgn: 'PGN', camera: 'Camera' };
   const RES = { win: 'Win', loss: 'Loss', draw: 'Draw' };
   const TC_ICON = { bullet: 'zap', blitz: 'flame', rapid: 'timer', daily: 'sun', classical: 'hourglass', correspondence: 'sun' };
   const safeColor = (c) => (typeof c === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : '');

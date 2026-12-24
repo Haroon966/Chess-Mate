@@ -229,7 +229,7 @@
       const moves = (g && g.moves) || [];
       if (!moves.length) return { ok: false, error: 'No moves found in this PGN' };
       const tags = g.tags || {}, warn = [];
-      if (g.error) warn.push(`Loaded up to move ${Math.ceil(moves.length / 2)}: ${g.error}`);
+      if (g.error && !g.cut) warn.push(`Loaded up to move ${Math.ceil(moves.length / 2)}: ${g.error}`);
       if (all.length > 1) warn.push(`${all.length} games found; loaded the first`);
       const white = tags.White || 'White', black = tags.Black || 'Black';
       let you = null;
@@ -254,7 +254,10 @@
         moves: moves.length, mode: 'import', tc: null, reason, src, url, white, black, wElo, bElo,
         opp: you ? (you === 'w' ? black : white) : null, oppElo: you ? (you === 'w' ? bElo : wElo) : null,
         tcText: formatTc(tags.TimeControl), timeClass: null };
-      return warn.length ? { ok: true, record, warning: warn.join('. ') } : { ok: true, record };
+      const out = { ok: true, record };
+      if (warn.length) out.warning = warn.join('. ');
+      if (g.cut) out.cut = `This game goes on in a comment that could not be read. Only the first ${moves.length} half-moves can be opened.`; // the rest after a played-on illegal move (pgn.js)
+      return out;
     } catch (e) { return { ok: false, error: 'Could not read that PGN' }; }
   }
 

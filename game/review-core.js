@@ -15,7 +15,8 @@ API
       E[i]        white-view cp, clamped +-1500 (mate => +-(1500 - 5*min(dist,60)); checkmate position => +-1500)
       mateE[i]    white-view mate (null | signed; >0 White mates, <0 Black mates; 0 = checkmate on board, sign is in E)
       wp[i]       white-view win % of E[i]
-      cls[k]      per played move k (0..n-1): book|brilliant|great|best|excellent|good|inacc|mistake|blunder|miss
+      cls[k]      'illegal' for an illegal move that was played on, null when a king could be taken before or after the move
+                  (nothing to judge: no loss, no accuracy, no count), else per played move k (0..n-1): book|brilliant|great|best|excellent|good|inacc|mistake|blunder|miss
       loss[k]     cp lost by mover (>=0, clamped eval scale);  wpLoss[k] win-% lost
       bestSan[k]  SAN of engine best when played != best, else ''      altSan[k] up to 2 other alt SANs
       pvSan[k]    SAN of best line, up to 5 plies (array)              mateMissed[k] 'Mate in N missed' | ''
@@ -218,6 +219,9 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
       mateE.push(mate == null || mate === 0 ? (mate === 0 ? 0 : null) : (stm === 'w' ? mate : -mate));
       wp.push(winPct(E[i]));
     }
+    // positions no engine can judge (a king could be taken, after a played-on illegal move): the evaluation stays where it was
+    const blind = states.map((s) => !!(Ch && Ch.sound) && !Ch.sound(s));
+    for (let i = 0; i < N; i++) if (blind[i]) { E[i] = i ? E[i - 1] : 0; mateE[i] = null; wp[i] = winPct(E[i]); }
     const book = detectBook(states, mv.slice(0, n), san, Ch, opts);
     const cls = [], loss = [], wpLoss = [], bestSan = [], altSan = [], pvSan = [], mateMissed = [], tactic = [];
     const accArr = { w: [], b: [] }, ph = { w: { opening: [], middlegame: [], endgame: [] }, b: { opening: [], middlegame: [], endgame: [] } };
@@ -225,6 +229,10 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
     for (const c of ['w', 'b']) for (const k of LABEL_KEYS) count[c][k] = 0;
 
     for (let k = 0; k < n; k++) {
+      if (mv[k].illegal || blind[k] || blind[k + 1]) {
+        cls.push(mv[k].illegal ? 'illegal' : null); loss.push(0); wpLoss.push(0); bestSan.push(''); altSan.push([]); pvSan.push([]); mateMissed.push(''); tactic.push(null);
+        continue;
+      }
       const st = states[k], c = st.turn, m = mv[k], r = (res && res[k]) || {};
       const mb = mvr[k], ma = -mvr[k + 1]; // mover view before/after
       const wb = winPct(mb), wa = winPct(ma);

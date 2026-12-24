@@ -4,6 +4,7 @@
 //        Every player looked up is saved on this device as a profile card (Store 'chessImportProfiles', each with a `site`), so coming back is one tap.
 // Tab 2: paste a PGN from anywhere, or a Lichess game link (fetched from Lichess's public game export).
 //        Either way the game goes into Store.history and game.html?review=<id>&auto=1 opens it.
+// A game from the camera app: import.html#game=<payload> (camera-game.js checks it). It is saved once, the page asks for the side, then the review opens.
 // Page state lives in the URL (?u=<user>&m=YYYY-MM&s=lichess, #paste) plus sessionStorage (last list + filters/scroll) so Back is instant.
 (function () {
   'use strict';
@@ -48,6 +49,7 @@
   // ------------------------------------------------------------------ skeleton
   root.innerHTML = HEAD + `
 <div class="imp-net" id="impNet" role="status" hidden>You're offline. Pasting a PGN still works.</div>
+<section id="impCam" class="card imp-form imp-cam" aria-labelledby="impCamH" aria-live="polite" hidden></section>
 <div class="imp-tabs" role="tablist" aria-label="Import source">
   <button type="button" role="tab" id="impTabUser" aria-controls="impPanelUser" aria-selected="true">${IC('user')}Username</button>
   <button type="button" role="tab" id="impTabPaste" aria-controls="impPanelPaste" aria-selected="false" tabindex="-1">${IC('clipboard-paste')}Paste PGN</button>
@@ -367,7 +369,7 @@ ${rates ? `<div class="imp-rates" aria-label="Ratings">${rates}</div>` : ''}
       setTab(next, 'tab');
     }
   }));
-  addEventListener('hashchange', () => setTab(location.hash === '#paste' ? 'paste' : 'user', location.hash === '#paste' ? 'panel' : null));
+  addEventListener('hashchange', () => { if (/^#game=/.test(location.hash)) { openCamera(); return; } showCam(false); setTab(location.hash === '#paste' ? 'paste' : 'user', location.hash === '#paste' ? 'panel' : null); });
   // in-page links to #paste (empty state, note) switch tabs even when the hash is already #paste
   root.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href="#paste"], [data-go="paste"]');
@@ -888,6 +890,12 @@ ${rates ? `<div class="imp-rates" aria-label="Ratings">${rates}</div>` : ''}
     try { r = CC.pasteToRecord(pgn, { username: pasteUser(), youColor }); } catch (e) { r = { ok: false, error: 'That PGN could not be read.' }; }
     if (!r || !r.ok || !r.record) { showErr(el.pErr, (r && r.error) || 'That PGN could not be read.'); el.pgn.focus(); return; }
     if (li) Object.assign(r.record, { id: 'li_' + li.id, src: 'lichess', url: 'https://lichess.org/' + li.id + (r.record.color === 'b' ? '/black' : '') });
+    if (r.cut) { // never cut a game short without saying so
+      showErr(el.pErr, r.cut);
+      el.pick.innerHTML = '<button type="button" class="btn" id="impCutGo">Open the first part</button>';
+      $('impCutGo').onclick = () => openRecord(r.record);
+      return;
+    }
     if (r.warning) toast(r.warning);
     openRecord(r.record);
   }
@@ -945,17 +953,58 @@ ${rates ? `<div class="imp-rates" aria-label="Ratings">${rates}</div>` : ''}
     const f = el.pick.querySelector('.imp-pickrow .gr-main'); if (f) f.focus();
   }
 
+  // ------------------------------------------------------------------ a game from the camera app (#game=...)
+  const camBox = $('impCam');
+  // true when the hash held a game that is now saved and waits for the side; the hash is cleared either way
+  function openCamera() {
+    const payload = W.CameraGame ? CameraGame.payloadOf(location.hash) : null;
+    if (payload === null) return false;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    const r = CameraGame.read(payload);
+    const fail = (msg) => {
+      camBox.innerHTML = '<h2 id="impCamH">This game could not be opened</h2><p id="impCamErr" role="alert"></p>';
+      $('impCamErr').textContent = msg; showCam(true, false); return false;
+    };
+    if (!r.ok) return fail(r.error);
+    const g = r.game, id = CameraGame.toRecord(g, null).id, old = Store.history.get(id), was = old ? old.color || 'both' : '';
+    if (old && !CameraGame.sameMoves(old.pgn, CameraGame.toRecord(g, null).pgn)) { // corrected in the camera app since: the old analysis is of other moves
+      try { AnalysisStore.remove(id); Store.setJSON(ReviewHistory.KEY, ReviewHistory.list().filter((e) => e.gid !== id)); } catch (e) {}
+    }
+    const save = (color) => {
+      try { Store.history.add(CameraGame.toRecord(g, color)); } catch (e) {}
+      return !!Store.history.get(id) && Store.persistent();
+    };
+    if (!save(old ? old.color : null)) return fail('This browser could not save the game, so it cannot be opened. Free some space, or leave private browsing, and send it again.');
+    const n = Math.ceil(g.moves.length / 2), ill = g.illegal;
+    const side = (k, t) => `<button type="button" class="btn${was === k ? ' primary' : ''}" data-cam="${k}">${esc(t)}</button>`;
+    camBox.innerHTML = `<h2 id="impCamH">Game from your camera</h2>
+<p>${esc([g.white && g.black ? `${g.white} vs ${g.black}` : '', fmtDate(g.date), `${n} move${n === 1 ? '' : 's'}`].filter(Boolean).join(', '))}</p>
+${ill ? `<p>${ill === 1 ? 'One illegal move was played on. It is' : `${ill} illegal moves were played on. They are`} kept and marked, and the engine does not judge ${ill === 1 ? 'it' : 'them'}.</p>` : ''}
+<p class="imp-lab" id="impCamLab">Which side were you?</p>
+<div class="btnrow" role="group" aria-labelledby="impCamLab">${side('w', g.white ? `White, ${g.white}` : 'White')}${side('b', g.black ? `Black, ${g.black}` : 'Black')}${side('both', 'Both, or just watching')}</div>
+<p class="imp-sidehint">${old ? 'This game was already in My Games and has been updated.' : 'The game is saved in My Games.'}${was ? ` Last time you chose ${was === 'w' ? 'White' : was === 'b' ? 'Black' : 'both sides'}.` : ''}</p>`;
+    camBox.querySelectorAll('[data-cam]').forEach((b) => { b.onclick = () => openRecord(CameraGame.toRecord(g, b.dataset.cam)); });
+    showCam(true, true); return true;
+  }
+  function showCam(on, alone) { // alone: only the game from the camera; the usual import stays out of the way
+    camBox.hidden = !on;
+    root.classList.toggle('imp-camonly', on && alone);
+    if (on) scrollTo(0, 0);
+  }
+
   // ------------------------------------------------------------------ start-up
+  const fromCamera = openCamera();
   pendingRestore = ssGetK(FILT_KEY);
   const qp = new URLSearchParams(location.search);
   const qUser = qp.get('u'), qMonth = qp.get('m'), qSite = siteOf(qp.get('s'));
   renderAll();
-  if (qUser) {
+  if (qUser && !fromCamera) {
     const u = normUser(qUser, qSite);
     if (u) openProfile(u, qMonth || '', qSite); else { setFormSite(qSite); el.user.value = qUser; search(qUser, '', { site: qSite }); }
   } else if (location.hash === '#paste') autoPending = true; // open the default player when the username tab is first shown
+  else if (fromCamera) autoPending = true; // nothing to look up now
   else autoOpen();
-  setTab(location.hash === '#paste' ? 'paste' : 'user');
+  if (!fromCamera) setTab(location.hash === '#paste' ? 'paste' : 'user');
   // Back from a review usually restores this page from bfcache: refresh the "Analysed" markers, keep the scroll
   addEventListener('pageshow', (e) => {
     if (!e.persisted || !S.games.length) return;

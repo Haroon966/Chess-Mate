@@ -38,6 +38,10 @@ const atLatest = () => view === positions.length - 1;
 const cur = () => positions[view];
 const last = () => positions[positions.length - 1];
 const lesson = () => !!(window.CoachUI && CoachUI.lessonActive());
+// An illegal move that both players carried on from (pgn.js illegalMove): the reason in words, or '' for any other half-move k of the game.
+const illegalAt = (k) => { const l = typeof exOn === 'function' && exOn() ? explore.stash.moves : moves; return (l && l[k] && l[k].illegal) || ''; };
+const illegalMark = (k) => (illegalAt(k) ? `<span class="mill" title="${esc(illegalAt(k))}">Illegal</span>` : '');
+const illegalLine = (k, san) => (illegalAt(k) ? `<div class="millwhy"><b>${esc(san)}</b> is illegal. ${esc(illegalAt(k))}</div>` : '');
 
 // ---------------------------------------------------------------- settings
 function loadSettings() { try { Object.assign(SET, Store.getJSON('chessSettings', {})); } catch (e) {} applySettings(); }
@@ -331,7 +335,7 @@ function saveGame() {
     if (!positions || lesson() || noSave || retry || (typeof exOn === 'function' && exOn())) return; // a side line is never saved (the game itself is unchanged since its last save)
     Store.setJSON(AnaCore.anaKey(cfg.ana), {
       v:1, ana:!!cfg.ana, id:gameId, mode:cfg.mode, bot:cfg.bot && cfg.bot.id, human:cfg.human, color:cfg.color, tc:cfg.tc && cfg.tc.k, fen:startFen, flipped,
-      moves:moves.map((m) => [m.from, m.to, m.promo || null]), clk:clk && { w:Math.max(0, remain('w')), b:Math.max(0, remain('b')), inc:clk.inc, run:clk.run }, result, rv:reviewPack(), fl:gFlags,
+      moves:moves.map((m) => (m.illegal ? [m.from, m.to, m.promo || null, m.illegal, m.flag || null] : [m.from, m.to, m.promo || null])), clk:clk && { w:Math.max(0, remain('w')), b:Math.max(0, remain('b')), inc:clk.inc, run:clk.run }, result, rv:reviewPack(), fl:gFlags,
     });
   } catch (e) {}
 }
@@ -346,11 +350,11 @@ function restoreGame(wantAna) { // the analysis board and the real game use sepa
     if (bot) $('level').value = String(levelOf(bot.elo));
     const start = Chess.fromFEN(d.fen); startFen = d.fen;
     positions = [start]; moves = []; sans = []; evals = [0];
-    for (const [f, t, p] of d.moves) {
-      const s = positions[positions.length - 1], list = Chess.legal(s), m = list.find((x) => x.from === f && x.to === t && (x.promo || null) === p);
+    for (const [f, t, p, why, flag] of d.moves) {
+      const s = positions[positions.length - 1], list = Chess.legal(s), m = why ? PGN.illegalMove(s, { from:f, to:t, promo:p, flag }, why) : list.find((x) => x.from === f && x.to === t && (x.promo || null) === p);
       if (!m) return false;
       const nx = Chess.apply(s, m), stt = Chess.status(nx);
-      sans.push(san(m, s, list) + (stt === 'checkmate' ? '#' : stt === 'check' ? '+' : '')); moves.push(m); positions.push(nx);
+      sans.push(san(m, s, list) + (m.illegal ? '' : stt === 'checkmate' ? '#' : stt === 'check' ? '+' : '')); moves.push(m); positions.push(nx);
       evals.push(stt === 'checkmate' ? (nx.turn === 'w' ? -99000 : 99000) : stt === 'stalemate' || stt === 'insufficient' ? 0 : Chess.score(nx, 2));
     }
     view = positions.length - 1; selected = -1; legalNow = Chess.legal(last()); over = false; thinking = false; result = null; premove = null; review = null;
@@ -465,7 +469,8 @@ function render() {
   // ---- status line
   const lastState = last(), real = Chess.status(lastState);
   let msg, end = false;
-  if (!inLesson && over && result) { msg = result.text; end = true; }
+  if (!inLesson && view > 0 && moves[view - 1].illegal) msg = `Illegal move. ${moves[view - 1].illegal}`;
+  else if (!inLesson && over && result) { msg = result.text; end = true; }
   else if (real === 'checkmate') { msg = `Checkmate: ${lastState.turn === 'w' ? 'Black' : 'White'} wins!`; end = true; }
   else if (real === 'stalemate') { msg = 'Stalemate: draw'; end = true; }
   else if (real === 'insufficient') { msg = 'Draw: insufficient material'; end = true; }
@@ -498,10 +503,10 @@ function render() {
     if (j >= cells.length) return '<span class="mc blank"></span>';
     if (cells[j] === null) return '<span class="mc blank">…</span>';
     const k = j - off, mk = rvMoveMark(k);
-    return `<span class="mc${mlView === k + 1 ? ' cur' : ''}${exl && exl.cur === k + 1 ? ' exbp' : ''}" data-v="${k + 1}" role="button" tabindex="0"${exl && exl.cur === k + 1 ? ' aria-label="' + esc(cells[j]) + ', branch point"' : ''}>${cells[j]}${mk}</span>`;
+    return `<span class="mc${mlView === k + 1 ? ' cur' : ''}${exl && exl.cur === k + 1 ? ' exbp' : ''}" data-v="${k + 1}" role="button" tabindex="0"${exl && exl.cur === k + 1 ? ' aria-label="' + esc(cells[j]) + ', branch point"' : ''}>${cells[j]}${mk}${illegalMark(k)}</span>`;
   };
   let html = '';
-  for (let j = 0; j < cells.length; j += 2) html += `<div class="mrow"><span class="mnum">${j / 2 + 1}.</span>${cell(j)}${cell(j + 1)}</div>`;
+  for (let j = 0; j < cells.length; j += 2) html += `<div class="mrow"><span class="mnum">${j / 2 + 1}.</span>${cell(j)}${cell(j + 1)}</div>${illegalLine(j - off, cells[j])}${illegalLine(j + 1 - off, cells[j + 1])}`;
   $('moves').innerHTML = html;
   const mlGo = (v) => (exOn() ? exEnd(false, v) : goto(v)); // a game move: leave the side line
   $('moves').querySelectorAll('.mc[data-v]').forEach((e) => { e.onclick = () => mlGo(+e.dataset.v); e.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); mlGo(+e.dataset.v); } }; });
@@ -521,7 +526,7 @@ function render() {
 
 // info line for an imported game: "[chart icon] Analysis, chess.com, You (W) vs Opp (1500), 1-0" + a link back to the game on chess.com
 function importInfo(r) {
-  const src = r.src === 'lichess' ? 'Lichess' : r.src === 'pgn' ? 'PGN' : 'chess.com', h = humanColor();
+  const src = r.src === 'lichess' ? 'Lichess' : r.src === 'pgn' ? 'PGN' : r.src === 'camera' ? 'Camera' : 'chess.com', h = humanColor();
   const who = h ? `${esc((cfg.names && cfg.names[h]) || 'You')} (${h === 'w' ? 'W' : 'B'}) vs ${esc(cfg.opp && cfg.opp.name || 'Opponent')}${cfg.opp && cfg.opp.elo ? ` (${esc(cfg.opp.elo)})` : ''}` : `${esc(importName('w'))} vs ${esc(importName('b'))}`;
   const link = typeof r.url === 'string' && r.url.startsWith('https://www.chess.com/') ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="c-green">chess.com ${ic('external-link') || '↗'}</a>` : '';
   return `<span>${ic('chart-column')} <b>Analysis</b>, ${esc(src)}, ${who}, ${esc(r.result)}</span><span>${esc(r.date ? new Date(r.date).toLocaleDateString() : '')}${link}</span>`;
@@ -580,7 +585,7 @@ function toggleIn(list, item, same) { const k = list.findIndex((x) => same(x, it
 try { if (window.MutationObserver) new MutationObserver(() => syncHint()).observe($('coachBox'), { childList:true, attributes:true, attributeFilter:['style'] }); } catch (e) {}
 window.openMoveList = () => {
   const exl = exMoveList(), mv0 = exl ? exl.cur : view, off = positions[0].turn === 'b' ? 1 : 0, cells = off ? [null, ...(exl ? exl.sans : sans)] : (exl ? exl.sans : sans); let h = '';
-  for (let j = 0; j < cells.length; j += 2) { h += `<div class="mrow"><span class="mnum">${j / 2 + 1}.</span>` + [j, j + 1].map((q) => (q >= cells.length ? '<span class="mc blank"></span>' : cells[q] === null ? '<span class="mc blank">…</span>' : `<button type="button" class="mc${mv0 === q - off + 1 ? ' cur' : ''}${exl && exl.cur === q - off + 1 ? ' exbp' : ''}" data-v="${q - off + 1}">${esc(cells[q])}</button>`)).join('') + '</div>'; }
+  for (let j = 0; j < cells.length; j += 2) { h += `<div class="mrow"><span class="mnum">${j / 2 + 1}.</span>` + [j, j + 1].map((q) => (q >= cells.length ? '<span class="mc blank"></span>' : cells[q] === null ? '<span class="mc blank">…</span>' : `<button type="button" class="mc${mv0 === q - off + 1 ? ' cur' : ''}${exl && exl.cur === q - off + 1 ? ' exbp' : ''}" data-v="${q - off + 1}">${esc(cells[q])}${illegalMark(q - off)}</button>`)).join('') + '</div>' + illegalLine(j - off, cells[j]) + illegalLine(j + 1 - off, cells[j + 1]); }
   modal({ title:'Moves', html:`<div id="mlAll">${h || '<span class="sub">No moves yet.</span>'}</div><div id="mlInfo" class="sub">${$('gameInfo').innerHTML}</div>`, buttons:[{ text:'Close', cls:'primary' }],
     init(b) { b.querySelectorAll('.mc[data-v]').forEach((e) => (e.onclick = () => { closeModal(); if (exOn()) exEnd(false, +e.dataset.v); else goto(+e.dataset.v); })); const c = b.querySelector('.mc.cur'); if (c) c.scrollIntoView({ block:'center' }); } });
 };
@@ -881,6 +886,7 @@ function analyze() {
   const s = cur(), key = JSON.stringify([s.board, s.turn, s.castle, s.ep, SET.anaLevel, anaLinesN()]);
   if (key === anaKey) return; anaKey = key; anaArrows = []; anaEval = null; anaSt = null; const gen = ++anaGen; renderEval();
   if (over || reviewRec) { box.classList.add('hide'); drawMarks(); return; }
+  if (!Chess.sound(s)) { box.classList.remove('hide'); box.innerHTML = '<div class="arow"><span>The king can be taken here, so the engine cannot judge this position.</span></div>'; drawMarks(); return; }
   const st = Chess.status(s);
   if (st === 'checkmate' || st === 'stalemate') { box.classList.remove('hide'); box.innerHTML = `<div class="arow"><span>${st === 'checkmate' ? 'Checkmate' : 'Stalemate'}: ${s.turn === 'w' ? 'White' : 'Black'} has no legal move.</span></div>`; anaEval = { cp:st === 'checkmate' ? (s.turn === 'w' ? -99999 : 99999) : 0, mate:st === 'checkmate' ? 0 : null }; renderEval(); drawMarks(); return; }
   box.classList.remove('hide'); box.innerHTML = `<div class="arow"><span>${ic('cpu')} Calculating the best moves for both sides…</span></div>`;
@@ -912,10 +918,10 @@ function anaLoadText(text) {
   startGame({ mode:'two', color:'w', tc:null, ana:true });
   newGame(Chess.toFEN(g.start, 1)); // resets the board, saves, renders
   for (const m of g.moves) {
-    const s = last(), list = Chess.legal(s), mm = list.find((x) => x.from === m.from && x.to === m.to && (x.promo || null) === (m.promo || null));
+    const s = last(), list = Chess.legal(s), mm = m.illegal ? m : list.find((x) => x.from === m.from && x.to === m.to && (x.promo || null) === (m.promo || null));
     if (!mm) break;
     const nx = Chess.apply(s, mm), stt = Chess.status(nx);
-    sans.push(san(mm, s, list) + (stt === 'checkmate' ? '#' : stt === 'check' ? '+' : '')); moves.push(mm); positions.push(nx);
+    sans.push(san(mm, s, list) + (mm.illegal ? '' : stt === 'checkmate' ? '#' : stt === 'check' ? '+' : '')); moves.push(mm); positions.push(nx);
     evals.push(stt === 'checkmate' ? (nx.turn === 'w' ? -99000 : 99000) : stt === 'stalemate' || stt === 'insufficient' ? 0 : Chess.score(nx, 2));
   }
   view = positions.length - 1; selected = -1; legalNow = Chess.legal(last()); over = false; result = null; anaKey = '';
@@ -1014,9 +1020,9 @@ function loadGame(g, rec) {
   positions = [g.start]; moves = []; sans = []; evals = [0]; result = null; premove = null; review = null; over = false; thinking = false;
   initClock();
   for (const m of g.moves) {
-    const s = positions[positions.length - 1], list = Chess.legal(s), mm = list.find((x) => x.from === m.from && x.to === m.to && x.promo === m.promo) || m;
+    const s = positions[positions.length - 1], list = Chess.legal(s), mm = (!m.illegal && list.find((x) => x.from === m.from && x.to === m.to && x.promo === m.promo)) || m;
     const nx = Chess.apply(s, mm), stt = Chess.status(nx);
-    sans.push(san(mm, s, list) + (stt === 'checkmate' ? '#' : stt === 'check' ? '+' : '')); moves.push(mm); positions.push(nx); clkSnap.push(null);
+    sans.push(san(mm, s, list) + (mm.illegal ? '' : stt === 'checkmate' ? '#' : stt === 'check' ? '+' : '')); moves.push(mm); positions.push(nx); clkSnap.push(null);
     evals.push(stt === 'checkmate' ? (nx.turn === 'w' ? -99000 : 99000) : stt === 'stalemate' || stt === 'insufficient' ? 0 : Chess.score(nx, 2));
   }
   view = positions.length - 1; selected = -1; legalNow = Chess.legal(last()); flipped = false; marks.arrows = []; marks.squares = [];
@@ -1167,6 +1173,7 @@ function bootMulti() {
         opp:{ name:rec.opp || (col === 'w' ? rec.black : col === 'b' ? rec.white : null) || null, elo:rec.oppElo || null },
         names:{ w:rec.white || null, b:rec.black || null }, elos:{ w:rec.wElo || null, b:rec.bElo || null }, tcText:rec.tcText || null, src:rec.src || 'pgn', url:rec.url || null };
     }
+    if (g.cut) setTimeout(() => toast(g.error), 400);
     flipped = rec.color === 'b'; view = 0; enterAnalysisView();
     const saved = typeof rvRestoreSaved === 'function' && rvRestoreSaved(rec.id); // a saved analysis (AnalysisStore): instant, no engine run
     render(); handled = true;

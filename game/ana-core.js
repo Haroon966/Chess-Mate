@@ -38,7 +38,7 @@
     const kind = g.fen && !g.moves.length && !Object.keys(g.tags || {}).length ? 'fen' : 'pgn';
     const last = g.moves.reduce((s, m) => Chess.apply(s, m), start);
     const other = Object.assign({}, last, { turn: last.turn === 'w' ? 'b' : 'w', ep: -1 });
-    if (Chess.inCheck(other)) return { ok: false, error: 'Illegal position: the side that just moved is still in check.' };
+    if (Chess.inCheck(other) && !(g.moves.length && g.moves[g.moves.length - 1].illegal)) return { ok: false, error: 'Illegal position: the side that just moved is still in check.' };
     return { ok: true, kind, game: g, warn: g.error || null };
   }
   // analyze.html query string -> { kind:'hist'|'pgn'|'fen', text } | null  (hist = id of a saved finished game: robust for long PGNs)

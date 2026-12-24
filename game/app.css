@@ -124,6 +124,10 @@ button{ font:inherit; }
 #revLine:not(:empty){ padding:6px 16px; border-bottom:1px solid var(--line); }
 .mk{ margin-left:3px; font-weight:800; font-size:.85em; }
 
+/* an illegal move that both players carried on from */
+.mill{ margin-left:6px; font-size:12px; font-weight:700; color:var(--err); white-space:nowrap; } .mc.cur .mill{ color:inherit; }
+.millwhy{ padding:2px 14px 6px 46px; font-size:13px; color:var(--dim); overflow-wrap:anywhere; } .millwhy b{ color:var(--fg); }
+
 .mrow.first .mc:empty, .mc.blank{ cursor:default; }
 
 /* ---------- clocks ---------- */
@@ -533,6 +537,7 @@ body.rv-mode #undoBtn, body.rv-mode #resignBtn, body.rv-mode #drawBtn, body.rv-m
   html:root body.gbar #moves .mrow{ flex:none; display:flex; align-items:center; padding:0; background:none; }
   html:root body.gbar #moves .mnum{ width:auto; display:flex; align-items:center; padding:0 2px 0 8px; font-size:var(--fs-sm); }
   html:root body.gbar #moves .mc{ flex:none; min-height:34px; padding:0 10px; border-radius:999px; align-items:center; white-space:nowrap; }
+  html:root body.gbar #moves .millwhy{ display:none; } /* the line under the board has the reason */
   html:root body.gbar #moves .mc.blank:empty{ display:none; }
   html:root body.gbar #moves .mc.cur{ background:var(--accent); color:var(--on-accent); }
   html:root body.gbar #moves .mc .mk{ margin-left:3px; }

@@ -1,0 +1,32 @@
+{
+ "game": {
+  "v": 1,
+  "src": "camera",
+  "id": "game-2026-01-02T10-42-45",
+  "started": "2026-01-02T10:42:45.029664",
+  "start": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+  "moves": "Nf3 Nc6 d4 Nf6 Nc3 d6 Bg5 Bf5 e4 Bxe4 Nxe4 Nxe4 d5 Ne5 Bb5+ c6 dxc6 Qa5+ Nd2 Qxb5 Bg5-d7 Nxd7 cxd7+ Qxd7 Nxe4 Rd8 O-O d5 Nc5 Qb5 Nc5-e3 e6 Re1 Be7 Qd4 Bf6 Qxa7 O-O Ng4 Bg5 Ne5 Qxb2 g3 Bd2 Nf3 Bxe1 Nxe1 Qxa1 Kf1 Rc8 Qxb7 Rxc2 Qb4 Qxe1+ Qxe1 Rfc8 Kg2 Rxa2 Qb4 Rcc2 Qb8+",
+  "playedIllegal": [
+   {
+    "ply": 21,
+    "piece": "bishop",
+    "from": "g5",
+    "to": "d7",
+    "reason": "Bishops move diagonally.",
+    "position": "r3kb1r/pp1Bpppp/2Pp4/1q2n3/4n3/8/PPPN1PPP/R2QK2R b KQkq - 1 11"
+   },
+   {
+    "ply": 31,
+    "piece": "knight",
+    "from": "c5",
+    "to": "e3",
+    "reason": "Knights move in an L shape.",
+    "position": "3rkb1r/pp2pppp/8/1q1p4/8/4N3/PPP2PPP/R2Q1RK1 b k - 3 16"
+   }
+  ],
+  "white": "",
+  "black": "",
+  "result": "*"
+ },
+ "pgn": "[Event \"Casual game\"]\n[Site \"?\"]\n[Date \"2026.01.02\"]\n[Round \"?\"]\n[White \"?\"]\n[Black \"?\"]\n[Result \"*\"]\n\n1. Nf3 Nc6 2. d4 Nf6 3. Nc3 d6 4. Bg5 Bf5 5. e4 Bxe4 6. Nxe4 Nxe4 7. d5 Ne5 8. Bb5+ c6 9. dxc6 Qa5+ 10. Nd2 Qxb5 {The next move is illegal, but both players carried on. A PGN cannot hold it, so the rest of the game stands here: 11. Bg5-d7 (illegal) Nxd7 12. cxd7+ Qxd7 13. Nxe4 Rd8 14. O-O d5 15. Nc5 Qb5 16. Nc5-e3 (illegal) e6 17. Re1 Be7 18. Qd4 Bf6 19. Qxa7 O-O 20. Ng4 Bg5 21. Ne5 Qxb2 22. g3 Bd2 23. Nf3 Bxe1 24. Nxe1 Qxa1 25. Kf1 Rc8 26. Qxb7 Rxc2 27. Qb4 Qxe1+ 28. Qxe1 Rfc8 29. Kg2 Rxa2 30. Qb4 Rcc2 31. Qb8+} *\n"
+}

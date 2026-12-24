@@ -57,7 +57,7 @@ The visual system lives in `game/vis/` (tokens, type scale, spacing, themes) and
 | `openings.html` | Opening practice |
 | `endgames.html` | Endgame practice |
 | `analyze.html` | Analyze page |
-| `import.html` | Analyse my games: import chess.com or Lichess games (or a pasted PGN) |
+| `import.html` | Analyse my games: import chess.com or Lichess games, a pasted PGN, or a game sent by the camera app |
 | `about.html` | About / credits |
 | `offline.html`, `404.html` | Offline fallback and GitHub Pages 404 |
 
@@ -85,6 +85,21 @@ Open **My Games → Import** (`import.html`), choose chess.com or Lichess, type 
 - Variant games (Chess960, bughouse, ...) and games without moves can't be analysed.
 - Finished analyses are saved on the device (newest 40), so reopening a game shows its review instantly; they also feed **Insights** and **My Mistakes**.
 - This app is not affiliated with, endorsed by or sponsored by Chess.com or Lichess.
+
+## Games from the camera app
+The camera app opens `import.html#game=<payload>`. The payload is base64url without padding of UTF-8 JSON, and the browser does not send the part after `#` to the server:
+```json
+{"v":1,"src":"camera","id":"game-2026-01-02T10-42-45","started":"2026-01-02T10:42:45.000","start":"<FEN>","moves":"Nf3 Nc6 d4 Bg5-d7 Nxd7",
+ "playedIllegal":[{"ply":4,"piece":"bishop","from":"g5","to":"d7","reason":"Bishops move diagonally.","position":"<FEN after the move>"}],
+ "white":"","black":"","result":"*"}
+```
+- `game/camera-game.js` treats the payload as untrusted: size, version, FENs, every legal move, and every illegal move against its `position`. A payload that fails is not saved, and the page says what is wrong.
+- `started` without a time zone is local time. `ply` counts half-moves from 1.
+- The game is saved once per `id`. Opening the same `id` again updates that entry; if the moves changed, its old analysis is dropped. The page then asks which side you were, opens the board and offers the analysis.
+
+### Illegal moves that were played on
+Such a move is an ordinary move object with `illegal: "<reason>"` (see `illegalMove` in `game/pgn.js`). It is written from square to square: `Bg5-d7`, `Pe2-e5`, `Pd6-d8=Q`, `Ke1-g1,Rh1-f1`. A PGN cannot hold it as a move, so the PGN stops before it and the rest of the game stands in a comment. History, backups, exports and the Paste PGN tab all read that comment, including the one the camera app writes. If it cannot be read, the page says so and offers the first part.
+The review gives an illegal move no label and leaves it out of accuracy, mistakes and missed tactics. A move is also not judged when a king could be taken before or after it, because the engines cannot search such a position.
 
 ## Learn course
 36 lessons in 7 units (pieces, rules, checkmate patterns, tactics, openings, endgames, strategy). The original 17 live in `game/coach/lessons.json` (voiced, audio-validated). Everything newer is written in a compact format in `game/coach/lessons-src.js` and built with:

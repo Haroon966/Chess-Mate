@@ -192,7 +192,7 @@ ${o.best.length ? `<h3 class="good">${ic('trending-up')} Your best</h3><ul class
     let opp = r.opp || (you === 'w' ? r.black : you === 'b' ? r.white : null);
     if (!opp && r.mode === 'bot' && r.bot && (W.BOTS || W.botById)) { const b = W.botById ? W.botById(r.bot) : W.BOTS.find((x) => x.id === r.bot); if (b) opp = b.name; }
     if (!opp) opp = r.mode === 'two' ? 'Two players' : r.white && r.black ? `${r.white} vs ${r.black}` : 'Opponent';
-    const src = r.mode === 'import' ? (r.src === 'chess.com' ? 'chess.com' : r.src === 'lichess' ? 'Lichess' : 'PGN') : r.mode === 'bot' ? 'vs bot' : 'local';
+    const src = r.mode === 'import' ? (r.src === 'chess.com' ? 'chess.com' : r.src === 'lichess' ? 'Lichess' : r.src === 'camera' ? 'Camera' : 'PGN') : r.mode === 'bot' ? 'vs bot' : 'local';
     return { opp, sub: [date(r.date), r.timeClass ? tcName(r.timeClass) : '', r.result || '', src].filter(Boolean).join(', ') };
   }
 

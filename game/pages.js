@@ -164,7 +164,7 @@
   }
 
   // one finished game row (home + history): the shared GameRow (game-row.js). acc = GameRow.analysed() (saved analyses + review summaries)
-  const SRC_NAME = { 'chess.com': 'chess.com', lichess: 'Lichess', pgn: 'PGN' };
+  const SRC_NAME = { 'chess.com': 'chess.com', lichess: 'Lichess', pgn: 'PGN', camera: 'Camera' };
   const extUrl = (u) => typeof u === 'string' && /^https:\/\/(?:www\.)?(?:chess\.com|lichess\.org)\//.test(u);
   const GR = () => window.GameRow || null;
   function accMap(games) { // GameRow.analysed() plus the older review summaries joined by ply count (games reviewed before gids existed)

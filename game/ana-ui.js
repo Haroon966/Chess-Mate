@@ -13,6 +13,7 @@ const AU_META = 'chessAnaMeta', AU_SESS = 'chessAnaSessions', AU_EXP = 'chessAna
 const AU = { ready: false, exp: false, expKey: '', expShow: null, expT: 0, expRetry: 0, client: null, hubReturn: null, edReturn: null };
 const auIc = (n, cls, label) => (window.Icon ? Icon(n, cls, label) : '');
 const auStd = () => !!(positions && positions[0]) && SetupCore.isStandardStart(Chess.toFEN(positions[0], 1));
+const auSaved = (m) => (m.illegal ? { u: auUci(m), why: m.illegal, flag: m.flag || null } : auUci(m)); // a move in a saved analysis
 const auUci = (m) => sqName(m.from) + sqName(m.to) + (m.promo ? m.promo.toLowerCase() : '');
 const auPhone = () => window.matchMedia && matchMedia('(max-width:700px) and (orientation:portrait)').matches;
 const auSan = (s) => String(s || '').replace(/[+#!?]+$/g, '');
@@ -205,7 +206,7 @@ function auExpClick(e) {
 function auSessions() { const l = window.Store ? Store.getJSON(AU_SESS, []) : []; return Array.isArray(l) ? l.filter((x) => x && typeof x.id === 'string' && typeof x.fen === 'string' && Array.isArray(x.mv)) : []; }
 function auSave() {
   const ex = exOn() && explore, mainMv = ex ? explore.stash.moves : moves, m = auMeta();
-  const e = { v: 1, id: String(gameId), t: Date.now(), fen: Chess.toFEN(positions[0], 1), mv: mainMv.map(auUci), view: ex ? explore.base : view,
+  const e = { v: 1, id: String(gameId), t: Date.now(), fen: Chess.toFEN(positions[0], 1), mv: mainMv.map(auSaved), view: ex ? explore.base : view,
     w: m.w || '', b: m.b || '', res: m.res || '*', side: ex ? { base: explore.base, mv: moves.slice(explore.base).map(auUci) } : null, n: mainMv.length };
   const list = [e].concat(auSessions().filter((x) => x.id !== e.id)).slice(0, AU_SESS_MAX);
   let ok = window.Store && Store.setJSON(AU_SESS, list);
@@ -216,7 +217,7 @@ function auSessTitle(x) { return `${x.w || 'White'} – ${x.b || 'Black'}`; }
 function auLoadSession(x) {
   try {
     const start = Chess.fromFEN(x.fen), mv = []; let s = start;
-    for (const u of x.mv) { const m = Chess.legal(s).find((y) => auUci(y) === u); if (!m) break; mv.push(m); s = Chess.apply(s, m); }
+    for (const u of x.mv) { const m = u && u.why ? PGN.illegalMove(s, { from: SetupCore.squareIndex(String(u.u).slice(0, 2)), to: SetupCore.squareIndex(String(u.u).slice(2, 4)), promo: String(u.u).slice(4).toUpperCase(), flag: u.flag }, u.why) : Chess.legal(s).find((y) => auUci(y) === u); if (!m) break; mv.push(m); s = Chess.apply(s, m); }
     const g = { start, moves: mv, tags: { White: x.w || 'White', Black: x.b || 'Black' }, result: x.res || '*' };
     const r = anaLoadText(PGN.build(g)); if (!r.ok) { toast(r.error || 'Could not open that analysis'); return; }
     gameId = x.id; auMetaSet({ w: x.w, b: x.b, res: x.res }); saveGame();

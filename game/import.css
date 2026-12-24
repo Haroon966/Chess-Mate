@@ -27,6 +27,13 @@
 .pg-import .imp-side{ margin:0; }
 .pg-import .imp-side .chip{ min-width:76px; }
 
+/* a game from the camera app */
+.imp-cam{ margin:0 0 var(--space-4); }
+.imp-cam h2{ margin:0; font-size:var(--fs-title); font-weight:var(--fw-bold); }
+.imp-cam p{ margin:0; overflow-wrap:anywhere; }
+.imp-cam .btnrow{ flex-direction:column; margin:0; } .imp-cam .btnrow .btn{ width:100%; overflow:hidden; text-overflow:ellipsis; }
+.imp-camonly .imp-tabs, .imp-camonly .imp-panel, .imp-camonly .imp-fine{ display:none; }
+
 /* status */
 .imp-status:empty{ display:none; }
 .imp-status{ margin:0 0 14px; }

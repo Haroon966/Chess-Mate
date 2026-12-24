@@ -29,7 +29,7 @@ const rvOppName = (short) => {
 };
 // your name: the imported game's player name for your colour, else 'You'
 const rvYouName = () => (cfg.mode === 'import' && cfg.human && cfg.names && cfg.names[cfg.human]) || 'You';
-const rvSrcName = () => (cfg.src === 'lichess' ? 'Lichess' : cfg.src === 'pgn' ? 'PGN' : 'chess.com');
+const rvSrcName = () => (cfg.src === 'lichess' ? 'Lichess' : cfg.src === 'pgn' ? 'PGN' : cfg.src === 'camera' ? 'Camera' : 'chess.com');
 const rvStore = {
   get(k) { try { return window.Store ? Store.get(k) : localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { if (window.Store) Store.set(k, v); else localStorage.setItem(k, v); } catch (e) {} },
@@ -79,6 +79,7 @@ function rvRestoreSaved(gid) {
     if (!p || p.n !== moves.length || !Array.isArray(p.r) || p.r.length !== positions.length) return false;
     const R = { sig: sigOf(), states: positions.slice(), mv: moves.slice(), you: rvYou(), res: p.r.map(rvUnpackRes), lvl: p.l || 'standard', engine: p.e === 'sf' ? 'stockfish' : 'builtin', deep: !!p.d, id: 'sv_' + gid, t: e.t || Date.now(), coachDone: true, saved: true, goalSent: true };
     rvBuild(R); review = R; revShow = true; revSel = 0; rvLastView = -1;
+    if (cfg.mode === 'import' && (e.you || null) !== (R.you || null)) rvSaveAna(R); // the side was changed on opening it again: keep the saved numbers in step
     return true;
   } catch (err) { review = null; return false; }
 }
@@ -152,7 +153,7 @@ function rvBoardArrows() { // extra arrows drawn by drawMarks()
   try {
     if (explore) return exArrows();
     if (retry) return retry.showAns && retry.best ? [{ from: retry.best.from, to: retry.best.to, col: '#64a135' }] : [];
-    if (!rvOn() || !revArrow || view < 1) return [];
+    if (!rvOn() || !revArrow || view < 1 || rvUnjudged(view - 1)) return [];
     const a = rvArrowOf(view - 1); if (!a) return [];
     if (a.idx === 0 && rvSame(a.ln.move, moves[view - 1])) return []; // you played the best move already
     return [{ from: a.ln.move.from, to: a.ln.move.to, col: a.idx === 0 ? '#64a135' : '#4aa3df' }];
@@ -181,13 +182,26 @@ function rvSquareBadge() { // classification badge for the on-board destination 
   } catch (e) { return null; }
 }
 
+// ---------------------------------------------------------------- half-moves without a label: an illegal move that was played on, or a king left where it can be taken
+const rvUnjudged = (k) => !!(review && review.rc && k >= 0 && !RV_NAME[review.rc.cls[k]]);
+function rvUnjudgedText(k) {
+  const m = moves[k] || {};
+  return m.illegal ? `<b>${esc(sans[k])}</b> <span class="mill">Illegal</span> <span class="sub">${esc(m.illegal)}</span>` : `<b>${esc(sans[k])}</b> <span class="sub">Not judged, as a king can be taken here.</span>`;
+}
+function rvIllegalNote(R) { // summary: why some moves have no label
+  const n = R.mv.filter((m) => m.illegal).length; if (!n) return '';
+  return `<div class="sub rvnote">${n === 1 ? 'One illegal move was played on. It is not judged, and a dashed line marks it in the graph.' : `${n} illegal moves were played on. They are not judged, and dashed lines mark them in the graph.`}</div>`;
+}
+
 // ---------------------------------------------------------------- eval graph (white view); shows M3 / # where a forced mate appears
 function rvGraph(R, W, H, cur, id) {
   const rc = R.rc, n = rc.E.length, X = (i) => (n > 1 ? i / (n - 1) * W : 0);
   // y-range fitted to this game's evals (squashed with tanh), at least +-0.3 (about +-1.6 pawns) so a quiet game is not all noise
   const T = rc.E.map((e) => Math.tanh(e / 500)), hi = Math.max(0.3, ...T), lo = Math.min(-0.3, ...T), pad = 7;
   const Y = (e) => pad + (hi - Math.tanh(e / 500)) / (hi - lo) * (H - 2 * pad), mid = Y(0);
-  const pts = `0,${mid.toFixed(1)} ` + rc.E.map((e, i) => `${X(i).toFixed(1)},${Y(e).toFixed(1)}`).join(' ') + ` ${W},${mid.toFixed(1)}`;
+  const ill = (i) => !!(i > 0 && R.mv && R.mv[i - 1] && R.mv[i - 1].illegal); // an illegal move that was played on: the evaluation jumps there, it does not slide
+  let jumps = ''; for (let i = 1; i < n; i++) if (ill(i)) jumps += `<line class="evjump" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="0" y2="${H}" stroke="#8d8b87" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  const pts = `0,${mid.toFixed(1)} ` + rc.E.map((e, i) => `${ill(i) ? `${X(i).toFixed(1)},${Y(rc.E[i - 1]).toFixed(1)} ` : ''}${X(i).toFixed(1)},${Y(e).toFixed(1)}`).join(' ') + ` ${W},${mid.toFixed(1)}`;
   const COL = { mistake: '#f0644a', blunder: '#fe6380', miss: '#a0b0c6', brilliant: '#9f90fe' }; // = --c-* in app.css
   let dots = '', txt = '';
   rc.cls.forEach((c, k) => { if (COL[c]) dots += `<circle cx="${X(k + 1).toFixed(1)}" cy="${Y(rc.E[k + 1]).toFixed(1)}" r="3.4" fill="${COL[c]}"/>`; });
@@ -198,7 +212,7 @@ function rvGraph(R, W, H, cur, id) {
     txt += `<text x="${x.toFixed(1)}" y="${top ? 13 : H - 5}" text-anchor="middle" font-size="12" font-weight="800" fill="${top ? '#7bb751' : '#ff7769'}">${rvEvalText({ cp: rc.E[i], mate: m })}</text>`;
   }
   return `<svg ${id ? `id="${id}"` : ''} class="evgraph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evaluation graph"><rect width="${W}" height="${H}" fill="#2b2926" style="fill:var(--graph-bg,#2b2926)"/><polygon points="${pts}" fill="#eae8e5" opacity=".9"/>` +
-    `<line x1="0" y1="${mid.toFixed(1)}" x2="${W}" y2="${mid.toFixed(1)}" stroke="#777" stroke-width="1" stroke-dasharray="3 3"/>${dots}${txt}` +
+    `<line x1="0" y1="${mid.toFixed(1)}" x2="${W}" y2="${mid.toFixed(1)}" stroke="#777" stroke-width="1" stroke-dasharray="3 3"/>${jumps}${dots}${txt}` +
     (cur != null ? `<line class="evcur" x1="${X(cur)}" x2="${X(cur)}" y1="0" y2="${H}" stroke="#7bb751" stroke-width="2"/>` : '') + '</svg>';
 }
 
@@ -221,7 +235,8 @@ function renderReviewPanel() {
   const from = rvBarPct == null ? pct : rvBarPct; rvBarPct = pct;
   h += `<div class="rvbar" title="Evaluation (White's view)"><i style="transform:scaleX(${(from / 100).toFixed(3)})" data-w="${(pct / 100).toFixed(3)}"></i><span class="${ev.cp >= 0 ? 'wl' : 'bl'}">${rvEvalText(ev)}</span></div>`;
   h += `<div class="rvg" data-rv="graph">${rvGraph(R, 300, 54, view)}</div>`;
-  if (k >= 0) {
+  if (rvUnjudged(k)) h += `<div class="rvmove"><div>${rvUnjudgedText(k)}</div></div>`;
+  else if (k >= 0) {
     const c = rc.cls[k], lines = rvLines(k), playedEv = { cp: rc.E[k + 1], mate: rc.mateE[k + 1] };
     h += `<div class="rvmove">${rvBadge(c)}<div><b>${esc(rvMoveLabel(k))}${rc.mark[c] && c !== 'miss' ? esc(rc.mark[c]) : ''}</b> <span class="rvl ${c}">${RV_NAME[c]}</span> <span class="rvev">${rvEvalText(playedEv)}</span>`;
     const sub = [];
@@ -462,7 +477,7 @@ function showSummary() {
   const canShare = !!(window.ShareCard && typeof ShareCard.open === 'function');
   modal({ title: `<span>Game analysis</span><button class="rvx" data-x="close" aria-label="Close">${rvIc('x') || '✕'}</button>`, cls: 'wide rvsum', kind: 'summary', html:
     `${head}<div class="accrow">${cards}</div>${rvGraph(R, 560, Math.round(Math.max(80, Math.min(130, 50 + n))), view, 'evgraph')}` +
-    `<div class="sub rvnote">${note}${R.saved ? ' Saved analysis.' : ''}${rvEngName(R) ? ` <small>Engine: ${rvEngName(R)}.</small>` : ''}</div>` +
+    `<div class="sub rvnote">${note}${R.saved ? ' Saved analysis.' : ''}${rvEngName(R) ? ` <small>Engine: ${rvEngName(R)}.</small>` : ''}</div>${rvIllegalNote(R)}` +
     `<label>Moves</label>${counts}<label>Accuracy by phase</label>${phase}` +
     `<label>Key moments</label><div class="kmoves">${km || '<span class="sub">No mistakes or blunders. Clean game!</span>'}</div>${more}`,
     buttons: [{ text: 'Start review', icon: 'play', cls: 'primary', fn: () => { revShow = true; goto(mi.length ? mi[0] + 1 : 1); } }]
@@ -619,7 +634,7 @@ function exMsg() { // status line while exploring (app.js render)
 }
 function exTerminal(s) {
   if (!Chess.legal(s).length) { const m = Chess.inCheck(s); return { move: null, score: m ? -100000 : 0, mate: m ? 0 : null, pv: [], alts: [], depth: 0 }; }
-  if (Chess.insufficient(s.board) || (s.half || 0) >= 100) return { move: null, score: 0, mate: null, pv: [], alts: [], depth: 0 };
+  if (!Chess.sound(s) || Chess.insufficient(s.board) || (s.half || 0) >= 100) return { move: null, score: 0, mate: null, pv: [], alts: [], depth: 0 };
   return null;
 }
 // quick engine: Stockfish when the review used it and it is available, else the built-in engine in the bot worker (app.js ask)
@@ -708,7 +723,7 @@ function exPanelHtml() {
   const k = view - 1;
   if (k >= b) {
     const c = cls[k - b] || {}, sn = sans[k];
-    h += `<div class="rvmove">${c.cls ? rvBadge(c.cls) : '<span class="rvb exwait" aria-hidden="true"></span>'}<div><b>${esc(ExploreCore.plyLabel(k, off, sn))}</b> ${c.cls ? `<span class="rvl ${c.cls}">${RV_NAME[c.cls]}</span>` : '<span class="sub">checking…</span>'}${c.cp != null ? ` <span class="rvev">${rvEvalText({ cp: c.cp, mate: c.mate })}</span>` : ''}`;
+    h += `<div class="rvmove">${c.cls ? rvBadge(c.cls) : '<span class="rvb exwait" aria-hidden="true"></span>'}<div><b>${esc(ExploreCore.plyLabel(k, off, sn))}</b> ${c.cls ? `<span class="rvl ${c.cls}">${RV_NAME[c.cls]}</span>` : `<span class="sub">${Chess.sound(positions[k]) ? 'checking…' : 'not judged'}</span>`}${c.cp != null ? ` <span class="rvev">${rvEvalText({ cp: c.cp, mate: c.mate })}</span>` : ''}`;
     if (c.cls && c.best && !['best', 'brilliant', 'great', 'book'].includes(c.cls)) h += `<div class="rvsub">Best was <b>${esc(c.best)}</b></div>`;
     h += '</div></div>';
   }
@@ -875,6 +890,7 @@ function anaLinesSet(on) { // analyze.html: engine-lines panel under the board (
 }
 function rvmSlimHtml() { // one line between the board and your row: the move's class badge + "Best was ..."
   if (explore) return '';
+  if (view > 0 && (illegalAt(view - 1) || (rvOK() && rvUnjudged(view - 1)))) return rvUnjudgedText(view - 1);
   if (!rvOK()) return `<span class="sub">${rvIc('sparkles')} Tap <b>Review</b> for the engine analysis</span>`;
   const k = view - 1, R = review, rc = R.rc;
   if (k < 0) return `<span class="sub">Start position, ${rc.mistakeIdx.length ? `<b>${rc.mistakeIdx.length}</b> mistake${rc.mistakeIdx.length === 1 ? '' : 's'} to look at` : 'no mistakes found'}</span>`;
