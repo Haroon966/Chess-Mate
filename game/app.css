@@ -112,7 +112,7 @@
   #panel button.primary{ background:var(--accent); color:var(--on-accent); } @media (hover:hover){#panel button.primary:hover{ background:var(--accent-hover); }}
   #promo{ position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; z-index:45; padding:max(8px,var(--sat)) max(8px,var(--sar)) max(8px,var(--sab)) max(8px,var(--sal)); }
   #promo div{ background:var(--surface-3); padding:16px; border-radius:8px; display:flex; gap:10px; }
-  #promo img{ height:90px; max-width:22vw; object-fit:contain; cursor:pointer; background:var(--lightsq); border-radius:6px; padding:6px; }
+  #promo img{ height:90px; max-width:22vw; min-width:52px; box-sizing:border-box; object-fit:contain; cursor:pointer; background:var(--lightsq); border-radius:6px; padding:6px; }
 
 /* ---------- pages / generic ---------- */
 .hide{ display:none !important; }
@@ -550,6 +550,7 @@ body.rv-mode #undoBtn, body.rv-mode #resignBtn, body.rv-mode #drawBtn, body.rv-m
   html:root body.gbar #moves .mnum{ width:auto; display:flex; align-items:center; padding:0 2px 0 8px; font-size:var(--fs-sm); }
   html:root body.gbar #moves .mc{ flex:none; min-height:34px; padding:0 10px; border-radius:999px; align-items:center; white-space:nowrap; }
   html:root body.gbar #moves .millwhy{ display:none; } /* the line under the board has the reason */
+  html:root body.gbar #moves .mc{ position:relative; } html:root body.gbar #moves .mc::after{ content:""; position:absolute; inset:-5px 0; } /* 34 px chip, 44 px to touch */
   html:root body.gbar #moves .mc.blank:empty{ display:none; }
   html:root body.gbar #moves .mc.cur{ background:var(--accent); color:var(--on-accent); }
   html:root body.gbar #moves .mc .mk{ margin-left:3px; }
