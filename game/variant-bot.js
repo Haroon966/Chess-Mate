@@ -47,6 +47,42 @@
     },
   };
 
+  // ---- crazyhouse: a piece in the hand counts about as much as one on the board, big pieces less than in standard chess, and open
+  // squares around a king are worth more to the attacker the more he holds in hand
+  const ON = { P: 0, N: -10, B: -30, R: -90, Q: -160, K: 0 }, HAND = [110, 320, 310, 430, 770], POWER = [1, 3, 2.5, 3.5, 6];
+  const RING = Array.from({ length: 64 }, (_, i) => { const o = []; for (let r = -1; r < 2; r++) for (let c = -1; c < 2; c++) { const rr = (i >> 3) + r, cc = (i & 7) + c; if ((r || c) && rr >= 0 && rr < 8 && cc >= 0 && cc < 8) o.push(rr * 8 + cc); } return o; });
+  const dist = (a, b) => Math.max(Math.abs((a >> 3) - (b >> 3)), Math.abs((a & 7) - (b & 7)));
+  function gives(b, m, k, me) { // does this drop attack the king on k?
+    const dr = (k >> 3) - (m.to >> 3), dc = (k & 7) - (m.to & 7), ar = Math.abs(dr), ac = Math.abs(dc), t = m.drop;
+    if (t === 'N') return ar * ac === 2;
+    if (t === 'P') return ac === 1 && dr === (me === 'w' ? -1 : 1);
+    if (!(t !== 'B' && (!ar || !ac)) && !(t !== 'R' && ar === ac)) return false;
+    const step = Math.sign(dr) * 8 + Math.sign(dc); for (let q = m.to + step; q !== k; q += step) if (b[q]) return false;
+    return true;
+  }
+  const NEAR = { P: 14, N: 34, B: 22, R: 26, Q: 48, K: 0 };
+  MODE.zh = {
+    eval(s) {
+      const b = s.board, k = { w: kingSq(b, 'w'), b: kingSq(b, 'b') }, t = { w: 0, b: 0 };
+      for (let i = 0; i < 64; i++) { const p = b[i]; if (!p) continue; t[p[0]] += ON[p[1]]; if (dist(i, k[opp(p[0])]) <= 2) t[p[0]] += NEAR[p[1]]; }
+      for (const c of 'wb') {
+        const h = s.hand[c]; let pw = 0; for (let i = 0; i < 5; i++) { t[c] += h[i] * HAND[i]; pw += h[i] * POWER[i]; }
+        let open = 0; for (const q of RING[k[opp(c)]]) if (!b[q]) open++;
+        t[c] += Math.min(16, pw) * open * 3;
+      }
+      return Bot.evalStatic(s) + (s.turn === 'w' ? t.w - t.b : t.b - t.w);
+    },
+    won: () => false, now: () => false,
+    order(s, m) { return m.drop ? (dist(m.to, kingSq(s.board, opp(s.turn))) <= 2 ? 3000 : 0) + VAL[m.drop] / 10 : 0; },
+    // The search below the first move looks at every board move but only at drops that give check or land near a king, plus all of them when in check
+    gen(S, s, depth, chk) {
+      const l = RULES.zh.pseudo(s); if (chk) return l;
+      const ok = kingSq(s.board, opp(s.turn)), mk = kingSq(s.board, s.turn), far = depth > 1 ? 2 : 1;
+      return l.filter((m) => !m.drop || dist(m.to, ok) <= far || gives(s.board, m, ok, s.turn) || (depth > 1 && dist(m.to, mk) <= 1));
+    },
+    calm: STD.pseudo, // moves the quiet search looks at: no drops
+  };
+
   class Search {
     constructor(s, o) {
       this.v = s.v; this.M = MODE[s.v]; this.R = RULES[s.v]; this.nodes = 0; this.deadline = o.deadline; this.quiesce = o.quiesce !== false;
@@ -69,7 +105,7 @@
       if (this.M.now(s)) return MATE - ply - 1;
       const me = s.turn, chk = attacked(s.board, kingSq(s.board, me), opp(me)); let best = -INF;
       if (!chk || qd <= -4) { best = this.M.eval(s); if (best >= beta || qd <= 0) return best; if (best > alpha) alpha = best; }
-      let moves = this.R.pseudo(s), n = 0;
+      let moves = (!chk && this.M.calm ? this.M.calm : this.R.pseudo)(s), n = 0;
       if (!chk) moves = moves.filter((m) => s.board[m.to] || m.flag === 'ep' || m.promo === 'Q');
       for (const m of this.order(s, moves, -1, ply)) {
         const ns = this.R.apply(s, m); if (!this.legalAfter(ns, me)) continue;
@@ -114,7 +150,7 @@
           if (v > alpha) alpha = v;
           if (alpha >= beta) { if (calm) { const k = this.kill[ply]; if (k && k[0] !== id) { k[1] = k[0]; k[0] = id; } this.hist[id] += depth * depth; } break; }
         }
-        if (!n) return chk ? -MATE + ply : list.length && this.M.gen && this.R.legal(s).length ? this.M.eval(s) : 0;
+        if (!n) return chk ? -MATE + ply : this.M.gen && this.R.legal(s).length ? this.M.eval(s) : 0;
         this.tt.set(h1, { h2, depth, score: best, flag: best <= a0 ? 2 : best >= beta ? 1 : 0, id: bid });
         return best;
       } finally { this.seen.delete(h1); }
@@ -136,25 +172,29 @@
   const any = (l) => l[Math.floor(Math.random() * l.length)];
   const wins = (s, m) => { const st = Chess.status(Chess.apply(s, m)); return st === 'hill' || st === 'checkmate'; };
 
-  // the scored moves of the last finished depth, best first
+  // The scored moves of the last finished depth, best first. Depth 1 is always finished, whatever the clock says: a slow phone may make
+  // a bot look less far ahead, but it never moves without having looked.
   function rank(s, o) {
     let rs = Chess.legal(s).map((m) => ({ move: m, score: 0 })), depth = 0;
     const S = new Search(s, o);
     for (let d = 1; d <= o.depth; d++) {
+      S.deadline = d === 1 ? INF * 1e6 : o.deadline;
       try { rs = S.root(s, rs.map((r) => r.move), d, o.margin || 0); depth = d; } catch (e) { if (e instanceof Timeout) break; throw e; }
       if (Math.abs(rs[0].score) > MATE - 1000 && d >= MATE - Math.abs(rs[0].score)) break;
     }
     return { rs, depth };
   }
 
-  // same call as Bot.choose: choose(state, profile, { history, ply, time })
+  // same call as Bot.choose: choose(state, profile, { history, ply, time, fixed })
   function choose(s, p, o) {
     p = p || {}; o = o || {};
     const moves = Chess.legal(s); if (moves.length < 2) return moves[0] || null;
     if (p.blunder && Math.random() < p.blunder) { const l = moves.filter((m) => !wins(s, m)); return any(l.length ? l : moves); } // a random move, but never a win by accident
-    const win = moves.find((m) => wins(s, m)); if (win && !(p.sigma > 100)) return win;
+    // A win on the spot is taken before any timed search. Weak bots miss it only by the chance above (`blunder`), never by running out of time.
+    const win = moves.find((m) => wins(s, m)); if (win) return win;
     const sigma = p.sigma || (o.ply != null && o.ply < 8 ? 18 : 0); // a little variety in the opening
-    const time = Math.min(p.time || CAP, o.time || INF), { rs } = rank(s, { deadline: Date.now() + time, history: o.history, quiesce: p.quiesce, depth: p.depth || 2, margin: sigma * 3 });
+    const time = o.fixed ? INF * 1e6 : Math.min(p.time || CAP, o.time || INF); // fixed: no time limit, only the depth (tests)
+    const { rs } = rank(s, { deadline: Date.now() + time, history: o.history, quiesce: p.quiesce, depth: p.depth || 2, margin: sigma * 3 });
     let pick = rs[0], pv = -INF;
     for (const r of rs) { const v = r.score + gauss() * sigma; if (v > pv) { pv = v; pick = r; } }
     return pick.move;

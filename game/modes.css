@@ -17,3 +17,24 @@ body[data-variant]{ --coach-h:0px; }
 /* a finished game opened from My Games: three buttons, as there is no review */
 body[data-variant].gb-rv #gBar{ grid-template-columns:repeat(3,minmax(0,1fr)); }
 body[data-variant] #abTitle.end{ font-size:14px; padding:6px 4px; }
+/* crazyhouse: both hands are in the player bars; the bar is as tall as a touch target needs */
+body[data-variant="zh"]{ --bar-h:48px; } body[data-variant="zh"] .bar{ height:48px; gap:6px; touch-action:none; }
+.hand{ display:flex; flex:none; margin-left:4px; }
+.hp{ position:relative; display:inline-flex; align-items:center; justify-content:center; width:44px; height:46px; padding:0; border:0; border-radius:8px; background:none; color:var(--fg); }
+button.hp{ cursor:pointer; touch-action:none; -webkit-tap-highlight-color:transparent; } button.hp:disabled{ cursor:default; }
+.hp img{ height:34px; pointer-events:none; user-select:none; -webkit-user-select:none; } .hp.none img{ opacity:.22; }
+.hp b{ position:absolute; right:2px; bottom:0; min-width:16px; font-size:13px; line-height:16px; text-align:center; border-radius:4px; background:var(--surface-4); } .hp b:empty{ display:none; }
+.hp.on{ background:var(--accent); } .hp:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.hand.small{ flex:0 1 auto; min-width:0; } .hand.small .hp{ width:32px; height:36px; } .hand.small .hp img{ height:26px; }
+body[data-variant="zh"] .bar .clock{ min-width:0; padding:6px 8px; font-size:18px; }
+@media (max-width:480px), (orientation:landscape) and (max-height:700px) and (max-width:1000px){
+  body[data-variant="zh"] .bar.pad{ padding:0 6px; }
+  body[data-variant="zh"] .bar:has(.hand:not(.small)) .avatar{ display:none; }
+  body[data-variant="zh"] .bar:has(.hand:not(.small)):has(.clock) .pname{ display:none; }
+  body[data-variant="zh"] .bar .plevel{ display:none; }
+}
+@media (max-width:340px){ body[data-variant="zh"] .bar .clock{ padding:6px 4px; font-size:16px; } body[data-variant="zh"] .hand.small .hp{ width:26px; } }
+body[data-variant="zh"] .bar .clock::before{ display:none; } /* no room for the small dial next to a hand */
+@media (orientation:landscape) and (max-height:700px) and (max-width:1000px){
+  body[data-variant="zh"] .bar.pad{ padding:0 2px; } body[data-variant="zh"] .hand{ margin-left:0; } body[data-variant="zh"] .bar .clock{ padding:6px 4px; font-size:16px; }
+}
