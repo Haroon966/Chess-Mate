@@ -28,6 +28,7 @@
 .ins-legend i.ins-tc-daily{ background:var(--ins-daily); } .ins-legend i.ins-tc-other{ background:var(--ins-other); }
 
 .ins-leak .ins-big{ font-size:17px; line-height:1.45; margin:0; font-weight:600; }
+.wk-top{ font-size:20px; line-height:1.35; margin:0 0 8px; font-weight:700; } .wk p{ margin:0 0 10px; line-height:1.5; } .wk .btnrow{ margin:12px 0; } .wk .btnrow:last-child{ margin-bottom:0; }
 .ins-tips{ margin:0; padding-left:22px; line-height:1.5; } .ins-tips li{ margin:0 0 8px; }
 
 /* charts */

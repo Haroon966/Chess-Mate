@@ -1,4 +1,4 @@
-// review-ui.js - integrated post-game review: analyse dialog (Quick / Standard), review mode on the board (eval bar, best-move arrow,
+// review-ui.js - integrated post-game review: one Review button that starts the analysis at once, review mode on the board (eval bar, best-move arrow,
 // label badge, engine lines, mistake navigation), summary modal, retry-this-position, coach comment, persistence, history, PGN extras.
 // Loaded BEFORE app.js (classic script: shares app.js's global lexical scope, so it reads/assigns positions, moves, view, render() ... at call time).
 // Needs: review-core.js (ReviewCore), review-explain.js (ReviewExplain), review-pool.js (ReviewPool), review-history.js (ReviewHistory), pgn.js, engine.js.
@@ -9,7 +9,7 @@
 let revShow = false, revSel = 0, revArrow = true, retry = null, revPool = null, rvLastView = -1, rvBarPct = null, rvBadgeView = -1;
 const RV_NAME = { book: 'Book', brilliant: 'Brilliant', great: 'Great', best: 'Best', excellent: 'Excellent', good: 'Good', inacc: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder', miss: 'Miss' };
 // classification badge icons (Lucide names, icons.js); rvIc() renders them, or '' where icons.js is not loaded (node tests)
-const RV_ICON = { book: 'book-open', brilliant: 'sparkles', great: 'zap', best: 'star', excellent: 'thumbs-up', good: 'check', inacc: 'circle-help', mistake: 'triangle-alert', blunder: 'octagon-x', miss: 'crosshair' };
+const RV_ICON = { book: 'book-open', brilliant: 'award', great: 'zap', best: 'star', excellent: 'thumbs-up', good: 'check', inacc: 'circle-help', mistake: 'triangle-alert', blunder: 'octagon-x', miss: 'crosshair' };
 const rvIc = (name, cls, label) => (typeof window !== 'undefined' && window.Icon ? window.Icon(name, cls, label) : '');
 // round sticker badges (icons/moves/<name>.svg; .png twins for raster uses); the Lucide icon stays inside as the fallback if the image cannot load
 const RV_ART = { book: 'book', brilliant: 'brilliant', great: 'great', best: 'best', excellent: 'excellent', good: 'good', inacc: 'inaccuracy', mistake: 'mistake', blunder: 'blunder', miss: 'miss' };
@@ -78,7 +78,7 @@ function rvSaveAna(R) {
     const gid = rvGid(); if (!gid || !window.AnalysisStore || !R || !R.rc) return;
     const rec = Store.history.get(gid);
     const you = R.you || (rec && rec.mode === 'bot' && (rec.color === 'w' || rec.color === 'b') ? rec.color : null);
-    const e = AnalysisStore.build({ gid, rec, states: R.states, mv: R.mv, res: R.res, rc: R.rc, you, lvl: R.lvl, engine: R.engine, deep: !!R.deep });
+    const e = AnalysisStore.build({ gid, rec, states: R.states, mv: R.mv, res: R.res, rc: R.rc, you, lvl: R.lvl, engine: R.engine, deep: !!R.deep, causeOf: window.ReviewExplain ? (k) => { const w = rvWhy(R, k); return w ? w.cause : null; } : null });
     if (!AnalysisStore.save(e)) return; // save() dispatches 'chess:analysis'
     if (!R.goalSent) { R.goalSent = true; window.dispatchEvent(new CustomEvent('chess:goal', { detail: { kind: 'analysis' } })); }
   } catch (e) {}
@@ -277,7 +277,7 @@ function renderReviewPanel() {
   h += `<div class="rvnav">${whyOn && whyOn.line.length ? '<button data-rv="why" title="Play the line on the board">Show why</button>' : ''}<button data-rv="prevm" ${prev == null ? 'disabled' : ''} title="Previous mistake (P)">Previous mistake</button><button data-rv="nextm" ${next == null ? 'disabled' : ''} title="Next mistake (N)">Next mistake</button>` +
     (canRetry ? `<button class="primary" data-rv="retry" title="Retry this position (R)">${rvIc('rotate-ccw')} Retry this position</button>` : '') + '</div>';
   if (R.deepRun) h += `<div class="rvdeep"><span>Deeper check of close calls… <b id="rvDeepPct">${Math.round((R.deepP || 0) * 100)}%</b></span><div class="bar2"><i id="rvDeepBar" style="transform:scaleX(${Math.round((R.deepP || 0) * 100) / 100})"></i></div><button data-rv="stopdeep">Skip</button></div>`;
-  else if (!R.deep && R.lvl === 'quick') h += '<div class="rvdeep"><span class="sub">Quick analysis. Re-run as Standard for a deeper check.</span></div>';
+  else if (!R.deep && R.lvl === 'quick') h += '<div class="rvdeep"><span class="sub">Quick analysis. Standard, in Settings under Advanced, also checks close calls deeper.</span></div>';
   if (rvEngName(R)) h += `<div class="rvsub" style="padding:4px 0;opacity:.7"><small>Engine: ${rvEngName(R)}</small></div>`;
   el.className = 'rvp'; el.innerHTML = h; rvBind(el);
   const bar = el.querySelector('.rvbar i'), sx = bar && `scaleX(${bar.dataset.w})`; if (bar && bar.style.transform !== sx) requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transform = sx; }));
@@ -319,33 +319,29 @@ function rvGotoMistake(dir, fromK) {
   revShow = true; goto(t + 1);
 }
 
-// ---------------------------------------------------------------- analyse dialog + analysis (ReviewPool) + deeper pass
+// ---------------------------------------------------------------- analysis (ReviewPool / Stockfish) + deeper pass
 function startReview() {
   if (explore) exEnd(false); // a review is always of the game, never of a side line
   if (retry) return toast('Finish or exit the retry first');
   if (lesson() || !positions || !moves.length) return toast('Play a move first');
+  if (cfg.variant) return toast('The engine review is for standard chess');
   if (rvOK()) { revShow = true; render(); return showSummary(); }
   if (thinking) return toast('Wait for the bot to move');
-  rvLoadSf().then(() => startReviewDialog());
+  const gid = rvGid(); if (gid && window.AnalysisStore && AnalysisStore.get(gid) && rvRestoreSaved(gid)) { render(); return showSummary(); } // a saved analysis needs no engine run
+  rvRun();
 }
-function startReviewDialog() {
-  let lvl = rvStore.get('chessReviewLvl') === 'quick' ? 'quick' : 'standard';
-  const sf = rvSfOn(), canSf = !!(window.SfEngine && SfEngine.supported() && !SfEngine.failReason());
-  const opt = (k, t, s) => `<button class="chip ${lvl === k ? 'on' : ''}" data-lvl="${k}">${t}<small>${s}</small></button>`;
-  const eopt = (v, t) => `<button class="chip ${(v === 'sf') === sf ? 'on' : ''}" data-eng="${v}">${t}</button>`;
-  modal({ title: 'Analyse game', html: `<div class="sub">The engine checks every move and labels it (Brilliant … Blunder, Miss).</div><label>Depth</label><div class="chips" id="rvLvl">${opt('quick', 'Quick', sf ? 'depth 10, fastest' : 'depth 4, fastest')}${opt('standard', 'Standard', sf ? 'depth 12 + deeper pass on close calls' : 'depth 5 + deeper pass on close calls')}</div>` +
-    (canSf ? `<label>Engine</label><div class="chips" id="rvEng">${eopt('sf', 'Stockfish')}${eopt('bi', 'Built-in')}</div><div class="sub"><small>Stockfish (WASM) is stronger and downloads once (about 2 MB); it falls back to the built-in engine if it cannot load.</small></div>` : ''),
-    buttons: [{ text: 'Analyse', cls: 'primary', fn: () => { rvStore.set('chessReviewLvl', lvl); runReview(lvl); } }, { text: 'Cancel' }],
-    init(b) {
-      b.querySelectorAll('[data-lvl]').forEach((x) => (x.onclick = () => { lvl = x.dataset.lvl; b.querySelectorAll('[data-lvl]').forEach((y) => y.classList.toggle('on', y === x)); }));
-      b.querySelectorAll('[data-eng]').forEach((x) => (x.onclick = () => { SfEngine.setEnabled(x.dataset.eng === 'sf'); b.querySelectorAll('[data-eng]').forEach((y) => y.classList.toggle('on', y === x)); const on = rvSfOn(), q = b.querySelector('[data-lvl="quick"] small'), t = b.querySelector('[data-lvl="standard"] small'); if (q) q.textContent = on ? 'depth 10, fastest' : 'depth 4, fastest'; if (t) t.textContent = on ? 'depth 12 + deeper pass on close calls' : 'depth 5 + deeper pass on close calls'; }));
-    } });
-}
-function runReview(lvl) {
+// One Review button, no questions: Standard depth with Stockfish (the built-in engine when it cannot run). The choices are in Settings, Advanced (pages.js advancedSettings).
+const RV_DEPTH_KEY = 'chessReviewDepth';
+function rvRun() {
+  const lvl = rvStore.get(RV_DEPTH_KEY) === 'quick' ? 'quick' : 'standard', cancel = () => { reviewJob++; rvCancelPool(); };
   rvCancelPool();
   const job = ++reviewJob, states = positions.slice(), mv = moves.slice(), sig = sigOf(), you = rvYou();
+  $('toast').classList.remove('on'); // a hint about the Review button must not cover the progress
+  modal({ title: 'Analysing game…', html: '<div class="sub">The engine is checking every move.</div><div class="bar2"><i id="rvBar"></i></div>', sticky: true, esc: cancel, buttons: [{ text: 'Cancel', fn: cancel }] }); // Escape and the phone's Back button cancel too
+  rvLoadSf().then(() => { if (job === reviewJob) rvStart({ lvl, job, states, mv, sig, you }); });
+}
+function rvStart({ lvl, job, states, mv, sig, you }) {
   const P = rvParams(lvl);
-  modal({ title: 'Analysing game…', html: '<div class="sub">The engine is checking every move.</div><div class="bar2"><i id="rvBar"></i></div>', sticky: true, buttons: [{ text: 'Cancel', fn: () => { reviewJob++; rvCancelPool(); } }] });
   const pool = revPool = rvPoolRun({ states, time: P.time, depth: P.depth, multipv: 3, workerUrl: rvWorkerUrl(), onProgress: (p) => { const b = $('rvBar'); if (b && job === reviewJob) b.style.transform = 'scaleX(' + Math.round(p * 100) / 100 + ')'; } });
   pool.promise.then((r) => {
     if (revPool === pool) revPool = null;
@@ -413,7 +409,7 @@ function rvRecord(R) {
     const rc = R.rc, two = !R.you;
     ReviewHistory.add({ id: cfg.mode === 'import' && reviewRec ? 'rv_' + reviewRec.id : R.id, t: R.t, opp: cfg.mode === 'import' ? `${R.you ? rvOppName(false) : `${(cfg.names && cfg.names.w) || 'White'} vs ${(cfg.names && cfg.names.b) || 'Black'}`}, ${rvSrcName()}` : cfg.mode === 'bot' && cfg.bot ? `${cfg.bot.name} (${cfg.bot.elo})` : 'Two players', mode: cfg.mode, you: R.you, res: resCode(),
       gid: typeof reviewRec !== 'undefined' && reviewRec ? reviewRec.id : gameId,
-      acc: two ? (rc.acc.w != null && rc.acc.b != null ? (rc.acc.w + rc.acc.b) / 2 : null) : rc.accYou, accOpp: two ? null : rc.accOpp, perf: two ? null : rc.perfYou, n: R.mv.length, lvl: R.lvl + (R.deep ? '+' : '') });
+      acc: two ? (rc.acc.w != null && rc.acc.b != null ? (rc.acc.w + rc.acc.b) / 2 : null) : rc.accYou, accOpp: two ? null : rc.accOpp, n: R.mv.length, lvl: R.lvl + (R.deep ? '+' : '') });
   } catch (e) {}
 }
 function openReviewHistory() {
@@ -477,7 +473,7 @@ function rvShareData() { // Contract C payload (your side; White's side when nob
   return { title: 'Game analysis', white: names.w, black: names.b, result: res.code, outcome: res.outcome, accYou: rc.acc[me], accOpp: rc.acc[ot],
     counts: Object.assign({}, rc.count[me]), best, date: rec && rec.date ? rec.date : Date.now(), src: cfg.mode === 'import' ? cfg.src || 'pgn' : 'local' };
 }
-function rvReanalyse() { closeModal(); if (thinking) return toast('Wait for the bot to move'); rvLoadSf().then(() => startReviewDialog()); } // the current review stays until the new run finishes
+function rvReanalyse() { closeModal(); if (thinking) return toast('Wait for the bot to move'); rvRun(); } // the current review stays until the new run finishes
 function showSummary(again) { // again = true: repaint after the deeper pass (keeps the scroll position)
   const top = again && $('modal').querySelector('.mbody') ? $('modal').querySelector('.mbody').scrollTop : 0;
   const R = review; if (!R || !R.rc) return;
@@ -623,7 +619,7 @@ const exBusy = () => !!(explore && explore.busy);
 const exKey = (s) => Chess.posKey(s) + (s.half >= 100 ? '|50' : '');
 function exCan() { // may a board move start / extend a side line right now?
   try {
-    if (retry || typeof ExploreCore === 'undefined') return false; // the retry drill owns the board until it ends
+    if (retry || cfg.variant || typeof ExploreCore === 'undefined') return false; // the retry drill owns the board until it ends
     if (explore) return true;
     if (!positions || page !== 'game' || lesson() || thinking) return false;
     if (cfg.ana) return document.body.dataset.page === 'analyze' && !atLatest(); // analysis board: a move at an earlier position starts a side line
@@ -837,7 +833,7 @@ let gbWired = false, gbShown = '';
 function gbWire() {
   if (gbWired || !$('gBar')) return; gbWired = true;
   $('gbOpt').onclick = () => { const m = gbMode(); if (m === 'rv') rvmOptions(); else if (m === 'ana') anaOptions(); else gameOptions(); };
-  $('gbMain').onclick = () => { const m = gbMode(); if (m === 'rv') rvmReview(); else if (m === 'ana') startReview(); else { const u = $('undoBtn'); if (u && !u.disabled) u.click(); } }; // analyze.html: Review = the review of the moves played (Lines moved to Settings / Options)
+  $('gbMain').onclick = () => { const m = gbMode(); if (m === 'rv' || m === 'ana') startReview(); else { const u = $('undoBtn'); if (u && !u.disabled) u.click(); } }; // analyze.html: Review = the review of the moves played (Lines moved to Settings / Options)
   if ($('gbExp')) $('gbExp').onclick = () => { if (typeof anaExpToggle === 'function') anaExpToggle(); };
   if ($('gSlim')) $('gSlim').onclick = (e) => { const x = e.target.closest('[data-rv]'); if (x) rvAct(x.dataset.rv); };
   rvmHold($('gbBack'), -1); rvmHold($('gbFwd'), 1);
@@ -853,13 +849,6 @@ function rvmHold(el, dir) { // tap = one step; press and hold = repeat (after 38
   ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((k) => el.addEventListener(k, stop));
   el.addEventListener('click', (e) => { if (e.detail === 0) step(); }); // keyboard (Enter / Space); pointer taps were handled on pointerdown
   el.addEventListener('contextmenu', (e) => e.preventDefault());
-}
-function rvmReview() { // no analysis yet: run it; otherwise the summary (a saved analysis loads without an engine run)
-  if (explore) exEnd(false);
-  if (rvOK()) { revShow = true; render(); return showSummary(); }
-  const gid = rvGid();
-  if (gid && window.AnalysisStore && AnalysisStore.get(gid) && rvRestoreSaved(gid)) { render(); return showSummary(); }
-  startReview();
 }
 // ---- Options lists (ui-kit .uilist / .uirow inside the shared modal). A row with data-b clicks that desktop button (hidden on phones), so both share one code path
 const gbMuted = () => (window.getMuted ? getMuted() : !!(window.Store && Store.get('chessMuted') === '1'));
@@ -889,10 +878,16 @@ function gameOptions() { // bot / friend game: everything of the desktop #acts m
     gbRow({ b: 'hintBtn' }, 'lightbulb', 'Hint', 'The coach points at a good move') + gbRow({ b: 'newBtn' }, 'plus', 'New game') + gbRow({ b: 'flipBtn' }, 'refresh-cw', 'Flip board') +
     gbRow({ b: 'resignBtn' }, 'flag', 'Resign', two ? 'Choose who resigns' : '') + gbRow({ b: 'drawBtn' }, 'handshake', two ? 'Draw' : 'Offer a draw') +
     gbRow({ b: 'reviewBtn' }, 'chart-column', 'Review game', 'Engine analysis of every move') + gbRow({ o: 'moves' }, 'list', 'All moves') +
-    gbRow({ b: 'pgnBtn' }, 'clipboard', 'PGN / FEN', 'Copy, download or load a game') + gbSound(),
-    (o) => { if (o === 'moves') { closeModal(); if (window.openMoveList) openMoveList(); return true; } });
+    (two || variantOn() || !window.CoachUI ? '' : gbRow({ o: 'coach' }, 'graduation-cap', 'Coach', 'How much the coach says, voice and last messages')) +
+    gbRow({ b: 'pgnBtn' }, 'clipboard', 'PGN / FEN', 'Copy, download or load a game') + (variantOn() ? gbRow({ o: 'how' }, 'book-open', 'How it works', GameModes.title()) : '') + gbSound(),
+    (o) => {
+      if (o === 'moves') { closeModal(); if (window.openMoveList) openMoveList(); return true; }
+      if (o === 'how') { closeModal(); Modes.how(cfg.variant); return true; }
+      if (o === 'coach') { closeModal(); openCoachSheet(); return true; }
+    });
 }
 function rvmOptions() { // analysis view of a saved / imported game
+  if (variantOn()) return GameModes.rvOptions();
   const auto = exAuto(), ok = rvOK(), canShare = ok && window.ShareCard && typeof ShareCard.open === 'function';
   const list = cfg.mode === 'import' ? 'import.html' : 'history.html';
   const seg = `<div class="uirow uiseg" role="group" aria-label="Explore opponent"><i class="uirow-i">${rvIc('route')}</i><span class="uirow-t">Explore: opponent<span class="uirow-s">Who answers your side-line moves</span></span><span class="seg"><button type="button" data-o="auto" aria-pressed="${auto}" class="${auto ? 'on' : ''}">${rvIc('cpu')} Engine</button><button type="button" data-o="both" aria-pressed="${!auto}" class="${!auto ? 'on' : ''}">${rvIc('users')} Me</button></span></div>`;
@@ -901,7 +896,7 @@ function rvmOptions() { // analysis view of a saved / imported game
     gbSwitch('arrows', 'eye', 'Engine arrows', revArrow) +
     (canShare ? gbRow({ o: 'share' }, 'share-2', 'Share') : '') + (ok ? gbRow({ o: 're' }, 'rotate-ccw', 'Re-analyse') : '') +
     gbRow({ b: 'newBtn' }, 'plus', 'New game', 'Leaves the analysis: an empty board') + gbSound() +
-    gbRow({ o: 'list' }, 'arrow-left', cfg.mode === 'import' ? 'Back to imported games' : 'Back to game list'),
+    gbRow({ o: 'list' }, 'list', cfg.mode === 'import' ? 'Back to imported games' : 'Back to game list'),
     (o, x) => {
       if (o === 'auto' || o === 'both') { rvStore.set(EX_AUTO_KEY, o === 'auto' ? '1' : '0'); x.parentNode.querySelectorAll('button').forEach((y) => { const on = y === x; y.classList.toggle('on', on); y.setAttribute('aria-pressed', String(on)); }); if (page === 'game') render(); return true; }
       if (o === 'arrows') { revArrow = !revArrow; x.setAttribute('aria-checked', String(revArrow)); render(); return true; }
@@ -923,7 +918,7 @@ function anaOptions() { // analyze.html: engine settings + everything of the des
   gbList('Analysis options', 'anaopt',
     (X ? hd('Position') + gbRow({ o: 'x:hub' }, 'microscope', 'New analysis', 'Paste, set up, a game or a saved analysis') + gbRow({ o: 'x:edit' }, 'pencil', 'Edit position', 'Open this position in the editor') +
       gbRow({ o: 'x:practice' }, 'bot', 'Practice vs computer', 'Play a bot from this position') : '') +
-    gbRow({ o: 'load' }, 'clipboard-paste', 'Load FEN / PGN', 'Paste a position or a game') + gbRow({ b: 'flipBtn' }, 'refresh-cw', 'Flip board') +
+    gbRow({ o: 'load' }, 'clipboard-paste', 'Load FEN / PGN', 'Paste a position or a game') + (X ? gbRow({ o: 'x:scan' }, 'camera', 'Scan a board', 'Read the position from a photo') : '') + gbRow({ b: 'flipBtn' }, 'refresh-cw', 'Flip board') +
     (X ? hd('Save &amp; share') + gbRow({ o: 'x:save' }, 'save', 'Save analysis', 'Moves, side line and title, on this device') + gbRow({ o: 'x:prev' }, 'book-marked', 'Load previous', 'Your saved analyses') +
       gbRow({ o: 'x:share' }, 'share-2', 'Share', 'The game as PGN text') + gbRow({ o: 'x:cpgn' }, 'copy', 'Copy PGN') + gbRow({ o: 'x:cfen' }, 'copy', 'Copy FEN', 'The position on the board') : '') +
     gbRow({ b: 'pgnBtn' }, 'clipboard', 'PGN / FEN', 'Copy, download or load a game') +
@@ -934,7 +929,7 @@ function anaOptions() { // analyze.html: engine settings + everything of the des
     hd('Game') + gbRow({ b: 'undoBtn' }, 'undo-2', 'Take back a move') + gbRow({ b: 'newBtn' }, 'plus', 'New board', 'Reset to the start position') +
     gbRow({ b: 'reviewBtn' }, 'chart-column', 'Review game', 'Label every move (Brilliant … Blunder)') + gbRow({ o: 'moves' }, 'list', 'All moves') +
     gbRow({ b: 'resignBtn' }, 'flag', 'Resign') + gbRow({ b: 'drawBtn' }, 'handshake', 'Draw') + gbSound() +
-    gbRow({ o: 'games' }, 'arrow-left', 'Back to My Games'),
+    gbRow({ o: 'games' }, 'history', 'Back to My Games'),
     (o, x) => {
       if (o === 'lines') { anaLinesSet(!document.body.classList.contains('ana-lines')); x.setAttribute('aria-checked', String(document.body.classList.contains('ana-lines'))); return true; }
       if (o.indexOf('x:') === 0) { closeModal(); anaUiAct(o.slice(2)); return true; }
@@ -962,9 +957,10 @@ function anaLinesSet(on) { // analyze.html: engine-lines panel under the board (
 }
 function rvmSlimHtml() { // one line between the board and your row: the move's class badge + "Best was ..."
   if (explore) return '';
+  if (variantOn()) return GameModes.slim();
   if (retry) return rvRetrySlim();
   if (view > 0 && (illegalAt(view - 1) || (rvOK() && rvUnjudged(view - 1)))) return rvUnjudgedText(view - 1);
-  if (!rvOK()) return `<span class="sub">${rvIc('sparkles')} Tap <b>Review</b> for the engine analysis</span>`;
+  if (!rvOK()) return `<span class="sub">${rvIc('chart-column')} Tap <b>Review</b> for the engine analysis</span>`;
   const k = view - 1, R = review, rc = R.rc;
   if (k < 0) return `<span class="sub">Start position, ${rc.mistakeIdx.length ? `<b>${rc.mistakeIdx.length}</b> mistake${rc.mistakeIdx.length === 1 ? '' : 's'} to look at` : 'no mistakes found'}</span>`;
   const c = rc.cls[k], best = rc.bestSan[k] && !['book', 'best', 'brilliant', 'great'].includes(c) && rc.bestSan[k] !== PGN.sanFull(R.mv[k], R.states[k]);
@@ -991,7 +987,7 @@ function gbPaint() { // after every render (app.js) and review-panel repaint: sl
   const m = gbMode(), b = document.body;
   if (gbShown !== m) {
     gbShown = m; ['game', 'rv', 'ana'].forEach((k) => b.classList.toggle('gb-' + k, k === m));
-    const [ic, t, main] = m === 'rv' || m === 'ana' ? ['sparkles', 'Review', 1] : ['undo-2', 'Takeback', 0];
+    const [ic, t, main] = m === 'rv' || m === 'ana' ? ['chart-column', 'Review', 1] : ['undo-2', 'Takeback', 0];
     const mb = $('gbMain'); mb.innerHTML = `<i>${rvIc(ic)}</i><span>${t}</span>`; mb.classList.toggle('bbar-main', !!main);
     mb.setAttribute('aria-label', m === 'rv' ? 'Review: engine analysis and summary' : m === 'ana' ? 'Review the moves played (Brilliant … Blunder)' : 'Take back a move');
     if (m === 'ana') { const p = rvStore.get('chessAnaLines'); b.classList.toggle('ana-lines', p ? p === '1' : innerHeight >= 700); }
@@ -1000,7 +996,7 @@ function gbPaint() { // after every render (app.js) and review-panel repaint: sl
   bk.disabled = view === 0; fw.disabled = view >= positions.length - 1;
   if (m === 'game') { const u = $('undoBtn'); mb.disabled = !u || u.disabled; }
   else { mb.disabled = false; mb.classList.toggle('done', (m === 'rv' || m === 'ana') && rvOK()); }
-  mb.removeAttribute('aria-pressed');
+  mb.removeAttribute('aria-pressed'); mb.hidden = !!cfg.variant && m === 'rv'; // no engine review in the other game modes
   b.classList.toggle('retrying', !!retry);
   const s = $('gSlim'); if (s) s.innerHTML = m === 'rv' ? rvmSlimHtml() : m === 'ana' ? anaSlimHtml() : '';
   if (m === 'ana' && typeof anaUiPaint === 'function') anaUiPaint(); // ana-ui.js: title, opening name, explorer, phone eval bar

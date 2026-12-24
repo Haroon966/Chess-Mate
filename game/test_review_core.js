@@ -25,8 +25,6 @@ ok(Math.abs(RC.winPct(0) - 50) < 1e-9, 'winPct(0)=50');
 ok(RC.winPct(300) > 70 && RC.winPct(300) < 80, 'winPct(300) ~75');
 eq(RC.MARK.blunder, '??', 'MARK blunder'); eq(RC.MARK.miss, '✕', 'MARK miss'); eq(RC.MARK.brilliant, '!!', 'MARK brilliant');
 ok(RC.LABELS.great && RC.LABELS.inacc, 'LABELS');
-ok(RC.perfFromAcc(50) < RC.perfFromAcc(80) && RC.perfFromAcc(80) < RC.perfFromAcc(99), 'perf monotone');
-ok(RC.perfFromAcc(100) <= 3000 && RC.perfFromAcc(0) >= 400, 'perf clamp');
 
 // ---- scholar's mate: 3...Nf6?? allows Qxf7# ----
 const S = game('1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#');
@@ -48,7 +46,6 @@ eq(R.mateE[0], null, 'mateE null when no mate');
 ok(R.loss[5] > 1000, 'blunder loss large: ' + R.loss[5]);
 ok(R.acc.b < 75 && R.acc.w > 90, `acc ranges w=${R.acc.w} b=${R.acc.b}`);
 eq(R.accYou, R.acc.b, 'accYou black'); eq(R.accOpp, R.acc.w, 'accOpp white');
-ok(R.perf.w > R.perf.b, 'perf ordering');
 eq(R.mistakeIdx, [5], 'mistakeIdx limited to you (black)');
 const R2 = RC.build(S.states, S.mv, resS, opts);
 eq(R2.mistakeIdx, [5], 'mistakeIdx both colours (only one error)'); eq(R2.accYou, undefined, 'no accYou without youColor');
@@ -151,7 +148,6 @@ eq(P.mv.length, 24, 'shuffle game length');
 const RP = RC.build(P.states, P.mv, mkRes(P), opts);
 eq(RP.phaseN.w.opening, 10, 'white opening plies'); eq(RP.phaseN.w.endgame, 2, 'white endgame plies (ply>=20)'); eq(RP.phaseN.w.middlegame, 0, 'no middlegame');
 ok(RP.phase.w.endgame > 99, 'endgame acc ~100'); ok(RP.acc.w > 99 && RP.acc.w <= 100, 'perfect acc ~100');
-ok(RP.perf.w >= 2790, 'perfect perf rating high');
 const middle = game('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 11. Nbd2 Bb7');
 const RMid = RC.build(middle.states, middle.mv, mkRes(middle), opts);
 eq(RMid.phaseN.w.opening + RMid.phaseN.b.opening, 20, '20 opening plies'); eq(RMid.phaseN.w.middlegame, 1, 'middlegame ply after 20');

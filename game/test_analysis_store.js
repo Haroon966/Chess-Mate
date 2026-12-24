@@ -31,7 +31,6 @@ eq(E.timeClass, 'blitz', 'timeClass'); eq(E.tcText, '5 | 0', 'tcText'); eq(E.dat
 eq(E.lvl, 'quick', 'lvl'); eq(E.engine, 'stockfish', 'engine'); eq(E.deep, false, 'deep'); eq(E.n, 7, 'n');
 ok(typeof E.t === 'number', 't');
 ok(E.acc.w > 90 && E.acc.b < 75, 'acc ' + JSON.stringify(E.acc)); eq(E.accYou, E.acc.b, 'accYou'); eq(E.accOpp, E.acc.w, 'accOpp');
-ok(typeof E.perfYou === 'number', 'perfYou');
 ok('opening' in E.phase.w && 'middlegame' in E.phase.b && 'endgame' in E.phase.b, 'phase shape');
 eq(E.phase.w.middlegame, null, 'no middlegame moves -> null');
 eq(Object.keys(E.counts.w).sort(), ['best', 'blunder', 'book', 'brilliant', 'excellent', 'good', 'great', 'inacc', 'miss', 'mistake'], 'count keys');

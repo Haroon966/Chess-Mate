@@ -33,6 +33,7 @@
 .ckfoot{ position:fixed; z-index:25; left:0; right:0; bottom:var(--tabh, 0px); padding:10px calc(14px + var(--sar)) 10px calc(14px + var(--sal)); pointer-events:none; }
 .ckfoot .ckgo{ pointer-events:auto; display:flex; width:min(560px,100%); margin:0 auto; box-shadow:0 6px 24px rgba(0,0,0,.45); }
 @media (min-width:821px){ .ckfoot{ position:sticky; bottom:0; padding:12px 0; } }
+@media (orientation:landscape) and (max-height:700px) and (max-width:820px){ .ckfoot{ left:calc(64px + var(--sal)); padding-left:14px; } } /* beside the tab rail */
 .ckgo{ display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:var(--tap-lg); padding:0 22px; border:0; border-radius:var(--r-md); background:var(--accent); color:var(--on-accent); font:inherit; font-size:18px; font-weight:800; cursor:pointer; }
 .ckout{ display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:var(--tap); padding:0 18px; border:2px solid var(--line); border-radius:var(--r-md); background:none; color:var(--fg); font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
 #ckset .ckout{ width:100%; margin-top:22px; }
@@ -167,3 +168,4 @@ a.ckgo{ text-decoration:none; }
 .bkset .ckfoot .bksimple{ width:100%; }
 @media (max-width:899px){ #botpage{ padding-bottom:156px; } } /* room for the fixed switch + Start button */
 @media (min-width:900px){ .ckfoot .bksimple{ box-shadow:none; } }
+@media (max-width:820px){ body[data-page="clock"] #toast, body[data-page="two"] #toast{ bottom:calc(var(--tabh) + 84px); } } /* above the fixed Start button */

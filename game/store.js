@@ -32,7 +32,7 @@
 
   // ---------- history of finished games ----------
   // unrated (rating.js): why a bot game does not count for the player's rating; elo: the bot's rating when it was played
-  const HIST_EXTRA = ['src', 'url', 'white', 'black', 'wElo', 'bElo', 'opp', 'oppElo', 'tcText', 'timeClass', 'unrated', 'elo'];
+  const HIST_EXTRA = ['src', 'url', 'white', 'black', 'wElo', 'bElo', 'opp', 'oppElo', 'tcText', 'timeClass', 'unrated', 'elo', 'variant'];
   // l is sorted newest first; drop the oldest imported games, then the oldest of any kind, until l.length <= max.
   // The record just added (keep) always survives, so its review can open; a just-imported game may sit on top of `max` own games
   // (max + 1) rather than push one of them out - the next own game or import evicts it.
@@ -104,5 +104,9 @@
   }
   migrate();
 
-  root.Store = { get, set, remove, getJSON, setJSON, keys, persistent, history, exportAll, importAll, clearAll, usage, estimate, persist, SCHEMA };
+  // "Coach comments" of the saved coach settings (key chessCoach). Before this setting existed, a "Serious" level or "Coach off" meant no
+  // comments; every other level gets the default.
+  const coachComments = (o) => (o && ['mistakes', 'more', 'none'].includes(o.comments) ? o.comments : o && (o.off || o.level === 'serious') ? 'none' : 'mistakes');
+
+  root.Store = { coachComments, get, set, remove, getJSON, setJSON, keys, persistent, history, exportAll, importAll, clearAll, usage, estimate, persist, SCHEMA };
 })(typeof window !== 'undefined' ? window : this);

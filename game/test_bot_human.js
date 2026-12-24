@@ -72,5 +72,11 @@ const L = (st) => R.matchLevel(st).level;
   ok(Math.abs(lv / n - 900) < 40, 'level near 900: ' + (lv / n).toFixed(0)); ok(Math.abs(sc / n - 0.5) < 0.04, 'score near half: ' + (sc / n).toFixed(3)); ok(Math.abs(rt - 900) < 40, 'own rating near 900 after 150 games: ' + rt.toFixed(0)); }
 { const h = R.fromHistory([{ id: 'a', mode: 'bot', bot: 'match-740', result: '1-0', color: 'w', moves: 40, date: 1, pgn: '' }], BOTS); ok(h.length === 1 && h[0].elo === 740, 'a saved game counts at the strength it was played at'); }
 
+// ---- the other game modes have their own search and their own numbers
+for (const b of BOTS.concat(PERSONAS)) { const p = b.profile, m = p.modes; ok(!p.eyes || (m && Number.isInteger(m.depth) && m.sigma >= 0 && m.blunder >= 0), b.id + ': has numbers for the other game modes'); }
+{ let last = 0, bl = 1; for (let l = MATCH.min; l <= MATCH.max; l += 10) { const m = matchBot(l).profile.modes; if (!(m && Number.isInteger(m.depth) && m.depth >= last && m.blunder <= bl)) ok(false, 'Your match ' + l + ' in the other modes'); last = m.depth; bl = m.blunder; } ok(last === 9 && bl === 0, 'Your match gets stronger with its level in the other modes'); }
+{ const V = require('./variants.js'); require('./variant-bot.js'); for (const v of ['koth', 'zh', 'fog']) for (const l of [500, 1250, 1430]) { const s = V.start(v), m = Bot.choose(s, matchBot(l).profile, { ply: 0, time: 150 }); ok(m && Chess.legal(s).some((x) => x.from === m.from && x.to === m.to), `match-${l} moves in ${v}`); } }
+{ const h = [{ id: 'k', mode: 'bot', bot: 'match-500', variant: 'koth', result: '1-0', color: 'w', moves: 40, date: 1, unrated: 'King of the hill game', pgn: '' }]; ok(R.fromHistory(h, BOTS).length === 0, 'mode games are not counted from the history'); const st = R.fresh(), a = R.matchLevel(st).level; R.apply(st, { gid: 'k', t: 1, bot: 'match-500', elo: 500, color: 'w', plies: 40, result: '1-0', unrated: 'King of the hill game' }); ok(R.matchLevel(st).level === a, 'an unrated mode game leaves the strength of Your match alone'); }
+
 console.log(`bot human: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

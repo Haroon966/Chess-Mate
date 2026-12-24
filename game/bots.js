@@ -6,7 +6,7 @@
   const BOTS = [
     { id: 'sam',    name: 'Sleepy Shujan',      elo: 300,  avatar: '😴', color: '#8b9aae', bio: 'Half awake. Starts with small pawn moves and reacts late.',
       opens: '1.e3 and other small pawn moves', plus: 'Usually takes back when you capture.', minus: 'Often leaves a piece where it can be taken, above all by a bishop or queen from far away.',
-      profile: { depth: 1, sigma: 300, eyes: { see: -3.28, own: 2.5, far: 0.12, diag: 0.2, greed: 0.3, count: 2, end: 2 },
+      profile: { modes: { depth: 1, quiesce: false, sigma: 260, blunder: 0.30 }, depth: 1, sigma: 300, eyes: { see: -3.28, own: 2.5, far: 0.12, diag: 0.2, greed: 0.3, count: 2, end: 2 },
         plan: { w: 'e2e3 d2d3 a2a3 h2h3 g1f3', b: 'e7e6 d7d6 a7a6 h7h6 g8f6' },
         book: {
           w: [
@@ -19,7 +19,7 @@
         } } },
     { id: 'riya',   name: 'Rookie Hataf',     elo: 500,  avatar: '🐣', color: '#f5a163', bio: 'Learned the rules last week. Brings the queen out early and grabs whatever is free.',
       opens: 'Early queen and bishop against f7', plus: 'Quick attacks on f7 in the first moves.', minus: 'Takes bait without asking why it is free, and forgets about defence.',
-      profile: { depth: 1, sigma: 230, eyes: { see: -3.45, own: 3, greed: 0.5, count: 2, end: 1.3 }, style: { kingAtk: 2, aggr: 14 },
+      profile: { modes: { depth: 1, quiesce: false, sigma: 160, blunder: 0.16 }, depth: 1, sigma: 230, eyes: { see: -3.45, own: 3, greed: 0.5, count: 2, end: 1.3 }, style: { kingAtk: 2, aggr: 14 },
         plan: { w: 'e2e4 f1c4 d1h5 d1f3', b: 'e7e5 f8c5 d8f6' },
         book: {
           w: [
@@ -35,7 +35,7 @@
         } } },
     { id: 'cyrus',  name: 'Casual Zeeshan',    elo: 700,  avatar: '☕', color: '#be8862', bio: 'Plays for fun over chai. Develops his pieces, castles and waits for you to slip.',
       opens: 'Italian Game, 1...e5', plus: 'Sensible opening moves and an early castle.', minus: 'Knight forks surprise him every time.',
-      profile: { depth: 2, sigma: 70, eyes: { see: 0.55, own: 1.3, knight: 0.9, greed: 0.2, count: 3, end: 1.3 }, style: { develop: 8 },
+      profile: { modes: { depth: 1, quiesce: true, sigma: 110, blunder: 0.08 }, depth: 2, sigma: 70, eyes: { see: 0.55, own: 1.3, knight: 0.9, greed: 0.2, count: 3, end: 1.3 }, style: { develop: 8 },
         plan: { w: 'e1g1 e2e4 g1f3 f1c4 b1c3 d2d3', b: 'e8g8 e7e5 b8c6 g8f6 f8c5 d7d6' },
         book: {
           w: [
@@ -54,7 +54,7 @@
         } } },
     { id: 'chloe',  name: 'Curious Sameer',   elo: 900,  avatar: '🔍', color: '#279d92', bio: 'Tries every check and every capture to see what happens.',
       opens: 'Scotch Game, Scandinavian Defence', plus: 'Finds checks and captures that win something.', minus: 'Overlooks replies that take nothing, such as a pin or a double attack.',
-      profile: { depth: 2, sigma: 45, eyes: { see: 1.8, own: 1.3, still: 0.7, greed: 0.15, end: 1.2 }, style: { aggr: 14, margin: 40 },
+      profile: { modes: { depth: 2, quiesce: true, sigma: 75, blunder: 0.04 }, depth: 2, sigma: 45, eyes: { see: 1.8, own: 1.3, still: 0.7, greed: 0.15, end: 1.2 }, style: { aggr: 14, margin: 40 },
         plan: { w: 'e2e4 g1f3 d2d4 e1g1', b: 'd7d5 g8f6 e8g8' },
         book: {
           w: [
@@ -74,7 +74,7 @@
         } } },
     { id: 'tariq',  name: 'Tactical Shoaib',  elo: 1100, avatar: '⚡', color: '#e9c46a', bio: 'Looks for forks, pins and skewers from the first move.',
       opens: 'Vienna Gambit, Sicilian, Budapest Gambit', plus: 'Sees short tactics, above all with knights.', minus: 'Careless with pawns, and loses his way in endgames.',
-      profile: { depth: 2, sigma: 32, eyes: { see: 2.3, own: 1.3, knight: -0.4, still: -0.2, greed: 0.1, end: 2.2 }, style: { pawnOpen: 0.75, aggr: 8, knights: 6 },
+      profile: { modes: { depth: 2, quiesce: true, sigma: 45, blunder: 0.02 }, depth: 2, sigma: 32, eyes: { see: 2.3, own: 1.3, knight: -0.4, still: -0.2, greed: 0.1, end: 2.2 }, style: { pawnOpen: 0.75, aggr: 8, knights: 6 },
         book: {
           w: [
             'e2e4 e7e5 b1c3 g8f6 f2f4', // Vienna Gambit
@@ -93,7 +93,7 @@
         } } },
     { id: 'sana',   name: 'Steady Ali',     elo: 1300, avatar: '🛡️', color: '#497a9e', bio: 'Solid and patient. Plays the same safe set-up every game.',
       opens: 'London System, Caro-Kann, Slav', plus: 'Keeps his king safe and his pieces protected.', minus: 'Plays it safe and gives you time to build an attack.',
-      profile: { depth: 3, sigma: 26, eyes: { see: 3.2, own: 1.3, far: -0.05, still: 0.5 }, style: { shield: 7, guard: 3 },
+      profile: { modes: { depth: 3, quiesce: true, sigma: 30, blunder: 0.01 }, depth: 3, sigma: 26, eyes: { see: 3.2, own: 1.3, far: -0.05, still: 0.5 }, style: { shield: 7, guard: 3 },
         plan: { w: 'd2d4 c1f4 e2e3 g1f3 c2c3 f1d3 e1g1', b: 'c7c6 d7d5 g8f6 e7e6 e8g8' },
         book: {
           w: [
@@ -115,7 +115,7 @@
         } } },
     { id: 'nadia',  name: 'Hataf 2.0',    elo: 1500, avatar: '🐴', color: '#6a4c93', bio: 'Upgraded after losing too many games. Knights go first, bishops can wait.',
       opens: '1.Nf3, Alekhine Defence, King’s Indian', plus: 'Strong with knights in crowded positions.', minus: 'Trades bishops too easily and misses long diagonals.',
-      profile: { depth: 4, sigma: 11, eyes: { see: 4.2, knight: -0.4, diag: 0.9 }, style: { knights: 10, bishops: -5 },
+      profile: { modes: { depth: 4, quiesce: true, sigma: 16, blunder: 0 }, depth: 4, sigma: 11, eyes: { see: 4.2, knight: -0.4, diag: 0.9 }, style: { knights: 10, bishops: -5 },
         book: {
           w: [
             'g1f3 d7d5 d2d4 g8f6 c2c4', // knight first, then the Queen's Gambit
@@ -135,7 +135,7 @@
         } } },
     { id: 'bilal',  name: 'Shoaib Pro Max',    elo: 1700, avatar: '🎯', color: '#e86e57', bio: 'Puts his bishops on long diagonals and aims across the whole board.',
       opens: 'Catalan, Sicilian Dragon, Grünfeld', plus: 'Punishes loose pieces from far away.', minus: 'Can be caught by a knight jump at close range.',
-      profile: { depth: 5, time: 900, sigma: 8, eyes: { see: 4.4, far: -0.1, diag: -0.2, knight: 0.8 }, style: { bishops: 14 },
+      profile: { modes: { depth: 5, quiesce: true, sigma: 8, blunder: 0 }, depth: 5, time: 900, sigma: 8, eyes: { see: 4.4, far: -0.1, diag: -0.2, knight: 0.8 }, style: { bishops: 14 },
         book: {
           w: [
             'd2d4 g8f6 c2c4 e7e6 g2g3 d7d5 f1g2 f8e7 g1f3 e8g8 e1g1', // Catalan

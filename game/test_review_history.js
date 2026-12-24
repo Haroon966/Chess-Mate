@@ -1,7 +1,7 @@
 // node test_review_history.js - ReviewHistory (cap/upsert/order/html) and PGN export-with-analysis -> import round trip
 const H = require('./review-history.js'), P = require('./pgn.js'), C = require('./engine.js');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
-for (let i = 0; i < 25; i++) H.add({ id: 'g' + i, t: 1000 + i, opp: 'Bot', you: 'w', res: i % 2 ? '1-0' : '0-1', acc: 50 + i, perf: 1000 + i, n: 30 });
+for (let i = 0; i < 25; i++) H.add({ id: 'g' + i, t: 1000 + i, opp: 'Bot', you: 'w', res: i % 2 ? '1-0' : '0-1', acc: 50 + i, n: 30 });
 ok(H.list().length === 20, 'capped at 20'); ok(H.list()[0].id === 'g24', 'newest first');
 H.add({ id: 'g24', t: 5000, acc: 99 }); ok(H.list().length === 20 && H.list()[0].acc === 99, 'upsert by id');
 ok(/spark/.test(H.html()) && /hrow/.test(H.html()), 'html renders sparkline + rows'); H.clear(); ok(H.list().length === 0 && /No reviews/.test(H.html()), 'clear/empty');

@@ -81,13 +81,8 @@ p, li, blockquote, .note{ hanging-punctuation:first allow-end; }
 .pz-toast{ box-shadow:0 8px 24px rgb(var(--shadow-gold) / .35); }
 
 /* ---------- fewer alignment lines ----------
-   Phones: one text edge per screen. The coach picker page drops its inner panel (it was a card inside the page with its own
-   26 px padding), so the heading and the coach cards line up with the sub-tabs above; page headers and lead text sit on the
-   page padding like the content below them. */
+   Phones: one text edge per screen. Page headers and lead text sit on the page padding like the content below them. */
 @media (max-width:820px){
-  .pgpage.pg-coach{ padding-left:max(var(--page-pad-x), var(--sal)); padding-right:max(var(--page-pad-x), var(--sar)); }
-  .pg-coach #cmodal.inline{ padding:0 0 var(--space-5); }
-  .pg-coach #cmodal.inline .cm-card{ background:none; box-shadow:none; border-radius:0; padding:var(--space-2) 0 0; }
   .uihead{ padding-left:0; padding-right:0; }
   .uihead .uihead-b:last-child{ margin-right:-10px; } /* the round icon button's glyph, not its 44 px hit area, sits on the edge */
 }

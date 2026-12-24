@@ -32,6 +32,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <script src="theme.js"></script>
 <script src="pwa.js" defer></script>
+<script src="back.js" defer></script>
 <link rel="stylesheet" href="puzzles.css">
 <link rel="stylesheet" href="trainer-ui.css">
   <link rel="stylesheet" href="ui-kit.css">
@@ -39,7 +40,7 @@
 </head>
 <body data-page="puzzles">
 <header class="pz-top">
-  <a class="pz-back" href="index.html" aria-label="Back to home"><i data-lc="arrow-left"></i></a>
+  <a class="pz-back" href="practice.html" aria-label="Back to Practice"><i data-lc="arrow-left"></i></a>
   <h1>Puzzles</h1>
   <nav class="pz-links" aria-label="Main">
     <a href="play.html">Play</a><a href="learn.html">Learn</a><a href="analyze.html">Analyze</a>
@@ -53,7 +54,7 @@
     <button type="button" id="pzLevelBtn" class="pz-lvlbtn" aria-label="Progress and achievements"><b>Lv <span id="pzLevel">1</span></b><span>Progress</span></button>
   </section>
   <div class="pz-modebar" role="group" aria-label="Mode">
-    <button type="button" id="pzTabPractice" aria-pressed="true">Practice</button>
+    <button type="button" id="pzTabPractice" aria-pressed="true">Puzzles</button>
     <button type="button" id="pzTabDaily" aria-pressed="false">Daily <span id="pzDailyFlame" class="dflame"></span></button>
     <button type="button" id="pzTabRush" aria-pressed="false">Rush</button>
     <button type="button" id="pzTabFilter" class="icon" aria-label="Options" hidden>Filter <i data-lc="chevron-down"></i></button>
@@ -79,6 +80,8 @@
 <script src="puzzles-progress.js"></script>
 <script src="trainer-ui.js"></script>
 <script src="puzzles-why.js"></script>
+<script src="mistakes-core.js"></script>
+<script src="puzzle-themes.js"></script>
 <script src="puzzles.js"></script>
 <script src="vis/motion.js" defer></script>
 <script src="vis/rewards.js" defer></script>

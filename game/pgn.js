@@ -9,6 +9,7 @@
   // SAN without check/mate suffix. `list` = legal moves of `st` (for disambiguation).
   function san(m, st, list) {
     if (m.illegal) return illegalText(m, st);
+    if (m.drop) return m.drop + '@' + sqName(m.to); // Crazyhouse (variants.js)
     const p = st.board[m.from], cap = st.board[m.to] || m.flag === 'ep';
     if (m.flag === 'castleK') return 'O-O';
     if (m.flag === 'castleQ') return 'O-O-O';
