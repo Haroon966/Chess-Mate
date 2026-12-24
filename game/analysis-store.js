@@ -105,7 +105,7 @@
     if (!r) return 0;
     const lines = r.alts && r.alts.length ? r.alts : r.move ? [{ move: r.move, score: r.score, mate: r.mate, pv: r.pv }] : [];
     return [r.depth | 0, Math.round(r.score || 0), r.mate == null ? null : r.mate,
-      lines.slice(0, 3).map((a) => [pk(a.move), Math.round(a.score || 0), a.mate == null ? null : a.mate].concat((a.pv || []).slice(0, 5).map(pk)))];
+      lines.slice(0, 3).map((a, i) => [pk(a.move), Math.round(a.score || 0), a.mate == null ? null : a.mate].concat((a.pv || []).slice(0, i ? 5 : 9).map(pk)))]; // the best line is kept longer: review-explain.js reads it
   }
   function unpackRes(a) {
     if (!a || !Array.isArray(a)) return { score: 0, mate: null, move: null, depth: 0, pv: [], alts: [] };

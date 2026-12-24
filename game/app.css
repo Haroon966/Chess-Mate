@@ -406,6 +406,17 @@ body.rv-mode #undoBtn, body.rv-mode #resignBtn, body.rv-mode #drawBtn, body.rv-m
 .rvph.hi{ background:#436926; color:#fff; } .rvph.mid{ background:#6b5e23; color:#fff; } .rvph.lo{ background:#7a2f28; color:#fff; } .rvph.na{ opacity:.5; font-weight:500; }
 .rvsum .kmoves{ max-height:none; }
 .rvmore{ display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 4px; } .rvmore .chip{ display:inline-flex; align-items:center; gap:6px; min-height:var(--tap,44px); }
+/* why a move was bad (review-explain.js): one paragraph in the panel, the summary and the phone sheet */
+.rvwhyt{ margin:0; font-size:15px; line-height:1.45; color:var(--fg); overflow-wrap:break-word; } .rvwhyt[lang="ur"]{ line-height:1.9; }
+.rvwhy{ margin:4px 0 8px; }
+.rvmomt{ margin:14px 0 0; font-size:16px; } .rvmom0{ margin:14px 0; }
+.rvmoms{ list-style:none; margin:0; padding:0; } .rvmoms li{ padding:6px 0 12px; border-bottom:1px solid var(--line); }
+.rvmomh{ display:flex; align-items:center; gap:8px; width:100%; min-height:var(--tap,44px); padding:0; border:0; background:none; color:var(--fg); font-size:15px; text-align:left; cursor:pointer; } .rvmomh .sub{ margin-left:auto; }
+.rvmomb{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.rvmomb button{ min-height:var(--tap,44px); padding:8px 16px; border:0; border-radius:10px; background:var(--surface-3); color:var(--fg); font-size:14px; font-weight:700; white-space:nowrap; cursor:pointer; }
+.rvallb{ display:flex; align-items:center; justify-content:space-between; width:100%; min-height:48px; margin-top:4px; padding:0; border:0; background:none; color:var(--fg); font-size:16px; font-weight:700; cursor:pointer; }
+.rvallb svg{ transition:transform var(--dur,.2s); } .rvallb[aria-expanded="true"] svg{ transform:rotate(180deg); }
+@media (hover:hover){ .rvmomb button:hover{ background:var(--surface-4); } }
 /* desktop: a taller modal with the scroll area inside */
 @media (min-width:701px){ .mcard.rvsum{ max-height:calc(var(--vh100,100svh)*.92); } }
 /* phones: the summary is a full-screen sheet that slides up, sticky header and action bar */
@@ -572,6 +583,14 @@ body.rv-mode #undoBtn, body.rv-mode #resignBtn, body.rv-mode #drawBtn, body.rv-m
   html:root body.gbar.bview #revLine, html:root body.gbar.bview #anaBox{ grid-row:7; min-height:0; max-height:none; align-self:stretch; overflow-y:auto; overscroll-behavior:contain; border-bottom:0; }
   html:root body.gbar.bview.exploring #gSlim, html:root body.gbar.bview.ana-lines #gSlim{ display:none; }
   html:root body.gbar.bview.rv-mode:not(.exploring) #revLine{ display:none !important; }
+  /* review on: the line under the board has a "Why" button; during a retry or "Show why" it carries the message and the buttons */
+  html:root body.gbar.bview.reviewing:not(.exploring):not(.ana-lines){ --bv-slim:52px; }
+  /* analyze.html with the lines panel open: the move, why it was bad and the buttons come before the graph */
+  body.gbar.bview.ana-lines.reviewing:not(.retrying):not(.exploring) #revLine.rvp{ display:flex; flex-direction:column; } body.gbar.bview.ana-lines.reviewing #revLine.rvp > *{ flex:none; }
+  body.ana-lines.reviewing:not(.retrying) #revLine.rvp > .rvmove{ order:-3; } body.ana-lines.reviewing:not(.retrying) #revLine.rvp > .rvwhy{ order:-2; } body.ana-lines.reviewing:not(.retrying) #revLine.rvp > .rvnav{ order:-1; }
+  #gSlim button{ min-height:var(--tap); padding:0 14px; border:0; border-radius:10px; background:var(--surface-3); color:var(--fg); font-size:14px; font-weight:700; white-space:nowrap; }
+  #gSlim button.primary{ background:var(--accent); color:var(--on-accent); }
+  #gSlim .gsmsg{ flex:1 1 auto; min-width:0; overflow:hidden; white-space:normal; line-height:1.2; font-weight:700; } #gSlim .gswhy + .sub{ display:none; } #gSlim .gsbtn{ display:flex; gap:6px; }
   html:root body.gbar.bview[data-page="analyze"]:not(.ana-lines) #anaBox, html:root body.gbar.bview[data-page="analyze"]:not(.ana-lines) #revLine,
   html:root body.gbar.bview[data-page="analyze"].reviewing #anaBox, html:root body.gbar.bview[data-page="analyze"] #revLine:empty{ display:none !important; }
   html:root body.gbar.bview #anaBox{ padding:8px 12px; border-top:1px solid var(--line); }
@@ -586,6 +605,16 @@ body.rv-mode #undoBtn, body.rv-mode #resignBtn, body.rv-mode #drawBtn, body.rv-m
   body.bview #revLine.exp > .exline{ order:3; } body.bview #revLine.exp > .exmode{ order:4; margin:2px 0 0; } body.bview #revLine.exp > .rvmove{ order:5; }
   body.bview #revLine.exp > .exctl, body.bview #revLine.exp > .rvbar, body.bview #revLine.exp > .rvsub{ display:none; }
   body.bview #revLine .exback{ border-radius:999px; }
+}
+/* tall phones (analysis view): room for the explanation under the board, so it is shown there and the "Why" button is not needed */
+@media (max-width:700px) and (min-height:800px) and (orientation:portrait){
+  html:root body.gbar.bview.rv-mode.reviewing:not(.exploring){ --bv-panel:184px; }
+  html:root body.gbar.bview.rv-mode.reviewing:not(.exploring) #main{ grid-template-rows:calc(var(--mv-h) + var(--sat)) 0 var(--bar-h) var(--bs) var(--bv-slim) var(--bar-h) minmax(0,1fr); }
+  html:root body.gbar.bview.rv-mode.reviewing:not(.exploring) #revLine.rvp{ display:flex !important; flex-direction:column; padding:8px 12px; border-top:1px solid var(--line); }
+  body.bview.rv-mode.reviewing:not(.exploring) #revLine.rvp > :not(.rvwhy):not(.rvnav){ display:none; }
+  body.bview.rv-mode #revLine .rvwhy{ flex:0 1 auto; min-height:0; overflow-y:auto; } body.bview.rv-mode #revLine .rvnav{ flex:none; margin-top:auto; }
+  body.bview.rv-mode.retrying #revLine.rvp > .rvnav{ display:none; } /* its buttons are in the line under the board */
+  body.rv-mode #gSlim .gswhy{ display:none; } body.rv-mode #gSlim .gswhy + .sub{ display:block; }
 }
 /* Options lists (review-ui.js gameOptions / rvmOptions / anaOptions): ui-kit .uilist rows inside the shared dialog */
 .mcard.optsheet .mbody{ padding:0 8px 4px; }
@@ -606,7 +635,7 @@ body.rv-mode #undoBtn, body.rv-mode #resignBtn, body.rv-mode #drawBtn, body.rv-m
   html .mcard::before{ content:""; display:block; width:40px; height:4px; margin:8px auto 0; border-radius:99px; background:var(--surface-4); }
   html .mcard .mtitle{ padding-top:10px; }
   html .mcard .mbtns{ padding-left:max(16px,var(--sal)); padding-right:max(16px,var(--sar)); padding-bottom:calc(12px + var(--sab)); }
-  html .mcard.rvsum::before{ display:none; }
+  html .mcard.rvsum::before{ display:none; } html .mcard.rvsum{ max-height:none; border-radius:0; }
 }
 @keyframes mSheetUp{ from{ transform:translateY(100%); } to{ transform:none; } }
 @media (prefers-reduced-motion:reduce){ html .mcard{ animation:none !important; } }

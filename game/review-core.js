@@ -24,16 +24,21 @@ API
       phaseN      same shape, move counts
       count {w:{label:n}, b:{label:n}}
       keyMoments  [{i,kind,loss}] (<=10, biggest swings first; kinds blunder|mistake|miss|brilliant)
+      gap[k]      win-% between the best and the 2nd-best move when the best (or an equal) move was played, else null
       tactic[k]   null | {cp swing, mate} : missed tactic (blunder/miss where the best move is worth >= 200 cp more, or mates); see tacticOf
       mistakeIdx  ply-ordered move indexes of mistake/blunder/miss (youColor only if given, else both)
       you, mark, labels
     }
+  ReviewCore.obviousMove(Chess, state, move, prevMove, prevState, res)  true for moves that are never "great"
+  ReviewCore.deepPlan(rc, done) -> [position index]   what a deeper pass should search next, most useful first
+  ReviewCore.decisive(rc, states, max=3) -> [k]       the moves that decided the game, in game order
   ReviewCore.winPct(cp), MARK, LABELS, BOOK_LINES, perfFromAcc(acc), toPgnEvalComments(res, states)
 
 Thresholds (mover win-% lost): best = played engine move (or within 10 cp of best); excellent <=2; good <=5;
   inacc <=10; mistake <=20; blunder >20.  miss = forced mate thrown away (mover not left mated), or a win (>=75%)
-  thrown down to 30..60%.  great = best move, 2nd-best alt >= 13.7 win-% worse (win%(150cp)-50) or best is mate and 2nd is not,
-  mover stays >=40%.  brilliant = best-or-within-10cp move that sacrifices (SEE net loss >= 200 cp vs captured value),
+  thrown down to 30..60%.  great = best move, 2nd-best alt >= 13.7 win-% worse (win%(150cp)-50),
+  mover stays >=40%, and the move is not one that anybody would find: see obviousMove() (recapture, taking material that is simply
+  free, moving an attacked piece to safety, any answer to a check, the only legal move, mate in one, a safe promotion).  brilliant = best-or-within-10cp move that sacrifices (SEE net loss >= 200 cp vs captured value),
   mover ends >=45% and was not already >=600 cp up.  book = first <=10 plies following a known line.
 Perf rating: 400 + 2400*(acc/100)^2.2, clamped 400..3000 (monotone; ~ 50% -> 920, 80% -> 1860, 95% -> 2630).
 Phases (by ply index of the move): opening = ply < 20; else endgame when non-pawn non-king material of both sides
@@ -156,6 +161,43 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
     return gain - capVal >= 200;
   }
 
+  // moves that need no finding even when they are the only good one (never "great"). st = position, m = the move, prev = the opponent's move before it
+  // (null at the start), was = the position before prev, r = engine result for st
+  function obviousMove(Ch, st, m, prev, was, r) {
+    if (!Ch || !Ch.see || !Ch.legal) return false;
+    if (r && r.mate === 1) return true;
+    if (Ch.inCheck(st) || Ch.legal(st).length === 1) return true;
+    const en = st.turn === 'w' ? 'b' : 'w', b = st.board, p = b[m.from], cap = b[m.to];
+    if (cap && prev && was && prev.to === m.to && (was.board[prev.to] || prev.flag === 'ep')) return true; // takes back
+    if (cap && Ch.see(b, m.to, st.turn) >= 100) return true; // wins material by plain counting
+    const nx = Ch.apply(st, m).board, safe = Ch.see(nx, m.to, en) < 100;
+    if (m.promo === 'Q' && safe) return true;
+    if (p[1] === 'P' || p[1] === 'K' || Ch.see(b, m.from, en) < 200) return false;
+    return cap ? VAL[cap[1]] >= VAL[p[1]] - 50 : safe; // an attacked piece trades itself off or steps out of danger
+  }
+
+  // Which positions a deeper engine pass should look at next: the ones around moves whose label could still change, most useful first.
+  // done = Set / array of position indexes already searched deeper. Both sides of a move are listed together, so that its loss is measured at one depth.
+  // Left out: book moves, and moves in games that are decided before and after them, where no label boundary is within reach.
+  const EDGES = [2, 5, 10, 20]; // win-% lost: excellent | good | inaccuracy | mistake | blunder
+  function deepPlan(rc, done) {
+    const seen = new Set(done || []), cand = [], n = rc.cls.length;
+    for (let k = 0; k < n; k++) {
+      const c = rc.cls[k]; if (c === 'book' || (seen.has(k) && seen.has(k + 1))) continue;
+      const l = rc.wpLoss[k], near = Math.min(...EDGES.map((e) => Math.abs(l - e) / (1 + e * 0.25))); // a big loss is also a less exact one
+      let v = c === 'blunder' || c === 'miss' ? 60 + l : c === 'mistake' ? 55 : c === 'inacc' ? 50 : c === 'great' || c === 'brilliant' ? 45 : 0;
+      const flat = Math.min(rc.wp[k], rc.wp[k + 1]) > 97 || Math.max(rc.wp[k], rc.wp[k + 1]) < 3;
+      if (!v && flat) continue;
+      if (!v && rc.gap && rc.gap[k] != null && Math.abs(rc.gap[k] - GREAT_GAP) < 6) v = 30;
+      if (!v) v = l >= 2 ? 40 - near * 5 : 25 - near * 5;
+      cand.push([k, v]);
+    }
+    cand.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    const out = [];
+    for (const [k] of cand) for (const i of [k, k + 1]) if (!seen.has(i)) { seen.add(i); out.push(i); }
+    return out;
+  }
+
   // ---- learning loop: the user's own missed tactics (feed the puzzles page 'Your mistakes' set via localStorage 'chessMissedTactics') ----
   const TACTICS_KEY = 'chessMissedTactics', TACTICS_CAP = 200, TACTIC_SWING = 200;
   // r = engine result before the move, label = cls of the played move, m = played move, ma = mover's cp after the move (clamped scale).
@@ -219,7 +261,7 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
       wp.push(winPct(E[i]));
     }
     const book = detectBook(states, mv.slice(0, n), san, Ch, opts);
-    const cls = [], loss = [], wpLoss = [], bestSan = [], altSan = [], pvSan = [], mateMissed = [], tactic = [];
+    const cls = [], loss = [], wpLoss = [], bestSan = [], altSan = [], pvSan = [], mateMissed = [], tactic = [], gap = [];
     const accArr = { w: [], b: [] }, ph = { w: { opening: [], middlegame: [], endgame: [] }, b: { opening: [], middlegame: [], endgame: [] } };
     const count = { w: {}, b: {} };
     for (const c of ['w', 'b']) for (const k of LABEL_KEYS) count[c][k] = 0;
@@ -239,20 +281,20 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
       let mm = '';
       const rmate = r.mate, nxt = res && res[k + 1];
       const after = nxt && nxt.mate != null ? nxt.mate : (k + 1 === N - 1 && Ch && Ch.status && Ch.status(states[k + 1]) === 'checkmate' ? 0 : null);
-      if (rmate != null && rmate > 0 && !(after != null && after <= 0)) mm = 'Mate in ' + rmate + ' missed';
+      if (!isBest && rmate != null && rmate > 0 && !(after != null && after <= 0)) mm = 'Mate in ' + rmate + ' missed';
       mateMissed.push(mm);
 
-      let label;
+      let label, g = null;
+      if (nearBest && alts.length) g = winPct(mb) - winPct(cpOf(alts[0].score, alts[0].mate));
+      gap.push(g);
       if (book[k]) label = 'book';
       else if (mm && wa >= 30) label = 'miss';
-      else if (wb >= 75 && wa <= 60 && wa >= 30 && wl > 10) label = 'miss';
+      else if (!isBest && wb >= 75 && wa <= 60 && wa >= 30 && wl > 10) label = 'miss';
       else if (nearBest) {
         label = 'best';
         if (wb < 90 && mb < 600 && wa >= 45 && isSacrifice(Ch, st, m)) label = 'brilliant';
         else if (wa >= 40 && alts.length) {
-          const sec = cpOf(alts[0].score, alts[0].mate);
-          const secBelowBest = r.mate != null && r.mate > 0 && !(alts[0].mate != null && alts[0].mate > 0);
-          if (winPct(mb) - winPct(sec) >= GREAT_GAP || secBelowBest) label = 'great';
+          if (g >= GREAT_GAP && !obviousMove(Ch, st, m, k > 0 ? mv[k - 1] : null, k > 0 ? states[k - 1] : null, r)) label = 'great';
         }
       } else if (wl <= 2) label = 'excellent';
       else if (wl <= 5) label = 'good';
@@ -292,9 +334,22 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
     const mistakeIdx = [];
     for (let k = 0; k < n; k++) if (['mistake', 'blunder', 'miss'].includes(cls[k]) && (!you || states[k].turn === you)) mistakeIdx.push(k);
 
-    const out = { E, mateE, wp, cls, tactic, loss, wpLoss, bestSan, altSan, pvSan, mateMissed, acc, perf, phase, phaseN, count, keyMoments, mistakeIdx, you, mark: MARK, labels: LABELS };
+    const out = { E, mateE, wp, cls, tactic, loss, wpLoss, bestSan, altSan, pvSan, mateMissed, gap, acc, perf, phase, phaseN, count, keyMoments, mistakeIdx, you, mark: MARK, labels: LABELS };
     if (you) { out.accYou = acc[you]; out.accOpp = acc[you === 'w' ? 'b' : 'w']; out.perfYou = perf[you]; out.perfOpp = perf[you === 'w' ? 'b' : 'w']; }
     return out;
+  }
+
+  // The up to `max` (3) moves that decided the game, in the order they were played: [k]. Mistakes, blunders and misses by either side, biggest win-% swing
+  // first; a swing that lasted (the mover never got back half of what the move gave away) counts double, one the opponent handed back does not.
+  function decisive(rc, states, max) {
+    const out = [], n = rc.cls.length;
+    for (let k = 0; k < n; k++) {
+      if (!['mistake', 'blunder', 'miss'].includes(rc.cls[k])) continue;
+      const s = states[k].turn === 'w' ? 1 : -1, half = (rc.wp[k] + rc.wp[k + 1]) / 2; let kept = true;
+      for (let i = k + 2; i <= n; i++) if ((rc.wp[i] - half) * s > 0) { kept = false; break; }
+      out.push([k, rc.wpLoss[k] * (kept ? 2 : 1)]);
+    }
+    return out.sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, max || 3).map((x) => x[0]).sort((a, b) => a - b);
   }
 
   // Per-position PGN comment strings (white view): '[%eval 0.35]' or '[%eval #-3]'; '' for checkmate positions / no data.
@@ -308,6 +363,6 @@ Phases (by ply index of the move): opening = ply < 20; else endgame when non-paw
     });
   }
 
-  const api = { build, tacticOf, missedTactics, mergeTactics, uciOf, TACTICS_KEY, TACTICS_CAP, winPct, MARK, LABELS, BOOK_LINES, perfFromAcc, toPgnEvalComments };
+  const api = { build, obviousMove, deepPlan, decisive, tacticOf, missedTactics, mergeTactics, uciOf, TACTICS_KEY, TACTICS_CAP, winPct, MARK, LABELS, BOOK_LINES, perfFromAcc, toPgnEvalComments };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ReviewCore = api;
 })(typeof self !== 'undefined' ? self : this);
