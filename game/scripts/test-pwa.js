@@ -81,6 +81,10 @@ const portP = new Promise((res) => { const on = (d) => { const m = /port (\d+)/.
     log('offline nav ' + f, r.ok() && !/You're offline/.test(body), r.status());
   }
   const r1 = await page.goto(BASEURL + '?source=pwa'); log('offline nav ./?source=pwa (dir + query)', r1.ok() && !/You're offline/.test(await page.content()));
+  for (const [f, to, see] of [['practice.html', 'practice.html', '#nextStep'], ['train.html', 'practice.html', '#nextStep'], ['coach.html', 'settings.html#coach', '#cmodal .cc'], ['puzzles.html?tag=fork', 'puzzles.html?tag=fork', '#pzBoard'], ['mistakes.html', 'mistakes.html', '#pgRoot h1']]) {
+    await page.goto(BASEURL + f).catch(() => {}); const seen = await page.waitForSelector(see, { timeout: 8000 }).then(() => true, () => false);
+    log('offline ' + f + ' opens ' + to, seen && page.url() === BASEURL + to, page.url());
+  }
   const r2 = await page.goto(BASEURL + 'index.html?source=pwa'); log('offline nav start_url', r2.ok());
   const assets = await page.evaluate(async () => { const o = {}; for (const u of ['pieces/white_knight.png', 'coach/lines.json', 'coach/lessons.json', 'coach/coaches.json', 'coach/audio/manifest.json', 'pwa.js', 'icons/icon-192.png']) { try { const r = await fetch(u); o[u] = r.status; } catch (e) { o[u] = 'ERR'; } } return o; });
   log('offline assets/json', Object.values(assets).every((s) => s === 200), JSON.stringify(assets));

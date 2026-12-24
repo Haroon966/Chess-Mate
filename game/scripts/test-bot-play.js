@@ -164,10 +164,12 @@ const GAME_92 = 'b1c3 e7e5 g1f3 f7f6 a2a4 f8c5 g2g4 a7a5 d2d3 b8c6 c1e3 c5e3 h2h
       if (o.isMobile) { await page.click('#gbOptions, #gBar button >> nth=0'); await sleep(300); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, vp + '-options.png') }); await page.click('[data-o=coach]'); await sleep(400); }
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, vp + '-coach-sheet.png') });
       log(vp + ' Coach comments can be changed during a game', await page.isVisible('#cbTalk')); await page.selectOption('#cbTalk', 'none');
-      await page.goto(BASE + 'settings.html'); await page.waitForFunction(() => document.querySelectorAll('#coachComments option').length === 3);
-      log(vp + ' Settings shows the same choice', (await page.inputValue('#coachComments')) === 'none'); await page.selectOption('#coachComments', 'more');
-      log(vp + ' Settings saves it', await page.evaluate(() => JSON.parse(localStorage.chessCoach).comments === 'more'), await page.textContent('#ccSub'));
-      if (SHOTS) { await page.locator('#coachComments').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, vp + '-settings.png') }); }
+      await page.goto(BASE + 'settings.html#coach'); await page.waitForFunction(() => document.querySelectorAll('#cmodal .lv').length === 3);
+      const sel = () => page.evaluate(() => [...document.querySelectorAll('#cmodal .lv.sel')].map((e) => e.dataset.lv).join()), names = await page.evaluate(() => [...document.querySelectorAll('#cmodal .lv b')].map((e) => e.textContent).join());
+      log(vp + ' Settings shows the same choice, once', names === 'Only big mistakes,More comments,None' && (await sel()) === 'none' && !(await page.$('#coachComments')), names);
+      await page.click('#cmodal .lv[data-lv=more]'); log(vp + ' Settings saves it at once', (await sel()) === 'more' && await page.evaluate(() => JSON.parse(localStorage.chessCoach).comments === 'more'));
+      if (SHOTS) { await page.locator('#cmodal .cm-levels').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, vp + '-settings.png') }); }
+      await page.goto(BASE + q()); await page.waitForFunction(() => window.CoachUI && CoachUI._state().ready); log(vp + ' and the next game uses it', await page.evaluate(() => CoachUI._state().S.comments === 'more'));
       await ctx.close();
     }
   }

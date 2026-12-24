@@ -42,24 +42,7 @@
   const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); };
 
   // ---------- themes ----------
-  const LABELS = { mateIn1: 'Mate in 1', mateIn2: 'Mate in 2', mateIn3: 'Mate in 3', mateIn4: 'Mate in 4', mateIn5: 'Mate in 5', fork: 'Fork', pin: 'Pin', skewer: 'Skewer', backRankMate: 'Back rank', smotheredMate: 'Smothered mate',
-    endgame: 'Endgame', middlegame: 'Middlegame', opening: 'Opening', hangingPiece: 'Hanging piece', discoveredAttack: 'Discovered attack', sacrifice: 'Sacrifice', deflection: 'Deflection', attraction: 'Attraction', trappedPiece: 'Trapped piece',
-    xRayAttack: 'X-ray', quietMove: 'Calm move', promotion: 'Promotion', advancedPawn: 'Advanced pawn', doubleCheck: 'Double check', exposedKing: 'Exposed king', kingsideAttack: 'Kingside attack', queensideAttack: 'Queenside attack',
-    clearance: 'Clearance', interference: 'Interference', capturingDefender: 'Capture the defender', defensiveMove: 'Defensive move', intermezzo: 'Intermezzo', rookEndgame: 'Rook endgame', pawnEndgame: 'Pawn endgame',
-    bishopEndgame: 'Bishop endgame', knightEndgame: 'Knight endgame', queenEndgame: 'Queen endgame', zugzwang: 'Zugzwang', yourMistake: 'Your mistakes', arabianMate: 'Arabian mate', anastasiaMate: "Anastasia's mate",
-    bodenMate: "Boden's mate", hookMate: 'Hook mate', dovetailMate: 'Dovetail mate', doubleBishopMate: 'Double bishop mate', enPassant: 'En passant', castling: 'Castling', underPromotion: 'Underpromotion', attackingF2F7: 'Attacking f2/f7', coercion: 'Coercion' };
-  const META = new Set(['short', 'long', 'veryLong', 'oneMove', 'mate', 'crushing', 'advantage', 'equality', 'master', 'masterVsMaster', 'superGM']);
-  const MATEN = /^mateIn\d$/;
-  const humanize = (s) => String(s).replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
-  const tagLabel = (t) => LABELS[t] || humanize(t);
-  function tagsOf(p) {
-    if (p._tags) return p._tags;
-    let t = Array.isArray(p.themes) ? p.themes.slice() : [];
-    const mm = /^Mate in (\d)$/.exec(p.theme || '');
-    if (mm && !t.includes('mateIn' + mm[1])) t.push('mateIn' + mm[1]);
-    if (!t.length && p.theme) t.push(String(p.theme).replace(/[^A-Za-z0-9 ]/g, '').split(' ').map((w, i) => (i ? w[0].toUpperCase() + w.slice(1) : w.toLowerCase())).join(''));
-    return (p._tags = t);
-  }
+  const { META, tagLabel, tagsOf } = window.PuzzleThemes; // puzzle-themes.js, shared with the Practice page
   function labelOf(p) {
     if (p.theme) return p.theme;
     const t = tagsOf(p).filter((x) => !META.has(x)); return t.length ? tagLabel(t[0]) : 'Puzzle';
@@ -154,8 +137,22 @@
     if (score >= 0.5) { prog.streak++; prog.best = Math.max(prog.best, prog.streak); } else prog.streak = 0;
   }
   const scoreNow = () => (failed ? 0 : [1, .85, .7, .5][Math.min(3, hinted)]);
+  // a missed tactic is also one of My mistakes: the first answer moves it in the same review schedule (mistakes-core.js)
+  const MC = window.MistakesCore, SRS = 'chessMistakesSRS';
+  const srsLoad = () => { try { return JSON.parse(localStorage.getItem(SRS) || '{}') || {}; } catch (e) { return {}; } };
+  function gradeMissed(right) {
+    if (P.graded || !MC) return; P.graded = true;
+    const s = srsLoad(), k = MC.keyOf(P.fen, P.moves[0]); s[k] = MC.grade(s[k], right, Date.now());
+    try { localStorage.setItem(SRS, JSON.stringify(s)); } catch (e) { /* ignore */ }
+  }
+  function openMissed(list) { // due and not tried today; the whole list when nothing is left
+    if (!MC) return list;
+    const s = srsLoad(), now = Date.now(), t = MC.dayStart(now), o = list.filter((p) => { const r = s[MC.keyOf(p.fen, p.moves[0])]; return MC.isDue(r, now) && !(r && r.last >= t); });
+    return o.length ? o : list;
+  }
   function settle(score) {
-    if (P.mistake || mode === 'rush') { return; }
+    if (P.mistake) { gradeMissed(score >= 0.99); return; }
+    if (mode === 'rush') return;
     if (!P.counted) {
       P.counted = true; rate(score);
       if (score >= 0.5) { // XP + achievements once per attempt
@@ -195,7 +192,7 @@
 
   // ---------- picking ----------
   function pool() {
-    if (filterTag === 'mistakes') return missedList();
+    if (filterTag === 'mistakes') return openMissed(missedList());
     if (filterTag === 'all') return puzzles;
     return puzzles.filter((p) => tagsOf(p).includes(filterTag));
   }
@@ -234,10 +231,10 @@
     const why = WHY() && P.moves.length, sum = why && WHY().summary ? WHY().summary(P) : null;
     doneEl.innerHTML = TU.resultHtml({
       kind: solved ? 'ok' : 'bad', iconId: 'pzDoneIcon', iconHtml: solved ? ic('check') : ic('star', 'on'), titleId: 'pzDoneTitle', subId: 'pzDoneSub',
-      title: solved ? 'Solved ✓' : (P.shown ? 'Solution shown' : 'Not solved this time'),
+      title: solved ? 'Solved' : (P.shown ? 'Solution shown' : 'Not solved this time'),
       sub: solved ? (P.goal === 'mate' ? 'Checkmate! Nicely found.' : 'You found the winning line.') : 'This one counts as a miss. See why it works, replay it, or try it again.',
       html: stats, text: sum ? sum.text : '', textAttrs: sum ? 'lang="' + sum.lang + '" dir="' + (sum.lang === 'ur' ? 'rtl' : 'ltr') + '"' : '',
-      buttons: [{ id: 'pzDNext', label: mode === 'daily' ? 'Back to practice' : 'Next puzzle', primary: true },
+      buttons: [{ id: 'pzDNext', label: mode === 'daily' ? 'More puzzles' : 'Next puzzle', primary: true },
         { id: 'pzDWhy', label: 'Why it works', icon: 'lightbulb', hidden: !why, cls: 'why', full: true },
         { id: 'pzDReplay', label: 'Replay', icon: 'play' }, { id: 'pzDAgain', label: 'Try again', icon: 'rotate-ccw' }]
     });
@@ -394,7 +391,7 @@
       kind: nb && r.score > 0 ? 'ok' : 'info', icon: 'flag', titleId: 'pzRTitle', subId: 'pzRSub', title: nb && r.score > 0 ? 'New best!' : 'Rush over',
       sub: r.strikes >= 3 ? 'Three strikes. You solved ' + r.score + '.' : 'Time is up. You solved ' + r.score + '.',
       html: '<div class="pz-dstats"><div><b id="pzRScore">' + r.score + '</b><span>Score</span></div><div><b id="pzRBest">' + Prog().data().rush.best + '</b><span>Best</span></div></div>',
-      buttons: [{ id: 'pzRAgain', label: 'Play again', icon: 'rotate-ccw', primary: true, autofocus: true }, { id: 'pzRExit', label: 'Back to practice' }]
+      buttons: [{ id: 'pzRAgain', label: 'Play again', icon: 'rotate-ccw', primary: true, autofocus: true }, { id: 'pzRExit', label: 'More puzzles' }]
     });
     if (nb && r.score > 0) { Prog().confetti(); Prog().sound('win'); } else Prog().sound('lose');
     UI().open($('pzRush'), $('pzTabRush'));
@@ -416,16 +413,10 @@
     if (puzzles.length) start(pick());
   };
 
-  function counts() {
-    const c = {}; puzzles.forEach((p) => tagsOf(p).forEach((t) => { if (!META.has(t)) c[t] = (c[t] || 0) + 1; }));
-    return c;
-  }
   // ---------- Options sheet (TrainerUI.sheet): actions, difficulty, theme filter, explanation + sound settings ----------
   let optSheet = null;
   function optionsHtml() {
-    const c = counts(), R = TU.row;
-    const mates = Object.keys(c).filter((t) => MATEN.test(t)).sort();
-    const rest = Object.keys(c).filter((t) => !MATEN.test(t) && c[t] >= 8).sort((a, b) => c[b] - c[a]).slice(0, 16);
+    const themes = window.PuzzleThemes.list(puzzles), mates = themes.filter((t) => t.mate), rest = themes.filter((t) => !t.mate), R = TU.row;
     const mi = missedList().length;
     const chip = (k, label, n) => `<button type="button" class="tr-chip pz-chip" data-tr="tag" data-v="${esc(k)}" aria-pressed="${filterTag === k}">${esc(label)}${n != null ? ' <small>' + n + '</small>' : ''}</button>`;
     const seg = (k, l) => `<button type="button" class="tr-seg pz-seg" data-tr="diff" data-v="${k}" aria-pressed="${diff === k}">${l}</button>`;
@@ -437,7 +428,7 @@
       R({ act: 'result', icon: 'circle-check', label: 'Show result', hidden: !(P && over && mode !== 'rush' && doneEl.hidden) }),
       R({ act: 'prog', icon: 'trophy', label: 'Progress and achievements', value: 'Lv ' + Prog().info().level })]) +
       '<h3 class="uilist-h" id="pzFilterT">Difficulty</h3><div class="tr-segs" role="group" aria-label="Difficulty">' + seg('easy', 'Easy') + seg('medium', 'Medium') + seg('hard', 'Hard') + seg('adaptive', 'Adaptive') + '</div>' +
-      '<h3 class="uilist-h">Theme</h3><div class="tr-chips" role="group" aria-label="Theme">' + chip('all', 'All', puzzles.length) + mates.map((t) => chip(t, tagLabel(t), c[t])).join('') + (mi ? chip('mistakes', 'Your mistakes', mi) : '') + rest.map((t) => chip(t, tagLabel(t), c[t])).join('') + '</div>' +
+      '<h3 class="uilist-h">Theme</h3><div class="tr-chips" role="group" aria-label="Theme">' + chip('all', 'All', puzzles.length) + mates.map((t) => chip(t.tag, t.label, t.n)).join('') + (mi ? chip('mistakes', 'Your mistakes', mi) : '') + rest.map((t) => chip(t.tag, t.label, t.n)).join('') + '</div>' +
       TU.group('Sound and explanations', [
         R({ act: 'auto', id: 'pzOptAuto', kind: 'switch', on: pr.auto !== false, label: 'Auto-explain after a puzzle' }),
         R({ act: 'voice', id: 'pzOptVoice', kind: 'switch', on: pr.voice !== false, label: 'Spoken coaching', sub: 'Read explanations aloud' }),
@@ -534,7 +525,12 @@
     if (filterTag === 'mistakes' && !missedList().length) filterTag = 'all';
     paintStats(); setModeUI();
     const qt = new URLSearchParams(location.search).get('tag'); // puzzles.html?tag=fork (from a lesson): practice just that theme, if there are puzzles for it
-    if (qt && /^[A-Za-z]+$/.test(qt) && puzzles.some((p) => tagsOf(p).includes(qt))) { filterTag = qt; setPref('filter', qt); }
+    if (qt === 'all') { filterTag = 'all'; setPref('filter', 'all'); }
+    else if (qt && /^[A-Za-z]+$/.test(qt) && puzzles.some((p) => tagsOf(p).includes(qt))) { filterTag = qt; setPref('filter', qt); }
+    if (new URLSearchParams(location.search).get('set') === 'mistakes') { // puzzles.html?set=mistakes (Practice, game review): the tactics you missed
+      if (missedList().length) { filterTag = 'mistakes'; start(pick()); return; }
+      Prog().toast('No missed tactics yet. Review a game to find some.');
+    }
     const q = new URLSearchParams(location.search).get('mode');
     if (q === 'daily') { goDaily(); return; }
     if (q === 'rush') { rushStart(); return; }

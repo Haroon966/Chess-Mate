@@ -21,9 +21,26 @@ The game lives in `game/`. `tts/` holds the offline tooling that generated the c
 
 ## Phone layout
 The app is designed for phones first (tested at 360×640, 390×844, 430×932 and landscape by `game/scripts/test-mobile.js`; `NODE_PATH=$(npm root -g) node game/scripts/test-mobile-flows.js [--size 390x844] [--only game,puzzles] [--perf]` does every task with touch, Back button and reloads):
-- Bottom tab bar: **Home, Play, Puzzles, Learn, Review**. Each section has a sub-tab row at the top of its pages: Play = Bots, Friend, Clock; Puzzles = Puzzles, Training; Learn = Lessons, Coach; Review = Games, Mistakes, Insights, Import, Analysis board. Settings and About are not a tab: on phones they open from the settings button in the Home header (sub-tab row Settings, About). Desktop shows a sidebar instead, with Settings at the bottom next to the sound button.
-- Home on a phone is an app dashboard: resume card, Play a bot, quick tiles (Daily puzzle, Learn progress, Two players, Import) and your recent games; the feature tour follows below.
+- Bottom tab bar: **Home, Play, Practice, Learn, Review**. Play and Review have a sub-tab row at the top of their pages (Play = Bots, Friend, Clock; Review = Games, Insights, Import, Analysis board). Puzzles, My mistakes, Openings and Endgames are opened from Practice, and their back button returns there. Settings and About are not a tab: on phones they open from the settings button in the Home header. Desktop shows the same sections in a sidebar.
+- Home shows one next step with one button, your latest three games and today's goal. Everything else is in the tab bar.
+- Practice shows what to practise now with one button, and a plain list of everything there is to practise.
 - The game, puzzles and running chess clock are full screen; every tap target is at least 44 px; safe areas (notches) are respected.
+
+## The next step
+`game/next-step.js` picks the one thing Home and Practice suggest. The rules are fixed, pure and tested (`game/test_next_step.js`); the first one that applies wins.
+
+Home:
+1. An unfinished game: continue it.
+2. Mistakes from reviewed games are due: practise them. At most one session of 10 positions a day is suggested, and a position answered today is not suggested again before tomorrow.
+3. A finished game has no review: review it. The newest game is always suggested; an older one only on a day without a review.
+4. No finished game yet: play a first game. The bot and the link are in one constant, `FIRST_GAME`.
+5. Today's puzzle is not solved: solve it.
+6. A lesson is left: open the next one.
+7. Nothing is waiting: play another game.
+
+Practice: due mistakes, then missed tactics, then puzzles for the weakest phase of your games according to Insights (until 3 puzzles are solved that day), then the daily puzzle, then puzzles at your level.
+
+`weeklyLine()` in `pages.js` is the place for one sentence about the player's week that links to Insights. It returns `null` for now, and Home shows no line then.
 
 ## Design rules
 The visual system lives in `game/vis/` (tokens, type scale, spacing, themes) and `game/app.css` `:root`; `game/vis/rules.css` is loaded last on every page and enforces the house rules below. `scripts/lint-rules.js` fails the build when one is broken.
@@ -46,19 +63,23 @@ The visual system lives in `game/vis/` (tokens, type scale, spacing, themes) and
 ## Pages (`game/`)
 | Page | Purpose |
 | --- | --- |
-| `index.html` | Home |
+| `index.html` | Home: the next step, latest games, today's goal |
+| `practice.html` | Practice: what to practise now, and the list of everything to practise |
+| `puzzles.html` | Puzzles: at your level, by theme, daily, rush, missed tactics |
+| `mistakes.html` | My mistakes: positions from your reviewed games |
+| `insights.html` | Strengths and weaknesses across your games |
 | `play.html` | Choose a bot / start a game |
 | `game.html` | The board (resume game) |
 | `learn.html` | Lessons with the coach |
 | `two-player.html` | Local two-player |
-| `coach.html` | Pick coach and voice |
-| `settings.html` | Settings, data backup/restore, offline voices |
+| `settings.html` | Settings, coach and voice, data backup/restore, offline voices |
 | `history.html` | Past games |
 | `openings.html` | Opening practice |
 | `endgames.html` | Endgame practice |
 | `analyze.html` | Analyze page |
 | `import.html` | Analyse my games: import chess.com or Lichess games, a pasted PGN, or a game sent by the camera app |
 | `about.html` | About / credits |
+| `train.html`, `coach.html` | Only forward old links and bookmarks to `practice.html` and `settings.html#coach` |
 | `offline.html`, `404.html` | Offline fallback and GitHub Pages 404 |
 
 All pages share the scripts in `game/` (`app.js`, `engine.js`, `coach/*.js`, ...). Every page includes the PWA tags from `game/scripts/head-snippet.html`; `build.js` fails if one is missing. **Every URL is relative**, so the site works under any subpath.
@@ -83,7 +104,7 @@ Open **My Games → Import** (`import.html`), choose chess.com or Lichess, type 
 - The username is stored only on this device; imported games are saved in the local history (they are evicted before your own games when the 100-game history is full).
 - chess.com's public data can lag a few hours behind live play: if a game you just finished is missing, copy its PGN from chess.com and paste it.
 - Variant games (Chess960, bughouse, ...) and games without moves can't be analysed.
-- Finished analyses are saved on the device (newest 40), so reopening a game shows its review instantly; they also feed **Insights** and **My Mistakes**.
+- Finished analyses are saved on the device (newest 40), so reopening a game shows its review instantly; they also feed **Insights** and **My mistakes**.
 - This app is not affiliated with, endorsed by or sponsored by Chess.com or Lichess.
 
 ## Games from the camera app
@@ -118,13 +139,14 @@ node game/scripts/build-embed.js             # refresh the file:// fallback data
 ```
 New lessons show captions without audio. To add voices: `gen_coach_audio.py --lessons game/coach/lessons-extra.json`.
 Progress (`chessCoachProgress`, schema v2): done lessons, resume step, stars (3 = no mistakes or hints), XP, daily streak, placement level and spaced-repetition data for the Practice button. Old v1 saves load unchanged. It is included in Settings backups.
-Deep links: `learn.html?lesson=fork`, `puzzles.html?tag=fork`.
+Deep links: `learn.html?lesson=fork`, `puzzles.html?tag=fork` (`?tag=all` clears the theme), `puzzles.html?mode=daily`, `puzzles.html?mode=rush`, `puzzles.html?set=mistakes` (missed tactics), `mistakes.html?start=due`, `endgames.html#kqk`.
 
 ## Build, check, test
 ```sh
 node game/scripts/build.js --check          # validate + size report, writes nothing
 node game/scripts/build.js --out dist       # clean deployable tree in ./dist (relative to the cwd; this is what CI deploys)
 node game/scripts/test-pwa.js               # Playwright end-to-end PWA test (needs global playwright + Chrome)
+node game/scripts/test-structure.js         # Playwright: the next step for three kinds of players, where old and new links lead, Home and Practice at phone sizes
 node game/scripts/test-bot-play.js          # Playwright: any legal move against a bot is played at once, the coach speaks only after mistakes and never gives a hint unasked, greetings are text only
 node game/scripts/make-icons.js             # regenerate PNG/ICO app icons from game/icons/icon.svg (uses Playwright Chromium)
 node game/scripts/lint-rules.js             # house design rules (also run by build.js --check), see "Design rules"

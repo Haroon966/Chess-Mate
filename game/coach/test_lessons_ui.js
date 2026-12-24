@@ -11,7 +11,7 @@ const read = (p) => fs.readFileSync(path.join(GAME, p), 'utf8');
 const BASE_L = JSON.parse(read('coach/lessons.json')).lessons, EXTRA_J = JSON.parse(read('coach/lessons-extra.json'));
 const BY_ID = Object.fromEntries(BASE_L.concat(EXTRA_J.lessons).map((l) => [l.id, l]));
 const LESSONS = EXTRA_J.units.flatMap((u) => u.lessons).map((id) => BY_ID[id]);
-const HTML_IDS = [...new Set([...read('legacy.html').matchAll(/id="([\w-]+)"/g)].map((m) => m[1]))];
+const HTML_IDS = [...new Set([...read('shell.js').matchAll(/id="([\w-]+)"|'(nav[A-Z]\w*)'/g)].map((m) => m[1] || m[2]))];
 const sqIdx = (n) => (8 - +n[1]) * 8 + (n.charCodeAt(0) - 97);
 let curEnv = null;
 process.on('unhandledRejection', (e) => { if (curEnv) curEnv.errors.push('unhandledRejection: ' + (e && e.message || e)); });
