@@ -34,7 +34,8 @@
   const date = (ms) => { try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
   const tcName = (t) => IC.TC_NAME[t] || cap(t || 'other');
   const hint = (t) => `<p class="ins-hint">${ic('info')} ${esc(t)}</p>`;
-  const srTable = (caption, head, rows) => `<table class="sr-only"><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  // in a box: a table itself cannot be made 1 px wide and would make the page wider than the phone
+  const srTable = (caption, head, rows) => `<div class="sr-only"><table><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
   let entries = [], batch = null; // batch = {queue, i, cancel, pool, notes, done, wake}
 
@@ -279,7 +280,7 @@ ${P.length > L.length ? `<p class="sub">Showing the newest ${L.length}.</p>` : '
     W.addEventListener('beforeunload', onLeave);
     D.addEventListener('visibilitychange', onVis);
     wakeOn();
-    const box = D.getElementById('insBatch'); if (box) { box.innerHTML = ''; paintRun(box); box.scrollIntoView({ block: 'nearest' }); const c = D.getElementById('insCancel'); if (c) c.focus(); }
+    const box = D.getElementById('insBatch'); if (box) { box.innerHTML = ''; paintRun(box); box.scrollIntoView({ block: 'center' }); const c = D.getElementById('insCancel'); if (c) c.focus(); }
     next();
   }
   function cancel() {

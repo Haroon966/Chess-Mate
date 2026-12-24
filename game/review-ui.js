@@ -335,6 +335,7 @@ function rvRun() {
   const lvl = rvStore.get(RV_DEPTH_KEY) === 'quick' ? 'quick' : 'standard', cancel = () => { reviewJob++; rvCancelPool(); };
   rvCancelPool();
   const job = ++reviewJob, states = positions.slice(), mv = moves.slice(), sig = sigOf(), you = rvYou();
+  $('toast').classList.remove('on'); // a hint about the Review button must not cover the progress
   modal({ title: 'Analysing game…', html: '<div class="sub">The engine is checking every move.</div><div class="bar2"><i id="rvBar"></i></div>', sticky: true, esc: cancel, buttons: [{ text: 'Cancel', fn: cancel }] }); // Escape and the phone's Back button cancel too
   rvLoadSf().then(() => { if (job === reviewJob) rvStart({ lvl, job, states, mv, sig, you }); });
 }

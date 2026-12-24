@@ -237,7 +237,7 @@
       title: solved ? 'Solved ✓' : (P.shown ? 'Solution shown' : 'Not solved this time'),
       sub: solved ? (P.goal === 'mate' ? 'Checkmate! Nicely found.' : 'You found the winning line.') : 'This one counts as a miss. See why it works, replay it, or try it again.',
       html: stats, text: sum ? sum.text : '', textAttrs: sum ? 'lang="' + sum.lang + '" dir="' + (sum.lang === 'ur' ? 'rtl' : 'ltr') + '"' : '',
-      buttons: [{ id: 'pzDNext', label: mode === 'daily' ? 'Back to practice' : 'Next puzzle', icon: 'arrow-right', primary: true },
+      buttons: [{ id: 'pzDNext', label: mode === 'daily' ? 'Back to practice' : 'Next puzzle', primary: true },
         { id: 'pzDWhy', label: 'Why it works', icon: 'lightbulb', hidden: !why, cls: 'why', full: true },
         { id: 'pzDReplay', label: 'Replay', icon: 'play' }, { id: 'pzDAgain', label: 'Try again', icon: 'rotate-ccw' }]
     });
@@ -321,7 +321,9 @@
     // the buzz comes from the 'wrong' sound (sound.js haptics: respects the Haptic feedback setting and mute)
   }
   function onTap(e) {
-    const el = e.target.closest('.pz-sq'); if (!el || !P || busy || over || pv) return;
+    if (Date.now() - dragged < 80) return; // the click that ends a drag
+    const el = e.target.closest('.pz-sq') || document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest('.pz-sq')).find(Boolean); // the captured pointer's click lands on the board itself
+    if (!el || !P || busy || over || pv) return;
     const sq = +el.dataset.sq, p = S.board[sq];
     if (sel >= 0 && sel !== sq && tryMove(sel, sq)) return;
     if (p && p[0] === S.turn) { if (sel !== sq) Prog().sound('pick'); sel = sel === sq ? -1 : sq; } else sel = -1;
@@ -392,7 +394,7 @@
       kind: nb && r.score > 0 ? 'ok' : 'info', icon: 'flag', titleId: 'pzRTitle', subId: 'pzRSub', title: nb && r.score > 0 ? 'New best!' : 'Rush over',
       sub: r.strikes >= 3 ? 'Three strikes. You solved ' + r.score + '.' : 'Time is up. You solved ' + r.score + '.',
       html: '<div class="pz-dstats"><div><b id="pzRScore">' + r.score + '</b><span>Score</span></div><div><b id="pzRBest">' + Prog().data().rush.best + '</b><span>Best</span></div></div>',
-      buttons: [{ id: 'pzRAgain', label: 'Play again', icon: 'rotate-ccw', primary: true, autofocus: true }, { id: 'pzRExit', label: 'Back to practice', icon: 'arrow-left' }]
+      buttons: [{ id: 'pzRAgain', label: 'Play again', icon: 'rotate-ccw', primary: true, autofocus: true }, { id: 'pzRExit', label: 'Back to practice' }]
     });
     if (nb && r.score > 0) { Prog().confetti(); Prog().sound('win'); } else Prog().sound('lose');
     UI().open($('pzRush'), $('pzTabRush'));
@@ -458,6 +460,30 @@
   }
 
   boardEl.addEventListener('click', onTap);
+  // drag a piece with the finger or mouse (a press without movement stays a tap, handled above)
+  let drag = null, dragged = 0;
+  const free = () => P && !busy && !over && !pv;
+  boardEl.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.pz-sq'), sq = el ? +el.dataset.sq : -1, p = sq >= 0 && free() && !e.button && S.board[sq];
+    if (p && p[0] === S.turn) { drag = { sq, x: e.clientX, y: e.clientY, img: null }; try { boardEl.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } }
+  });
+  boardEl.addEventListener('pointermove', (e) => {
+    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.img) {
+      if (Math.hypot(dx, dy) < 7) return;
+      sel = drag.sq; draw(); Prog().sound('pick');
+      drag.img = boardEl.querySelector(`.pz-sq[data-sq="${drag.sq}"] img`); drag.img.style.zIndex = 20;
+    }
+    drag.img.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  });
+  const drop = (e) => {
+    const d = drag; drag = null; if (!d || !d.img) return;
+    dragged = Date.now();
+    const el = e.type === 'pointerup' && document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest('.pz-sq')).find(Boolean);
+    if (el && free() && +el.dataset.sq !== d.sq && tryMove(d.sq, +el.dataset.sq)) return;
+    if (free()) { sel = -1; draw(); }
+  };
+  boardEl.addEventListener('pointerup', drop); boardEl.addEventListener('pointercancel', drop);
   bar = TU.bar({ id: 'pzBar', label: 'Puzzle controls', cls: 'pz-bar', items: [
     { id: 'pzOpt', icon: 'list', label: 'Options', onClick: (b) => openFilter(b) },
     { id: 'pzHint', icon: 'lightbulb', label: 'Hint', main: true, onClick: hint },

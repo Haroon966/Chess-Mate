@@ -159,10 +159,11 @@
 
 /* ---- Lichess support (agent L): source switch + site labels ---- */
 .imp-site{ display:flex; gap:4px; padding:3px; align-self:flex-start; background:var(--surface-1); border:1px solid var(--surface-4); border-radius:10px; }
-.imp-site [role=radio]{ min-height:36px; min-width:96px; padding:4px 14px; border:0; border-radius:8px; background:none; color:var(--dim-2); font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+.imp-site [role=radio]{ min-height:44px; min-width:96px; padding:4px 14px; border:0; border-radius:8px; background:none; color:var(--dim-2); font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
 .imp-site [role=radio][aria-checked=true]{ background:var(--surface-3); color:var(--fg); box-shadow:inset 0 -2px 0 var(--accent); }
 @media (hover:hover){ .imp-site [role=radio]:hover{ color:var(--fg); } }
 .imp-site [role=radio]:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
 .imp-stag{ flex:none; display:inline-block; padding:0 5px; border-radius:4px; font-size:10.5px; font-weight:800; letter-spacing:.2px; line-height:1.6; background:var(--surface-3); color:var(--dim-2); }
 .imp-stag-li{ background:var(--fg); color:var(--bg); }
 .imp-head-id .sub .imp-stag{ margin-right:4px; vertical-align:.08em; }
+@media (max-width:340px){ .imp-head-acts{ grid-template-columns:minmax(0,1fr); } }

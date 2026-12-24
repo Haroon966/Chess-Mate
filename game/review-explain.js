@@ -392,10 +392,10 @@
       const e1 = bad.slice(0, 5).reverse().find((x) => F.calm(x.nx)), e2 = good.slice(0, 5).reverse().find((x) => F.calm(x.nx));
       if (e1 && e2) {
         const nw = (f) => { const old = f(S.board, me).concat(f(e2.nx.board, me)).map((q) => q & 7); return f(e1.nx.board, me).find((q) => old.indexOf(q & 7) < 0); }, // on a file where there was none
-          i1 = bad.indexOf(e1);
+          i1 = bad.indexOf(e1), last = bad.slice().reverse().find((x) => F.calm(x.nx)), stays = (f, q) => f(last.nx.board, me).some((z) => (z & 7) === (q & 7)); // and not taken a few moves later
         const d = nw(F.doubledFiles), iso = nw(F.isolated), more = (f) => f(e1.nx.board, me).length > f(S.board, me).length && f(e1.nx.board, me).length > f(e2.nx.board, me).length;
-        if (d != null && more(F.doubledFiles)) { at = i1; return ['doubled', say('doubled', { f: lang === 'ur' ? UR_L[FILES[d]] : FILES[d] })]; }
-        if (drop <= 110 && iso != null && more(F.isolated) && b[iso] !== undefined) { at = i1; return ['isolated', say('isolated', { q: W.sq(iso) })]; }
+        if (d != null && more(F.doubledFiles) && stays(F.doubledFiles, d)) { at = i1; return ['doubled', say('doubled', { f: lang === 'ur' ? UR_L[FILES[d]] : FILES[d] })]; }
+        if (drop <= 110 && iso != null && more(F.isolated) && stays(F.isolated, iso) && b[iso] !== undefined) { at = i1; return ['isolated', say('isolated', { q: W.sq(iso) })]; }
       }
       // the opening: what the move does not do, when the better one does it
       const home = F.atHome(S.board, me), minor = (t) => t === 'N' || t === 'B', t = P[1], bt = b1.p[1];

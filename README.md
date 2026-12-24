@@ -20,7 +20,7 @@ The game lives in `game/`. `tts/` holds the offline tooling that generated the c
 - Installable on Android and iOS; works offline after the first visit; optional offline voice download.
 
 ## Phone layout
-The app is designed for phones first (tested at 360×640, 390×844, 430×932 and landscape by `game/scripts/test-mobile.js`):
+The app is designed for phones first (tested at 360×640, 390×844, 430×932 and landscape by `game/scripts/test-mobile.js`; `NODE_PATH=$(npm root -g) node game/scripts/test-mobile-flows.js [--size 390x844] [--only game,puzzles] [--perf]` does every task with touch, Back button and reloads):
 - Bottom tab bar: **Home, Play, Puzzles, Learn, Review**. Each section has a sub-tab row at the top of its pages: Play = Bots, Friend, Clock; Puzzles = Puzzles, Training; Learn = Lessons, Coach; Review = Games, Mistakes, Insights, Import, Analysis board. Settings and About are not a tab: on phones they open from the settings button in the Home header (sub-tab row Settings, About). Desktop shows a sidebar instead, with Settings at the bottom next to the sound button.
 - Home on a phone is an app dashboard: resume card, Play a bot, quick tiles (Daily puzzle, Learn progress, Two players, Import) and your recent games; the feature tour follows below.
 - The game, puzzles and running chess clock are full screen; every tap target is at least 44 px; safe areas (notches) are respected.
@@ -78,7 +78,7 @@ To check it behaves under a subpath like GitHub Pages: `cd chess && python3 -m h
 In dev (source tree, no stamped version) the service worker still registers; if you edit files and see stale content, see Troubleshooting. Generate a precache list for local testing with `node game/scripts/build.js --write-manifest`.
 
 ## Analyse chess.com and Lichess games
-Open **My Games → Import** (`import.html`), choose chess.com or Lichess, type a username (it is saved as a profile card for next time), pick a month and tap a game: it opens on the board in review mode with your colour at the bottom and the Analyse dialog starts, giving the same engine review as your own games (move labels, accuracy, best-move arrows, retry). The **Paste PGN** tab takes a game from any site; a pasted Lichess game link is fetched and analysed directly.
+Open **My Games → Import** (`import.html`), choose chess.com or Lichess, type a username (it is saved as a profile card for next time), pick a month and tap a game: it opens on the board in review mode with your colour at the bottom and the review starts by itself, giving the same engine review as your own games (move labels, accuracy, best-move arrows, retry). The **Paste PGN** tab takes a game from any site; a pasted Lichess game link is fetched and analysed directly.
 - Free and unlimited: no account, no key, no server. Your browser fetches the games directly from chess.com's (`api.chess.com/pub/...`) and Lichess's (`lichess.org/api/...`) public APIs and the engine runs on your device.
 - The username is stored only on this device; imported games are saved in the local history (they are evicted before your own games when the 100-game history is full).
 - chess.com's public data can lag a few hours behind live play: if a game you just finished is missing, copy its PGN from chess.com and paste it.
@@ -102,9 +102,13 @@ Such a move is an ordinary move object with `illegal: "<reason>"` (see `illegalM
 The review gives an illegal move no label and leaves it out of accuracy, mistakes and missed tactics. A move is also not judged when a king could be taken before or after it, because the engines cannot search such a position.
 
 ## Game review
-`review-ui.js` (dialog, panel, summary, retry), `review-core.js` (labels and accuracy), `review-explain.js` (why a move was bad), `sf-engine.js` (Stockfish).
+`review-ui.js` (progress, panel, summary, retry), `review-core.js` (labels and accuracy), `review-explain.js` (why a move was bad), `sf-engine.js` (Stockfish).
+
+- **One Review button:** it starts at once at Standard depth with Stockfish (the built-in engine when Stockfish cannot run). Cancel, Escape and the phone's Back button stop it. Depth and engine are under Advanced in Settings (`chessReviewDepth`, `chessEngine`).
 - **Summary:** result, accuracy and up to three moves that decided the game, each with an explanation, **Show why** and **Try again**. Everything else is behind **All details**. One game cannot support a rating, so the summary shows none.
 - **Explanations** cover inaccuracies, mistakes, blunders and misses, for both sides. They only say what the board and the engine lines prove (a piece left unprotected, a lost exchange, a fork, a pin, a skewer, an uncovered attack, a mate, a missed capture or mate). When no reason can be proved they give the opponent's best reply with its line. English and Urdu texts are in `review-explain.js`; the panel uses the coach's caption language. The coach's recorded lines are not changed.
+- **Causes:** each of your own mistakes, blunders and misses is saved with a short code for its proven reason (`CAUSES` in `review-explain.js`, for example `ignored-threat`), or `null` when no reason was proved.
+- **Weekly report** (top of Insights, `weekly-core.js` and `weekly.js`): the most common cause of the week (Monday to Sunday, local time), an example, those positions to practise, and whether it is getting rarer per 100 of your own moves compared with the four weeks before. It needs 3 reviewed games and 80 of your moves on both sides, and a difference that is unlikely to be chance. Small totals per game are kept in `chessWeekly`, also after an analysis made room for a newer one, and are part of the backup. `WeeklyCore.sentence()` gives the week in one sentence, or `null`.
 - **Show why** plays the line on the board and goes back to the game. Tall phones show the explanation under the board, shorter ones behind a **Why** button.
 - **Great** is for the only good move when it had to be found. It is not given for taking back, taking something that is simply free, moving an attacked piece to safety, answering a check, the only legal move, mate in one or a safe promotion (`obviousMove`).
 - **Deeper check:** a Standard review looks again at inaccuracies and worse, great and brilliant moves, and moves close to a label boundary, both sides of each move, up to depth 18. `deepPlan` picks the order and the whole pass stops after about 40 seconds (`RV_DEEP_MS`), so long games get fewer positions rejudged.

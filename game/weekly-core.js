@@ -19,7 +19,7 @@
     'left-undefended': 'left a piece or pawn where it could be taken', 'moved-into-danger': 'moved a piece to a square where it could be taken', 'ignored-threat': 'did not answer a threat',
     'bad-trade': 'took something and lost more in return', 'missed-capture': 'did not take a piece or pawn that you could win', 'missed-tactic': 'missed a chance to win material',
     'missed-mate': 'missed a forced mate', 'allowed-mate': 'allowed a forced mate', 'gave-stalemate': 'let the game end in stalemate', 'allowed-fork': 'allowed an attack on two pieces at once',
-    'allowed-pin': 'allowed a pin or a skewer', 'allowed-discovery': 'allowed a discovered attack', 'trapped-piece': 'let a piece be attacked with no good way out', 'lost-material': 'lost material a few moves later',
+    'allowed-pin': 'allowed a pin or a skewer', 'allowed-discovery': 'allowed a discovered attack', 'trapped-piece': 'let a piece be attacked with no good way out', 'lost-material': 'made a move that lost material later on',
     'allowed-promotion': 'let a pawn become a queen', 'lost-castling': 'lost the chance to castle', 'exposed-king': 'left your king open to a series of checks', 'lost-tempo': 'put a piece where it was chased away',
     'missed-threat': 'missed a useful threat', 'weak-pawns': 'weakened your pawns', 'slow-opening': 'brought your pieces out too slowly',
   };

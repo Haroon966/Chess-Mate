@@ -70,13 +70,13 @@
 .eg-sheetsteps li{ margin:5px 0; }
 .eg-sheettip{ margin:0 0 6px; padding:10px 12px; border-radius:12px; background:var(--surface-2); font-size:15px; }
 .eg-sheetgoal{ margin:4px 0 4px; color:var(--dim); font-size:15px; }
-.eg-sheetbtn{ width:100%; margin-top:10px; }
+.eg-sheetbtn{ width:100%; margin-top:10px; position:sticky; bottom:4px; } .tr-btn.primary.eg-sheetbtn{ box-shadow:0 4px 0 var(--accent-shadow), 0 24px 0 4px var(--panel); }
 
 /* phones (<= 700 px): the trainer bar (Options | Hint | Restart | Explain) replaces the tab bar and the side buttons */
 #egBar.eg-bar{ display:none; }
 @media (max-width:700px){
   body.eg-run{ --tabh:calc(var(--bbar-h, 64px) + var(--sab, 0px)); }
-  body.eg-run #tabbar, body.eg-run #moreSheet{ display:none !important; }
+  body.eg-run #tabbar, body.eg-run #moreSheet, body.eg-run .subnav{ display:none !important; }
   body.eg-run #egBar.eg-bar{ display:grid; }
   body.eg-run .eg-acts{ display:none; }
   body.eg-run .eg-side{ padding:12px 14px; }
@@ -84,7 +84,7 @@
 }
 @media (max-width:599px){
   .pg-endgames .eg-train{ margin:-8px -14px 0; }
-  .eg-top{ padding:0 8px 0 4px; }
+  .eg-top.uihead{ padding:0 14px 0 4px; }
   .eg-boardwrap{ width:100%; border-radius:0; box-shadow:none; }
   .eg-side{ margin:0 14px; }
 }
@@ -92,4 +92,14 @@
   .eg-layout{ flex-direction:row; align-items:flex-start; }
   .eg-boardwrap{ flex:none; width:min(560px, calc(var(--vh100, 100svh) - 180px)); margin:0; }
   .eg-side{ flex:1; position:sticky; top:20px; }
+}
+/* phone on its side: the board at full height on the left, everything else beside it (nothing to scroll to reach a square) */
+@media (orientation:landscape) and (max-height:520px) and (max-width:1000px){
+  body.eg-run .subnav{ display:none; }
+  body.eg-run .pgpage{ max-width:none; padding:6px max(8px, var(--sar)) 6px 8px; }
+  .eg-train{ display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto 1fr; column-gap:12px; margin:0; }
+  .eg-layout{ display:contents; }
+  .eg-boardwrap{ grid-column:1; grid-row:1 / span 2; width:calc(var(--vh100, 100svh) - 12px); margin:0; align-self:start; position:sticky; top:6px; border-radius:4px; }
+  .eg-top, .eg-top.uihead{ grid-column:2; grid-row:1; margin:0; padding:0; min-height:48px; }
+  .eg-side{ grid-column:2; grid-row:2; margin:0; position:static; align-self:start; }
 }

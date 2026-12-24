@@ -117,7 +117,7 @@
 .dg-head{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .dg-head h2{ margin:0; font-size:20px; flex:1; min-width:0; text-align:left; }
 .dg-done{ color:var(--accent); font-weight:700; font-size:14px; display:inline-flex; align-items:center; gap:4px; }
-.dg-gear{ border:0; background:none; color:var(--dim); width:40px; height:40px; border-radius:10px; cursor:pointer; font-size:20px; display:inline-flex; align-items:center; justify-content:center; }
+.dg-gear{ border:0; background:none; color:var(--dim); width:44px; height:44px; border-radius:10px; cursor:pointer; font-size:20px; display:inline-flex; align-items:center; justify-content:center; }
 .dg-gear:hover{ color:var(--fg); background:var(--line); }
 .dg-body{ display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin-top:10px; }
 .dg-rings{ display:flex; gap:14px; flex:1 1 300px; justify-content:space-around; list-style:none; margin:0; padding:0; }
@@ -136,14 +136,15 @@
 .dg-dot{ width:16px; height:16px; border-radius:50%; border:2px solid var(--line); box-sizing:border-box; }
 .dg-dot.on{ background:var(--accent); border-color:var(--accent); } .dg-week li.today .dg-dot{ outline:2px solid var(--dim); outline-offset:2px; }
 .dg-links{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
-.dg-links a{ display:inline-flex; align-items:center; gap:6px; padding:9px 12px; border-radius:10px; background:var(--line); color:var(--fg); text-decoration:none; font-weight:600; font-size:14px; min-height:40px; box-sizing:border-box; }
+.dg-links a{ display:inline-flex; align-items:center; gap:6px; padding:9px 12px; border-radius:10px; background:var(--line); color:var(--fg); text-decoration:none; font-weight:600; font-size:14px; min-height:44px; box-sizing:border-box; }
 .dg-links a:hover{ filter:brightness(1.15); }
-.dg-pop{ position:absolute; right:12px; top:56px; z-index:5; background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:14px; box-shadow:0 10px 30px rgba(0,0,0,.35); width:250px; max-width:calc(100% - 24px); box-sizing:border-box; }
+.dg-pop{ scroll-margin-bottom:calc(var(--tabh, 0px) + 12px); position:absolute; right:12px; top:56px; z-index:5; background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:14px; box-shadow:0 10px 30px rgba(0,0,0,.35); width:250px; max-width:calc(100% - 24px); box-sizing:border-box; }
 .dg-pop h3{ margin:0 0 8px; font-size:15px; }
-.dg-pop label{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:8px 0; font-size:14px; }
-.dg-pop input[type=number]{ width:64px; font:inherit; padding:6px; border-radius:8px; border:1px solid var(--line); background:var(--bg,transparent); color:var(--fg); }
+.dg-pop label{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:4px 0; min-height:44px; font-size:14px; }
+.dg-pop input[type=checkbox]{ width:24px; height:24px; accent-color:var(--accent); }
+.dg-pop input[type=number]{ width:64px; min-height:44px; box-sizing:border-box; font:inherit; font-size:16px; padding:6px; border-radius:8px; border:1px solid var(--line); background:var(--bg,transparent); color:var(--fg); }
 .dg-pop .row{ display:flex; gap:8px; justify-content:flex-end; margin-top:10px; }
-.dg-pop button{ font:inherit; font-weight:600; border:0; border-radius:8px; padding:8px 12px; cursor:pointer; background:var(--line); color:var(--fg); }
+.dg-pop button{ min-height:44px; font:inherit; font-weight:600; border:0; border-radius:8px; padding:8px 12px; cursor:pointer; background:var(--line); color:var(--fg); }
 .dg-pop button.pri{ background:var(--accent); color:var(--on-accent,#111); }
 .dg-offmsg{ color:var(--dim); margin:8px 0 0; }
 @media (max-width:520px){ .dg-card{ padding:14px; } .dg-ring svg{ width:64px; height:64px; } .dg-rings{ gap:6px; } .dg-links a{ flex:1 1 calc(50% - 8px); justify-content:center; } }
@@ -186,7 +187,7 @@
     el.innerHTML = `<section class="dg-card" aria-labelledby="dgH"><div class="dg-head"><h2 id="dgH">Today's goal</h2>${done ? `<span class="dg-done">${icon('circle-check')} Done</span>` : ''}` +
       `<button type="button" class="dg-gear" id="dgGear" aria-label="Edit daily goal" aria-expanded="${popOpen}" aria-controls="dgPop">${icon('settings') || '⚙'}</button></div>${body}${links}${pop}</section>`;
     const gear = el.querySelector('#dgGear');
-    gear.onclick = () => { popOpen = !popOpen; render(); const f = document.getElementById(popOpen ? 'dgOn' : 'dgGear'); if (f) f.focus(); };
+    gear.onclick = () => { popOpen = !popOpen; render(); const f = document.getElementById(popOpen ? 'dgOn' : 'dgGear'); if (f) f.focus(); const pop = document.getElementById('dgPop'); if (pop) pop.scrollIntoView({ block: 'nearest' }); };
     if (popOpen) {
       const close = () => { popOpen = false; render(); const g = document.getElementById('dgGear'); if (g) g.focus(); };
       el.querySelector('#dgCancel').onclick = close;

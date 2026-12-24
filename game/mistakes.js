@@ -205,7 +205,7 @@ ${games.length > 1 ? `<label class="mk-flabel" for="mkGame">Game</label><select 
     if (!TU) return;
     const it = T.it, last = qi + 1 >= queue.length;
     TU.result({ kind, title, sub, text, opener: document.getElementById('mkBNext') || document.getElementById('mkNext'),
-      buttons: [{ act: 'next', label: last ? 'Finish session' : 'Next position', icon: last ? 'check' : 'arrow-right', primary: true },
+      buttons: [{ act: 'next', label: last ? 'Finish session' : 'Next position', icon: last ? 'check' : '', primary: true },
         { act: 'again', label: 'Try again', icon: 'rotate-ccw' }, { act: 'board', label: 'See board', icon: 'eye' },
         { act: 'open', label: 'Open in game', icon: 'external-link', href: it.gid && it.inHist ? 'game.html?review=' + encodeURIComponent(it.gid) : '', hidden: !(it.gid && it.inHist), full: true }],
       on: { next, again: retryItem, board: () => {} } });

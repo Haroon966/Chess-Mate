@@ -67,12 +67,15 @@ ${draft.adv ? `<button type="button" class="ckpill" id="ckaddst">${I('plus')} Ad
 <div class="ckfoot"><button type="button" class="ckgo" id="cksave">${I('check')} Save</button></div></div>`;
     }
 
+    let first = true; // on page load the browser owns the focus
     function show(v) {
       view = v;
       if (o.onShow && o.onShow(v) === false) return; // the caller took over (e.g. the full-screen clock)
       if (v === 'list') renderList(); else if (v === 'edit') renderEdit(); else if (o.views && o.views[v]) o.views[v]();
       scrollTo(0, 0);
-      const h = $('.ckhead h1', el); if (h) { h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {} }
+      const pick = v === 'list' && $('.cklist input:checked', el), foot = $('.ckfoot', el), li = pick && pick.closest('li'); // the chosen time must not hide behind the Start button
+      const under = li && foot ? li.getBoundingClientRect().bottom - foot.getBoundingClientRect().top : 0; if (under > 0) scrollTo(0, under + 8);
+      const h = first ? null : $('.ckhead h1', el); first = false; if (h) { h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {} }
     }
 
     el.addEventListener('click', (e) => {
