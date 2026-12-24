@@ -121,6 +121,75 @@ const rnd = Math.random; let seed = 1; const seeded = () => (seed = (Math.imul(s
     for (let g2 = 0; g2 < 4; g2++) { let st = F(), e = null; const strong = g2 % 2 ? 'b' : 'w'; for (let n = 0; n < 120 && !(e = end(st)); n++) { const m = Bot.choose(st, prof(st.turn === strong ? 'chloe' : 'sam'), { ply: n, fixed: true }); if (m.drop) dropped++; st = Chess.apply(st, m); } score += e ? (e.winner === strong ? 1 : e.winner ? 0 : 0.5) : 0.5; }
     Math.random = rnd; ok(score >= 3 && dropped, `crazyhouse: 900 bot against 300 bot, ${score} of 4, ${dropped} drops`); }
 }
+// ---------------------------------------------------------------- fog of war
+{
+  const F = (fen) => V.start('fog', fen), end = (s, n) => V.end(s, n || 1), vis = (s, c) => { const k = V.mask(s, c).hid; return Array.from(k).map((h, i) => (h ? '' : PGN.sqName(i))).filter(Boolean).sort().join(' '); };
+  eq(Chess.perft(F(), 3), 8902, 'fog perft start 3'); ok(Chess.perft(F(), 4) > 197281, 'more moves than in standard chess once a check can be ignored');
+  // winning, and no check
+  let s = play(F('4k3/8/8/8/8/8/8/K3R3 w - -'), 'Rxe8'), e = end(s); ok(e && e.winner === 'w' && e.kind === 'king' && e.text === 'White took the black king', 'taking the king wins'); eq(Chess.legal(s).length, 0, 'the game is over then'); eq(Chess.status(s), 'kingtaken', 'status');
+  s = play(F('4k3/8/8/8/8/8/8/4K2r b - -'), 'Rxe1'); eq(end(s).text, 'Black took the white king', 'black wins too');
+  s = F('4k3/8/8/8/8/8/8/4K2r w - -'); eq(Chess.status(s), 'ok', 'an attacked king gives no check'); ok(!Chess.inCheck(s) && names(s).includes('Kd1'), 'the king may stay in or move into an attack');
+  ok(find(F('k3r3/8/8/8/8/8/4R3/4K3 w - -'), 'Ra2'), 'no pins'); eq(names(F('4k3/8/8/8/8/8/8/K3R3 b - -')).some((n) => /[+#]/.test(n)), false, 'no check signs');
+  { const st = F('4k3/8/8/8/8/8/3R4/K7 w - -'), m = find(st, 'Re2'); eq(PGN.sanFull(m, st), 'Re2', 'no + in the notation'); }
+  // castling: out of, through and into an attack, but not over a piece or without the right
+  ok(find(F('4r2k/8/8/8/8/8/8/4K2R w K -'), 'O-O') && find(F('5r1k/8/8/8/8/8/8/4K2R w K -'), 'O-O') && find(F('6rk/8/8/8/8/8/8/4K2R w K -'), 'O-O'), 'castling out of, through and into an attack');
+  ok(find(F('3rk3/8/8/8/8/8/8/R3K3 w Q -'), 'O-O-O') && !find(F('4k3/8/8/8/8/8/8/Rn2K3 w Q -'), 'O-O-O') && !find(F('4k3/8/8/8/8/8/8/4K2R w - -'), 'O-O'), 'long castling, a piece in the way, no right left');
+  // what is seen
+  eq(vis(F(), 'w'), 'a1 a2 a3 a4 b1 b2 b3 b4 c1 c2 c3 c4 d1 d2 d3 d4 e1 e2 e3 e4 f1 f2 f3 f4 g1 g2 g3 g4 h1 h2 h3 h4', 'the first view');
+  eq(vis(F('7k/8/8/8/4p3/4P3/8/K7 w - -'), 'w'), 'a1 a2 b1 b2 e3', 'a blocked pawn does not see what blocks it, nor its empty diagonals');
+  eq(vis(F('7k/8/8/3p4/4P3/8/8/K7 w - -'), 'w'), 'a1 a2 b1 b2 d5 e4 e5', 'a pawn sees what it can take');
+  eq(vis(F('7k/8/8/8/4p3/8/4P3/K7 w - -'), 'w'), 'a1 a2 b1 b2 e2 e3', 'only the first of two steps when the second is blocked');
+  { const st = play(F('4k3/3p4/8/4P3/8/8/8/K7 b - -'), 'd5'), k = V.mask(st, 'w'); ok(!k.hid[sq('d5')] && !k.hid[sq('d6')] && k.board[sq('d5')] === 'bP' && k.ep === sq('d6') && find(st, 'exd6'), 'en passant: the pawn and the square it passed are shown');
+    const n = play(st, 'Kb1'); ok(V.mask(n, 'w').hid[sq('d5')] && V.mask(n, 'w').ep === -1, 'and only for that turn'); ok(V.mask(play(F('4k3/3p4/8/8/8/8/8/K7 b - -'), 'd5'), 'w').ep === -1, 'an en passant square that nobody can use is not given away'); }
+  { const k = V.mask(F('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 33 40'), 'w'); ok(!k.castle.bK && !k.castle.bQ && k.castle.wK && k.half === 0, 'the other side\'s castling rights and the move counter are not shown'); ok(V.mask(F(), '').hid.every((x) => x) && V.mask(F(), '').board.every((x) => !x), 'behind the cover nothing is shown'); }
+  { // what a player may do never depends on what he cannot see: 60 random games, every position, both sides
+    Math.random = seeded; seed = 77; let bad = 0, cnt = 0; const js = (x) => JSON.stringify(x);
+    for (let n = 0; n < 60; n++) { let st = F(); for (let k = 0; k < 90; k++) { const l = Chess.legal(st); if (!l.length) break; cnt++; if (js(l) !== js(Chess.legal(V.mask(st, st.turn)))) bad++; st = Chess.apply(st, l[Math.floor(Math.random() * l.length)]); } }
+    Math.random = rnd; eq(bad, 0, `moves of the seen board are those of the full board, ${cnt} positions`);
+    ok(!Chess.legal(V.mask(F('4k3/8/8/8/8/b1N5/P7/4K3 w - -'), 'w')).some((m) => m.flag === 'double'), 'a pawn blocked by a hidden piece cannot jump over it'); }
+  // draws
+  eq(end(F('k7/2Q5/8/8/8/8/8/7K b - - 100 90')).kind, 'fifty', '50 moves'); eq(end(F(), 3).kind, 'repetition', 'threefold repetition'); eq(end(F('k7/8/8/8/8/8/8/7K w - -')), null, 'bare kings play on'); eq(end(F('8/8/8/8/8/p7/P7/KB5k w - -')), null, 'some moves left');
+  eq((end(F('7k/8/8/8/p1p5/PpPp4/RP1P4/KN6 w - -')) || {}).kind, 'stalemate', 'no move is a draw');
+  // notation
+  s = F(); const mv = []; for (const t of 'e4 f6 Qh5 a6 Qxe8'.split(' ')) { const m = find(s, t); mv.push(m); s = Chess.apply(s, m); }
+  const text = PGN.build({ start: F(), moves: mv, tags: {}, result: '1-0' }), g = PGN.parse(text); ok(/\[Variant "Fog of War"\]/.test(text) && /3\. Qxe8 1-0/.test(text) && g.start.v === 'fog' && g.moves.length === 5 && !g.error && V.end(g.moves.reduce(Chess.apply, g.start), 1).winner === 'w', 'PGN round trip: ' + text.trim().split('\n').pop());
+  eq(PGN.parse('[Variant "Dark chess"]\n\n1. e4 *').start.v, 'fog', 'Dark chess is another name');
+  // the bot is fair: two games that differ only in what it cannot see give it the same data and the same choice
+  Math.random = seeded; seed = 21; let same = 0, tried = 0, hiddenDiff = 0; const js = (x) => JSON.stringify(x);
+  for (const id of ['sam', 'sam', 'cyrus', 'cyrus', 'cyrus', 'chloe', 'chloe', 'tariq']) for (let round = 0; round < 2; round++) {
+    let A = [F()], B2 = [F()]; const ma = [], mb = [];
+    for (let n = 0; n < 10; n++) {
+      const a = A[A.length - 1], b = B2[B2.length - 1], va = V.fogView(A, ma, 'w'), vb = V.fogView(B2, mb, 'w'); if (js(va) !== js(vb)) { ok(false, 'views differ'); break; }
+      if (js(a.board) !== js(b.board)) hiddenDiff++;
+      const at = seed; const x = Bot.choose(va, prof(id), { ply: 9, fixed: true }); seed = at; const y = Bot.choose(vb, prof(id), { ply: 9, fixed: true }); tried++; if (js(x) === js(y)) same++;
+      seed = at; const ja = VB.judge(va, 'w'); seed = at; if (ja !== VB.judge(vb, 'w')) ok(false, 'draw decision differs');
+      const xa = Chess.legal(a).find((m) => js(m) === js(x)), xb = Chess.legal(b).find((m) => js(m) === js(x)); if (!xa || !xb) { ok(false, 'move not legal in both'); break; }
+      A.push(Chess.apply(a, xa)); ma.push(xa); B2.push(Chess.apply(b, xb)); mb.push(xb);
+      if (V.end(A[A.length - 1], 1) || V.end(B2[B2.length - 1], 1)) break;
+      // black answers differently in the two games, in a way white cannot see
+      const ea = A[A.length - 1], eb = B2[B2.length - 1], key = (list, mm, st, m) => js(V.fogView(list.concat(Chess.apply(st, m)), mm.concat(m), 'w')), kb = new Map(); for (const m of Chess.legal(eb)) { const k = key(B2, mb, eb, m); if (!kb.has(k)) kb.set(k, []); kb.get(k).push(m); }
+      const la = Chess.legal(ea).map((m) => [m, kb.get(key(A, ma, ea, m))]).filter((q) => q[1]); if (!la.length) break;
+      const [m1, l2] = la[Math.floor(Math.random() * la.length)], other = l2.filter((m) => js(m) !== js(m1)), m2 = (other.length ? other : l2)[Math.floor(Math.random() * (other.length || l2.length))];
+      A.push(Chess.apply(ea, m1)); ma.push(m1); B2.push(Chess.apply(eb, m2)); mb.push(m2);
+    }
+  }
+  ok(tried > 50 && same === tried && hiddenDiff > 30, `the bot chooses the same move whatever is hidden: ${same} of ${tried} choices, ${hiddenDiff} with different hidden pieces`);
+  { // a full position handed to it directly is cut down first
+    let same2 = 0; const fens = ['4k3/8/8/8/8/8/PPP5/K6R w - -', '4k2q/8/8/8/8/8/PPP5/K6R w - -', '1q2k3/3p4/8/8/8/8/PPP5/K6R w - -'].filter((f) => js(V.mask(F(f), 'w')) === js(V.mask(F('4k3/8/8/8/8/8/PPP5/K6R w - -'), 'w')));
+    const l = fens.map((f) => { seed = 5; return js(Bot.choose(F(f), prof('tariq'), { fixed: true })); }); ok(fens.length === 2 && new Set(l).size === 1, `also without a view: ${fens.length} positions, ${l.join(' ')}`); }
+  { // the guesses fit the view, and what was seen is remembered
+    let list = [F()], mm = []; for (const t of 'e4 d5 exd5 Qxd5 Nc3 Qa5 d4 h6'.split(' ')) { const m = find(list[list.length - 1], t); mm.push(m); list.push(Chess.apply(list[list.length - 1], m)); }
+    const k = V.fogView(list, mm, 'w'), f = VB.follow(k), moves = (x) => js(Chess.legal(x).map((m) => m.from * 64 + m.to).sort()); let bad = 0;
+    for (let i = 0; i < 100; i++) { const q = VB.guess(k, f, VB.settled(k)), cnt = (t) => q.board.filter((p) => p === t).length; if (cnt('bK') !== 1 || moves(q) !== moves(list[list.length - 1]) || cnt('bP') !== 7 || cnt('bQ') !== 1 || k.board.some((p, i2) => !k.hid[i2] && p !== q.board[i2])) bad++; }
+    eq(bad, 0, 'guesses that do not fit what the bot saw and took'); }
+  // sensible play
+  for (const id of ['sam', 'cyrus', 'zain']) { const st = F('4k3/8/8/8/8/8/PPP5/K3R3 w - -'), m = Bot.choose(st, Object.assign({}, prof(id), { blunder: 0 }), { time: 1 }); eq(PGN.san(m, st, []), 'Rxe8', id + ' takes a king in view with no time to think'); }
+  { let lost = 0; for (let i = 0; i < 20; i++) { seed = 100 + i; const st = F('6k1/8/8/8/8/8/r7/5K2 w - -'), m = Bot.choose(Object.assign(st, { board: st.board.map((p, q) => (q === sq('f2') ? 'wR' : p)) }), Object.assign({}, prof('tariq'), { blunder: 0 }), { fixed: true }), n = Chess.apply(st, m); if (Chess.legal(n).some((x) => n.board[x.to] === 'wK')) lost++; } eq(lost, 0, 'a bot does not leave its king to a rook it sees'); }
+  { let score = 0; for (let g2 = 0; g2 < 4; g2++) { let list = [F()], mm = [], e2 = null; const strong = g2 % 2 ? 'b' : 'w'; seed = 40 + g2;
+      for (let n = 0; n < 120 && !(e2 = end(list[n])); n++) { const st = list[n], m0 = Bot.choose(V.fogView(list, mm, st.turn), prof(st.turn === strong ? 'chloe' : 'sam'), { ply: n, fixed: true }), m = Chess.legal(st).find((x) => js(x) === js(m0)); mm.push(m); list.push(Chess.apply(st, m)); }
+      score += e2 ? (e2.winner === strong ? 1 : 0) : 0.5; } ok(score >= 3, `fog: 900 bot against 300 bot, ${score} of 4`); }
+  Math.random = rnd;
+}
 // ---------------------------------------------------------------- records of these games
 {
   const m = GameRow.fromHistory({ id: 'x', mode: 'two', variant: 'koth', result: '1-0', moves: 7, pgn: 'x', date: 1 });

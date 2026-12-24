@@ -10,6 +10,7 @@
     ['.ckscreen', '.ckhead :is([data-act="list"], [data-act="bots"])'], ['#ckclock', null],
     ['body.menu-open', null], ['body.coach-sheet', null], ['#setupEd', null],
     ['#promo, .pz-sheet, .pz-scrim, .tr-scrim, #grSheet', null], ['#cmodal.open:not(.inline)', null], ['#modal', null], ['.sc-back, .pwa-scrim', null], ['#ckdlg', null],
+    ['#fogCover', '#fogLeave'], // fog of war for two: Back leaves the game, it never uncovers the board
   ];
   const shown = (e) => e === document.body || (!e.hidden && e.getClientRects().length > 0);
   function top() {
@@ -45,7 +46,7 @@
   // watch for layers: they are added to <body>, shown on a known element, or flagged by a class on <body>
   const seen = new WeakSet(), mo = new MutationObserver(() => { watch(); later(); });
   function watch() {
-    for (const e of document.body.children) if (!seen.has(e) && e.matches('#modal,#promo,#cmodal,#ckclock,#ckdlg,#setupEd,.tr-scrim,.pz-scrim,.pz-sheet')) { seen.add(e); mo.observe(e, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] }); }
+    for (const e of document.body.children) if (!seen.has(e) && e.matches('#modal,#promo,#cmodal,#ckclock,#ckdlg,#setupEd,#fogCover,.tr-scrim,.pz-scrim,.pz-sheet')) { seen.add(e); mo.observe(e, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] }); }
     const r = document.getElementById('pgRoot'); if (r && !seen.has(r)) { seen.add(r); mo.observe(r, { childList: true }); }
   }
   mo.observe(document.body, { childList: true, attributes: true, attributeFilter: ['class'] });

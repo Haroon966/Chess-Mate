@@ -16,7 +16,7 @@
   const ic = (n, c, l) => (root.Icon ? root.Icon(n, c, l) : '');
   const SRC = { 'chess.com': 'chess.com', lichess: 'Lichess', pgn: 'PGN', camera: 'Camera' };
   const RES = { win: 'Win', loss: 'Loss', draw: 'Draw' };
-  const MODE = { koth: 'King of the hill', zh: 'Crazyhouse' }; // other game modes (modes.js)
+  const MODE = { koth: 'King of the hill', zh: 'Crazyhouse', fog: 'Fog of war' }; // other game modes (modes.js)
   const TC_ICON = { bullet: 'zap', blitz: 'flame', rapid: 'timer', daily: 'sun', classical: 'hourglass', correspondence: 'sun' };
   const safeColor = (c) => (typeof c === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : '');
   const safeUrl = (u) => (typeof u === 'string' && /^https:\/\/(?:www\.)?(?:chess\.com|lichess\.org)\//i.test(u) ? u : null);

@@ -40,7 +40,9 @@ const last = () => positions[positions.length - 1];
 const lesson = () => !!(window.CoachUI && CoachUI.lessonActive());
 // An illegal move that both players carried on from (pgn.js illegalMove): the reason in words, or '' for any other half-move k of the game.
 const illegalAt = (k) => { const l = typeof exOn === 'function' && exOn() ? explore.stash.moves : moves; return (l && l[k] && l[k].illegal) || ''; };
-const variantOn = () => !!(cfg.variant && window.GameModes); // another game mode (variants.js, modes-game.js): king of the hill, crazyhouse
+const variantOn = () => !!(cfg.variant && window.GameModes); // another game mode (variants.js, modes-game.js): king of the hill, crazyhouse, fog of war
+const fogOn = () => variantOn() && cfg.variant === 'fog';
+const shown = () => (fogOn() ? GameModes.seen(cur()) : cur()); // the position as the player may see it: draw and click with this one, play with cur()
 const illegalMark = (k) => (illegalAt(k) ? `<span class="mill" title="${esc(illegalAt(k))}">Illegal</span>` : '');
 const illegalLine = (k, san) => (illegalAt(k) ? `<div class="millwhy"><b>${esc(san)}</b> is illegal. ${esc(illegalAt(k))}</div>` : '');
 
@@ -194,7 +196,7 @@ setInterval(() => {
   const now = Date.now(), dt = now - lastTick; lastTick = now;
   if (!clk || typeof positions === 'undefined') return;
   if (clk.run && !over) {
-    if (page !== 'game' || lesson()) clk.t0 += dt;
+    if (page !== 'game' || lesson() || (fogOn() && GameModes.paused())) clk.t0 += dt;
     else if (remain(clk.run) <= 0) { timeoutLoss(clk.run); return; }
   }
   if (page === 'game') paintClocks();
@@ -392,8 +394,9 @@ function avatarOf(c) {
   return cfg.mode === 'bot' && c === botColor() ? `<div class="avatar" style="background:${cfg.bot.color}">${AV(cfg.bot)}</div>` : `<div class="avatar">${ic('user') || '🙂'}</div>`; }
 
 function renderBar(el, c, board) {
-  const caps = capturedBy(board, c).map((t) => `<img src="pieces/${COLOR[c === 'w' ? 'b' : 'w']}_${NAME[t]}.png">`).join('');
-  const diff = material(board, c) - material(board, c === 'w' ? 'b' : 'w');
+  const got = fogOn() ? GameModes.caps : (k) => capturedBy(board, k);
+  const caps = got(c).map((t) => `<img src="pieces/${COLOR[c === 'w' ? 'b' : 'w']}_${NAME[t]}.png">`).join('');
+  const diff = fogOn() ? GameModes.capDiff(c) : material(board, c) - material(board, c === 'w' ? 'b' : 'w');
   if (variantOn()) { const h = GameModes.bar(c, board); if (h != null) { el.innerHTML = `${avatarOf(c)}${nameOf(c)}${h}${clk ? `<div class="clock" data-c="${c}">0:00</div>` : ''}`; return; } }
   el.innerHTML = `${avatarOf(c)}${nameOf(c)}<div class="caps">${caps}${diff > 0 ? `<span class="adv">+${diff}</span>` : ''}</div>${clk ? `<span class="clk-low" data-c="${c}" hidden>Low time</span><div class="clock" data-c="${c}">0:00</div>` : rvPlyClock(c)}`;
 }
@@ -410,7 +413,7 @@ function renderEval() {
   t.style.color = whiteAhead ? '#222' : '#eee';
 }
 
-const premoveMode = () => !retry && !exCan() && !!botColor() && !!positions && atLatest() && !over && last().turn === botColor() && !lesson();
+const premoveMode = () => !fogOn() && !retry && !exCan() && !!botColor() && !!positions && atLatest() && !over && last().turn === botColor() && !lesson();
 function premoveTargets(from) { // pseudo-legal moves for the human as if it were their turn (opponent's reply unknown)
   const s = last(), st = { board:s.board, turn:humanColor(), castle:s.castle, ep:-1, half:s.half };
   const seen = new Set();
@@ -424,9 +427,9 @@ function syncHint() { const hb = $('hintBtn'); if (!hb || !positions) return; co
   const sh = $('gbHint'); if (sh) { sh.hidden = hb.hidden; sh.disabled = hb.disabled; } } // simple-mode phone bar mirrors the Hint button
 let kbSq = 60, kbFocus = false; // keyboard cursor on the board (roving tabindex)
 function render() {
-  const s = cur(), board = $('board'); board.innerHTML = '';
+  const s = shown(), board = $('board'); board.innerHTML = '';
   const st = Chess.status(s), inLesson = lesson();
-  const lastMv = view > 0 ? moves[view - 1] : null;
+  const lastMv = view > 0 ? (fogOn() ? GameModes.lastMark(view - 1) : moves[view - 1]) : null;
   const kingInCheck = st === 'check' || st === 'checkmate' ? Chess.kingSq(s.board, s.turn) : -1;
   const exIn = exCan(), canIn = atLatest() || exIn;
   const pm = atLatest() && premoveMode();
@@ -480,7 +483,7 @@ function render() {
   else if (real === 'stalemate') { msg = 'Stalemate: draw'; end = true; }
   else if (real === 'insufficient') { msg = 'Draw: insufficient material'; end = true; }
   else if (!atLatest()) msg = 'Reviewing moves: jump to the latest move to resume';
-  else if (thinking) msg = `${cfg.bot ? cfg.bot.name : 'Bot'} is thinking…` + (premove ? '' : ' (you can premove)');
+  else if (thinking) msg = `${cfg.bot ? cfg.bot.name : 'Bot'} is thinking…` + (premove || fogOn() ? '' : ' (you can premove)');
   else {
     const mine = !botColor() || lastState.turn === humanColor();
     msg = (botColor() ? (mine ? 'Your move' : "Bot's move") : (lastState.turn === 'w' ? 'White to move' : 'Black to move')) + (real === 'check' ? ', in check' : '');
@@ -504,7 +507,7 @@ function render() {
 
   // ---- move list (first row is padded when a FEN start has black to move)
   // while exploring a side line the list keeps showing the game, with the branch point highlighted
-  const exl = exMoveList(), mlSans = exl ? exl.sans : sans, mlView = exl ? exl.cur : view;
+  const exl = exMoveList(), mlSans = exl ? exl.sans : fogOn() ? GameModes.sans() : sans, mlView = exl ? exl.cur : view;
   const off = positions[0].turn === 'b' ? 1 : 0, cells = off ? [null, ...mlSans] : mlSans;
   const cell = (j) => {
     if (j >= cells.length) return '<span class="mc blank"></span>';
@@ -522,11 +525,11 @@ function render() {
   $('bNext').disabled = $('bLast').disabled = atLatest();
   $('resignBtn').disabled = over || cfg.mode === 'import' || exOn();
   $('drawBtn').disabled = over || cfg.mode === 'import' || exOn(); $('reviewBtn').disabled = !moves.length;
-  $('undoBtn').disabled = !moves.length || thinking || exOn();
+  $('undoBtn').disabled = !moves.length || thinking || exOn() || fogOn();
   syncHint();
   syncNav();
   if (window.GameModes) GameModes.after();
-  if (pendingAnim) { const a = pendingAnim; pendingAnim = null; if (SET.anim) animate(a.m, a.rev); }
+  if (pendingAnim) { const a = pendingAnim; pendingAnim = null; if (SET.anim && !(fogOn() && GameModes.hides(a.m))) animate(a.m, a.rev); }
   if (window.CoachUI) CoachUI.afterRender();
   syncHint();
   if (typeof gbPaint === 'function') gbPaint(); // phones: the one bottom bar (review-ui.js)
@@ -592,7 +595,7 @@ function toggleIn(list, item, same) { const k = list.findIndex((x) => same(x, it
 // ---------------------------------------------------------------- input: click, drag and drop, premove, right-click
 try { if (window.MutationObserver) new MutationObserver(() => syncHint()).observe($('coachBox'), { childList:true, attributes:true, attributeFilter:['style'] }); } catch (e) {}
 window.openMoveList = () => {
-  const exl = exMoveList(), mv0 = exl ? exl.cur : view, off = positions[0].turn === 'b' ? 1 : 0, cells = off ? [null, ...(exl ? exl.sans : sans)] : (exl ? exl.sans : sans); let h = '';
+  const exl = exMoveList(), list = fogOn() ? GameModes.sans() : sans, mv0 = exl ? exl.cur : view, off = positions[0].turn === 'b' ? 1 : 0, cells = off ? [null, ...(exl ? exl.sans : list)] : (exl ? exl.sans : list); let h = '';
   for (let j = 0; j < cells.length; j += 2) { h += `<div class="mrow"><span class="mnum">${j / 2 + 1}.</span>` + [j, j + 1].map((q) => (q >= cells.length ? '<span class="mc blank"></span>' : cells[q] === null ? '<span class="mc blank">…</span>' : `<button type="button" class="mc${mv0 === q - off + 1 ? ' cur' : ''}${exl && exl.cur === q - off + 1 ? ' exbp' : ''}" data-v="${q - off + 1}">${esc(cells[q])}${illegalMark(q - off)}</button>`)).join('') + '</div>' + illegalLine(j - off, cells[j]) + illegalLine(j + 1 - off, cells[j + 1]); }
   modal({ title:'Moves', html:`<div id="mlAll">${h || '<span class="sub">No moves yet.</span>'}</div><div id="mlInfo" class="sub">${$('gameInfo').innerHTML}</div>`, buttons:[{ text:'Close', cls:'primary' }],
     init(b) { b.querySelectorAll('.mc[data-v]').forEach((e) => (e.onclick = () => { closeModal(); if (exOn()) exEnd(false, +e.dataset.v); else goto(+e.dataset.v); })); const c = b.querySelector('.mc.cur'); if (c) c.scrollIntoView({ block:'center' }); } });
@@ -686,9 +689,10 @@ function click(i) {
   else {
     if (!atLatest() || (retry && retry.done)) return;
     if (over) { if (window.CoachUI) CoachUI.onBlocked('game_over'); return; }
+    if (fogOn() && GameModes.blocked()) return; // not this player's turn
     if (premoveMode()) return premoveClick(i);
   }
-  const s = cur(), L = ex ? legalHere() : legalNow;
+  const s = shown(), L = ex ? legalHere() : legalNow;
   const mv = L.filter((m) => m.from === selected && m.to === i);
   if (mv.length) return mv[0].promo ? askPromo(mv) : attempt(mv[0]);
   const p = s.board[i], was = selected;
@@ -770,9 +774,10 @@ function play(m) {
   if (!noAnimNext) pendingAnim = { m, rev:false };
   noAnimNext = false; clearMarks();
   if (end) { result = end; over = true; premove = null; if (clk) { clk.run = null; clkSnap[positions.length - 1] = { w:clk.w, b:clk.b }; } }
-  if (st === 'checkmate') sfx(botColor() && next.turn === humanColor() ? 'lose' : 'win');
+  if (st === 'checkmate' || (end && end.winner)) sfx(botColor() && next.turn === humanColor() ? 'lose' : 'win');
   else if (over) sfx('draw');
   else if (st === 'check') { sfx(cap ? 'capture' : 'move'); setTimeout(() => sfx('check'), 220); }
+  else if (fogOn()) sfx(cap ? 'capture' : 'move'); // the sound must not tell a hidden castling or promotion
   else sfx(m.promo ? 'promote' : m.flag === 'castleK' || m.flag === 'castleQ' ? 'castle' : cap ? 'capture' : 'move');
   render(); saveGame(); if (over) archiveGame();
   if (window.CoachUI) CoachUI.onMove(before, m, next);
@@ -792,7 +797,7 @@ function maybeBot() {
   if (over || !botColor() || s.turn !== botColor() || !cfg.bot) return;
   thinking = true; render();
   const gen = ++botGen, t0 = Date.now(), pos = positions.slice();
-  ask({ type:'move', state:variantOn() ? GameModes.botState(s) : s, profile:cfg.bot.profile, history:pos.slice(0, -1).map((p) => Bot.hash(p)[0]), ply:moves.length, time:botThinkTime() }).then((d) => {
+  ask({ type:'move', state:variantOn() ? GameModes.botState(s) : s, profile:cfg.bot.profile, history:fogOn() ? [] : pos.slice(0, -1).map((p) => Bot.hash(p)[0]), ply:moves.length, time:botThinkTime() }).then((d) => {
     if (gen !== botGen) return;
     // the search was dropped by killWorker() without a new game (e.g. a review was cancelled): ask again, otherwise the game deadlocks on the bot's turn
     if (d.cancelled) { thinking = false; setTimeout(() => { if (gen === botGen) maybeBot(); }, 60); return; }
@@ -943,7 +948,7 @@ function anaLoadText(text) {
 }
 
 function takeback() {
-  if (thinking || lesson() || retry || exOn() || !moves.length) return;
+  if (thinking || lesson() || retry || exOn() || fogOn() || !moves.length) return;
   let n = botColor() && moves.length >= 2 && last().turn === humanColor() ? 2 : 1;
   if (botColor() && last().turn === botColor()) n = 1;
   const n0 = moves.length, wasOver = over;
@@ -1002,6 +1007,7 @@ function copyText(t, ok) {
 }
 function fallbackCopy(t, done) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) {} a.remove(); }
 function openShare() {
+  if (fogOn() && GameModes.playing()) return toast('The PGN is there after the game. It would show the hidden moves.');
   let pgn = PGN.build(currentGame());
   const fen = Chess.toFEN(cur(), Math.floor((view + (positions[0].turn === 'b' ? 1 : 0)) / 2) + 1);
   modal({ title:'PGN / FEN', cls:'wide', html:

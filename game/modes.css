@@ -38,3 +38,9 @@ body[data-variant="zh"] .bar .clock::before{ display:none; } /* no room for the 
 @media (orientation:landscape) and (max-height:700px) and (max-width:1000px){
   body[data-variant="zh"] .bar.pad{ padding:0 2px; } body[data-variant="zh"] .hand{ margin-left:0; } body[data-variant="zh"] .bar .clock{ padding:6px 4px; font-size:16px; }
 }
+/* fog of war: hidden squares are dark, so they are not mistaken for empty ones; the cover between two players hides the whole page */
+.sq.fogsq::before{ content:""; position:absolute; inset:0; background:#33312f; opacity:.86; pointer-events:none; } .sq.fogsq .co{ color:#c9c5bf; z-index:1; }
+#fogCover{ position:fixed; inset:0; z-index:9999; display:flex; overflow:auto; background:var(--surface-1,#262421); color:var(--fg); text-align:center; }
+#fogCover > div{ margin:auto; padding:24px 20px; max-width:360px; } #fogCover img{ height:72px; } #fogCover h2{ margin:12px 0 8px; font-size:24px; } #fogCover p{ margin:0 0 20px; font-size:16px; line-height:1.45; }
+#fogShow{ display:block; width:100%; min-height:52px; padding:12px 16px; border:0; border-radius:10px; background:var(--accent); color:var(--on-accent); font:inherit; font-size:17px; font-weight:700; cursor:pointer; }
+#fogLeave{ display:inline-block; margin-top:14px; padding:12px; min-height:44px; color:var(--fg); } #fogCover :focus-visible{ outline:3px solid var(--fg); outline-offset:2px; }

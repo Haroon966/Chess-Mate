@@ -24,6 +24,7 @@ The app is designed for phones first (tested at 360×640, 390×844, 430×932 and
 - Bottom tab bar: **Home, Play, Puzzles, Learn, Review**. Each section has a sub-tab row at the top of its pages: Play = Bots, Friend, Clock; Puzzles = Puzzles, Training; Learn = Lessons, Coach; Review = Games, Mistakes, Insights, Import, Analysis board. Settings and About are not a tab: on phones they open from the settings button in the Home header (sub-tab row Settings, About). Desktop shows a sidebar instead, with Settings at the bottom next to the sound button.
 - Home on a phone is an app dashboard: resume card, Play a bot, quick tiles (Daily puzzle, Learn progress, Two players, Import) and your recent games; the feature tour follows below.
 - The game, puzzles and running chess clock are full screen; every tap target is at least 44 px; safe areas (notches) are respected.
+- Game mode (on Play and Two players): Standard, King of the hill, Crazyhouse or Fog of war. The rules are in `game/variants.js`, the bots for these modes in `game/variant-bot.js`; run `node build-worker.js` in `game/` after changing them. Tests: `node test_variants.js` and `node game/scripts/test-modes.js`.
 
 ## Design rules
 The visual system lives in `game/vis/` (tokens, type scale, spacing, themes) and `game/app.css` `:root`; `game/vis/rules.css` is loaded last on every page and enforces the house rules below. `scripts/lint-rules.js` fails the build when one is broken.
