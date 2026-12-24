@@ -95,7 +95,7 @@
     return `<section class="card ins-leak" aria-labelledby="insLeakH"><h2 id="insLeakH">${ic('target')} Biggest leak</h2>
 ${lk ? `<p class="ins-big">${esc(lk.text)}</p>` : '<p>Not enough data yet.</p>'}
 <h3>${ic('lightbulb')} What to work on</h3><ol class="ins-tips">${S.tips.map((t) => `<li>${esc(t.text)}</li>`).join('')}</ol>
-<div class="btnrow"><a class="btn sm" href="mistakes.html">${ic('repeat')} Train your mistakes</a><a class="btn sm" href="puzzles.html">${ic('puzzle')} Puzzles</a></div></section>`;
+<div class="btnrow"><a class="btn sm" href="mistakes.html">${ic('repeat')} Practise your mistakes</a><a class="btn sm" href="puzzles.html${lk ? '?tag=' + lk.phase : ''}">${ic('puzzle')} ${lk ? cap(lk.phase) + ' puzzles' : 'Puzzles'}</a></div></section>`;
   }
 
   function accChart() {

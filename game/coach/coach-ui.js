@@ -6,7 +6,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const LS = 'chessCoach', LSP = 'chessCoachProgress';
-  const PG = document.body.dataset.page || '', LEARN_PAGE = PG === 'learn', COACH_PAGE = PG === 'coach'; // real pages (empty on the legacy single page)
+  const PG = document.body.dataset.page || '', LEARN_PAGE = PG === 'learn', COACH_PAGE = PG === 'settings'; // COACH_PAGE: the coach picker is part of the Settings page
   const SG = window.Store || { get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) }; // throws on blocked storage on purpose: loadProg/saveProg fall back to memory
   const FILES = 'abcdefgh';
   const sqIdx = (n) => (8 - +n[1]) * 8 + (n.charCodeAt(0) - 97);
@@ -172,7 +172,7 @@
   const L = { active: false, saved: null, data: null, loading: null, lesson: null, idx: 0, step: null, done: false, tapped: new Set(), wrong: 0, hints: 0, tok: 0, carry: 0, skipped: false, err: false, autoId: 0, autoT: 0, replyPending: false, nextT: 0, tick: 0, run: null, res: {} };
 
   function loadSettings() { try { const o = JSON.parse(SG.get(LS) || 'null'); if (o) { if (o.lang && !o.voice) { o.voice = o.lang; o.cap = 'en'; } delete o.lang; S = Object.assign(S, o); } } catch (e) {} S.voice = 'en'; S.cap = 'en'; } // English-only: a saved Urdu voice/caption choice falls back to English
-  function saveSettings() { try { SG.set(LS, JSON.stringify(S)); } catch (e) {} }
+  function saveSettings() { if (COACH_PAGE) S.setup = true; try { SG.set(LS, JSON.stringify(S)); } catch (e) {} }
   let memProg = null, lsBroken = false; // in-memory fallback when localStorage throws (private mode)
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
   function prog() {
@@ -1062,7 +1062,7 @@
     if (!cfg) { const b = $('coachBox'); if (b) b.style.display = 'none'; const n = $('navCoach'); if (n) n.style.display = 'none'; return; }
     if (!cfg.coaches.some((c) => c.id === S.coach)) S.coach = cfg.coaches[0].id;
     renderBubble();
-    if (COACH_PAGE) { snap = Object.assign({}, S); renderSetup(); return; } // coach.html: the setup UI is the page itself
+    if (COACH_PAGE) { snap = Object.assign({}, S); renderSetup(); return; } // Settings: the picker is part of the page
     if (LEARN_PAGE) {
       if (!S.setup) { S.level = 'learn'; S.off = false; openSetup(true); } else goLearn(); // learn.html opens the lesson path directly
       const want = new URLSearchParams(location.search).get('lesson'); // learn.html?lesson=fork jumps into a lesson (Review / Puzzles deep links)

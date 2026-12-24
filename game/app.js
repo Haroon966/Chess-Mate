@@ -1185,7 +1185,8 @@ function bootMulti() {
     else if (rec.mode === 'import') {
       if (auto && typeof startReview === 'function') setTimeout(() => { try { startReview(); } catch (e) {} }, 0);
       else toast('Imported game: use the arrows, or press Review for engine analysis');
-    } else toast('Review mode: use the arrows, or press Review for engine analysis');
+    } else if (auto && typeof startReview === 'function') setTimeout(() => { try { startReview(); } catch (e) {} }, 0); // Home: "Review the game"
+    else toast('Review mode: use the arrows, or press Review for engine analysis');
   } else if (q.get('new') === 'bot' || q.get('new') === 'two') {
     const tc = tcFrom((q.get('tc') || 'none').replace(/ /g, '+'));
     const go = () => {

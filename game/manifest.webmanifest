@@ -51,7 +51,7 @@
       "sizes": "780x1688",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Home: play a bot, daily puzzle, lessons and game import"
+      "label": "Home: your next step, with one button to start it"
     },
     {
       "src": "icons/screens/narrow-game.webp",
@@ -97,10 +97,10 @@
       ]
     },
     {
-      "name": "Puzzles",
-      "short_name": "Puzzles",
-      "description": "Solve tactics puzzles",
-      "url": "puzzles.html?source=shortcut",
+      "name": "Practice",
+      "short_name": "Practice",
+      "description": "Your mistakes, puzzles, openings and endgames",
+      "url": "practice.html?source=shortcut",
       "icons": [
         {
           "src": "icons/shortcuts/puzzles-96.png",
@@ -123,9 +123,9 @@
       ]
     },
     {
-      "name": "My Mistakes",
+      "name": "My mistakes",
       "short_name": "Mistakes",
-      "description": "Train on positions you got wrong",
+      "description": "Practise positions you got wrong",
       "url": "mistakes.html?source=shortcut",
       "icons": [
         {

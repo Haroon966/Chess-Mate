@@ -19,9 +19,8 @@ const PAGES = {
   'clock.html': 'A chess clock for over-the-board games: presets, increments, delays and your own time controls.',
   'game.html': 'Your game in progress against a bot, with hints, takebacks and a coach who comments on your moves.',
   'learn.html': 'Step-by-step chess lessons with a coach who talks you through every idea on the board.',
-  'coach.html': 'Choose your chess coach, their voice and how much they say while you play.',
   'puzzles.html': 'Chess puzzles with a daily puzzle, a timed mode and explanations of why the answer works.',
-  'train.html': 'Short chess practice: puzzles, lessons and your own mistakes, a few minutes a day.',
+  'practice.html': 'Chess practice picked from your own games: due mistakes, missed tactics, puzzles by theme, openings and endgames.',
   'openings.html': 'Learn chess openings move by move, with an explanation for every move and spaced-repetition reviews.',
   'endgames.html': 'Practise chess endgames against the engine, from basic checkmates to rook endings.',
   'mistakes.html': 'Your own mistakes from analysed games, turned into puzzles you can practise.',
@@ -29,10 +28,10 @@ const PAGES = {
   'history.html': 'Every game you played in Chess Mate, ready to replay or analyse.',
   'import.html': 'Analyse your chess.com and Lichess games for free, as many as you like. The analysis runs on this device.',
   'analyze.html': 'An analysis board with an engine, an opening explorer and a position editor.',
-  'settings.html': 'Appearance, board colours, sounds, offline voices and backups for Chess Mate.',
+  'settings.html': 'Appearance, board colours, sounds, your coach and its voice and backups for Chess Mate.',
   'about.html': 'Who made Chess Mate, what it uses and how your data stays on your device.',
 };
-const SKIP = new Set(['legacy.html', 'offline.html', '404.html']); // not shareable pages
+const SKIP = new Set(['offline.html', '404.html', 'train.html', 'coach.html']); // not shareable pages (the last two only forward old links)
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 function block(file, title) {

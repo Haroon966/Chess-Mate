@@ -1,4 +1,4 @@
-// pages.js: the content of every page that is not the board (home, play, two-player, coach extras, settings, history, about).
+// pages.js: the content of every page that is not the board (home, play, two-player, settings, history, about).
 // Board pages (game.html / learn.html) are driven by app.js. All data comes from Store (browser storage); pages talk to each
 // other only through storage and query strings.
 (function () {
@@ -42,125 +42,43 @@
   };
 
   // =========================================================== HOME
-  // stored player rating for the home header pill: { r, n, txt } or null. Rating (rating.js) may not be loaded on this page.
-  const homeRating = () => {
-    try {
-      const R = window.Rating, s = R && R.state ? R.state() : null;
-      if (!s || typeof s.r !== 'number' || !isFinite(s.r) || !s.n) return null;
-      return { r: s.r, n: s.n, txt: R.fmt ? R.fmt(s) : String(Math.round(s.r)) };
-    } catch (e) { return null; }
-  };
-  let homeRt = null, homeRtOn = false; // repaint of the Home rating line (#hdRating); listeners added once
+  // One suggestion at the top (next-step.js), then the latest games and today's goal. Everything else is one tap away in the tab bar.
+  // One sentence about the player's week, linking to Insights: { text, href } or null when there is nothing to say. No weekly report yet.
+  function weeklyLine() { return null; }
+  function ratingLine() { // rating.js: your bot-game rating, '' before the first rated game
+    let s = null; try { s = window.Rating ? Rating.state() : null; } catch (e) {}
+    return s && s.n ? `Your rating is ${Rating.fmt(s)} after ${s.n} game${s.n === 1 ? '' : 's'}.` : '';
+  }
   function home() {
-    const d = savedGame(), hist = Store.history.list(), prog = Store.getJSON('chessCoachProgress', {}) || {};
-    const doneN = Object.keys(prog.done || {}).filter((k) => prog.done[k]).length;
-    const lo = BOTS[0] ? BOTS[0].elo : 300, hi = BOTS.length ? BOTS[BOTS.length - 1].elo : 2100;
-    const top = [BOTS[1], BOTS[3], BOTS[4], BOTS[5], BOTS[6], BOTS[7], BOTS[8], BOTS[9], BOTS[0]].filter(Boolean);
-    const r = d && resumeInfo(d);
-    const tiles = [['white_king', 'dim'], ['white_queen', 'dim'], ['white_rook', 'mid'], ['white_bishop', 'lit'], ['white_knight', 'mid']]
-      .map(([p, k], i) => `<div class="tile ${k} t${i}"><img src="pieces/${p}.png" alt=""></div>`).join('');
-    const pts = [0, .1, .15, .1, .4, .5, .3, -.9, -1.1, -.8, .2, 1.4, 1.8, 2.6, 3.4];
-    const gd = pts.map((v, i) => `${i ? 'L' : 'M'}${(i / (pts.length - 1) * 300).toFixed(1)},${(60 - Math.max(-4, Math.min(4, v)) * 14).toFixed(1)}`).join(' ');
-    const graph = `<svg viewBox="0 0 300 120" role="img" aria-label="Example evaluation graph with a blunder"><rect width="300" height="120" style="fill:var(--surface-1,#232220)" rx="8"/><line x1="0" x2="300" y1="60" y2="60" style="stroke:var(--line,#444)" stroke-dasharray="4 4"/><path d="${gd}L300,60L0,60Z" style="fill:color-mix(in srgb, var(--green,#7bb751) 18%, transparent)"/><path d="${gd}" fill="none" style="stroke:var(--green,#7bb751)" stroke-width="3"/><circle cx="150" cy="${60 + 0.9 * 14}" r="6" fill="#e0443e"/><text x="160" y="92" fill="#e0443e" font-size="11" font-weight="800">?? blunder</text></svg>`;
-    const coaches = [['ayesha', '#e9543b'], ['sana', '#3e87bb'], ['bilal', '#2f9b76'], ['hamza', '#936ac6']]
-      .map(([id, c]) => `<div class="b9" style="background:${c}"><img class="avimg" src="icons/av/coach-${id}.webp" alt="" draggable="false" decoding="async"></div>`).join('');
-    // phones: an app-style dashboard replaces the marketing hero (CSS shows .hdash and hides .hs.hero at <=820px)
-    const pz = Store.getJSON('chessPuzzlesV1', null), pzR = pz && pz.v === 1 && pz.played ? Math.round(pz.rating) : null;
-    const hdRt = () => { // rating.js: your bot-game rating (else the roster range)
-      let s = null; try { if (window.Rating) { s = Rating.state(); if (!s.n) s = null; } } catch (e) {}
-      return s ? 'Your rating ' + Rating.fmt(s) + ', ' + s.n + ' game' + (s.n === 1 ? '' : 's') : BOTS.length + ' bots, ' + lo + ' to ' + hi;
-    };
+    const d = savedGame(), r = d && resumeInfo(d), hist = Store.history.list(), am = accMap(hist);
+    const facts = NextStep.gather({ Store, MistakesCore: window.MistakesCore, AnalysisStore: window.AnalysisStore, Chess: window.Chess, PGN: window.PGN, lessons: window.COACH_DATA, analysed: am, botById: botOf,
+      resume: r && { opp: r.bot ? r.bot.name : '', move: Math.floor(r.ply / 2) + 1, href: r.href } });
+    const wk = weeklyLine(), rt = ratingLine();
     const hr = new Date().getHours(), greet = hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-    // art: icons/home/<art>.webp (AI-drawn, sliced by scripts/slice-icon-sheet.py); tiles without art keep their Lucide icon
-    const art = (a) => `<span class="hd-ic hd-art"><img src="icons/home/${a}.webp" alt="" width="52" height="52" decoding="async"></span>`;
-    const tile = (href, ic, t, sub, id) => `<a class="hd-tile" href="${href}">${ic.startsWith('art:') ? art(ic.slice(4)) : `<span class="hd-ic">${I(ic)}</span>`}<b>${t}</b><small${id ? ` id="${id}"` : ''}>${sub}</small></a>`;
-    const rt = homeRating();
-    const dash = `<section class="hdash" aria-label="Quick start">
-  <header class="hd-top"><img src="icons/icon-192.png" alt="" width="40" height="40"><span class="hd-brand"><b>Chess Mate</b><small>${greet}</small></span>
-    <a class="hd-me" href="settings.html" aria-label="Profile and settings${rt ? ', rating ' + esc(rt.txt) : ''}" title="Profile and settings">${rt ? `${I('user-round')}<b>${esc(rt.txt)}</b>` : I('settings')}</a></header>
-  <h1 class="hd-hi">Ready for a game?</h1>
-  ${r ? `<a class="hd-resume" id="hdResume" href="${r.href}"><span class="hd-av" style="background:${r.color}">${r.icon}</span><span class="hd-t"><b>Resume game</b><small>${esc(r.title)}, ${esc(r.sub)}</small></span></a>` : ''}
-  <a class="hd-play" id="hdPlay" href="play.html">${art('play')}<span class="hd-t"><b>${r ? 'New game vs a bot' : 'Play a bot'}</b><small id="hdRating">${esc(hdRt())}</small></span></a>
-  <div class="hd-grid">
-    ${tile('puzzles.html?mode=daily', 'art:puzzles', 'Daily puzzle', pzR ? 'Rating ' + pzR : '2000 puzzles')}
-    ${tile('learn.html', 'art:learn', 'Learn', doneN ? doneN + ' lessons done' : 'Guided lessons', 'hdLearnSub')}
-    ${tile('two-player.html', 'art:two-players', 'Two players', 'Pass &amp; play')}
-    ${tile('openings.html', 'art:openings', 'Openings', 'Learn the first moves')}
-    ${tile('endgames.html', 'art:endgames', 'Endgames', 'Convert winning positions')}
-    ${tile('import.html', 'art:import', 'Analyse my games', 'chess.com, Lichess, PGN')}
-    ${tile('mistakes.html', 'art:mistakes', 'My Mistakes', 'Practise your errors')}
-    ${tile('insights.html', 'art:insights', 'Insights', 'Your strengths and leaks')}
-    ${tile('analyze.html', 'art:analyze', 'Analysis board', 'Explore any position')}
-    ${tile('clock.html', 'art:clock', 'Chess clock', 'For over-the-board games')}
-  </div>
-  <div class="hd-rh"><h2>Recent games</h2><a href="history.html">See all</a></div>
-  ${hist.length ? '<div class="grlist" id="hdRecent"></div>' : emptyGames()}
-</section>`;
-    root.innerHTML = `<div class="homepg">${dash}
-<section class="hs hero">
-  <div class="hvis">${window.HomeBoard ? HomeBoard.markup() : ''}</div>
-  <div class="htxt"><h1>Play Chess<br>Right Here</h1><p>${BOTS.length} bots from ${lo} to ${hi}, guided lessons with a talking coach, and a full game review. Free, offline, no sign-up.</p>
-    <a class="hgo" id="hGo" href="play.html">${r ? 'Play a New Game' : 'Get Started'}</a>
-    ${r ? `<a class="hsec" id="cResume" href="${r.href}">${I('play')} Resume game, ${esc(r.title)}, ${esc(r.sub)}</a>` : ''}</div>
-</section>
-<div id="dailyGoal"></div>
-<section class="hs"><div class="htxt left"><h2>Improve Your Game with Lessons</h2><p id="lessonSub">${doneN ? doneN + ' lessons done. Pick up where you left off.' : 'Short, guided lessons from a coach who talks you through every move.'}</p><a class="hbtn" id="cLesson" href="learn.html">${I('graduation-cap')} ${doneN ? 'Continue Learning' : 'Start a Lesson'}</a></div>
-  <div class="hvis"><div class="tiles">${tiles}</div></div></section>
-<section class="hs rev"><div class="hvis"><div class="bots9">${top.map((b, i) => `<div class="b9${i === 4 ? ' sel' : ''}" style="background:${b.color}">${AV(b)}</div>`).join('')}</div></div>
-  <div class="htxt"><h2>Play Chess Bots</h2><p>Ten personalities, from ${esc(BOTS[0] ? BOTS[0].name : 'beginner')} (${lo}) to ${esc(BOTS.length ? BOTS[BOTS.length - 1].name : 'master')} (${hi}). Pick your colour and time control.</p><a class="hbtn" href="play.html">${I('bot')} Challenge a Bot</a></div></section>
-<section class="hs"><div class="htxt left"><h2>Play With Your Coach</h2><p>Four coaches warn you before a blunder, explain illegal moves, give hints and cheer you on. Pick a voice and a level.</p><a class="hbtn" href="coach.html">${I('message-circle')} Meet the Coaches</a></div>
-  <div class="hvis"><div class="bots9 four">${coaches}</div></div></section>
-<section class="hs rev"><div class="hvis"><div class="clocks"><div class="ck"><span>♚ Black</span><b>5:00</b></div><div class="ck on"><span>♔ White</span><b>4:52</b></div></div></div>
-  <div class="htxt"><h2>Two Players, One Device</h2><p>Pass and play with an optional clock. Legal-move hints, drag and drop, premoves and sound.</p><a class="hbtn" href="two-player.html">${I('users')} Pass &amp; Play</a></div></section>
-<section class="hs"><div class="htxt left"><h2>Review Every Game</h2><p>Brilliant to Blunder labels on every move, an eval bar, best-move arrows, your accuracy and a retry button for mistakes. Export PGN with analysis.</p><a class="hbtn" href="${hist.length ? 'history.html' : 'game.html'}">${I('chart-column')} ${hist.length ? 'Open My Games' : 'Open the Board'}</a><a class="hsec" href="import.html">${I('download')} Analyse your chess.com or Lichess games</a></div>
-  <div class="hvis"><div class="graph">${graph}</div></div></section>
-<section class="hrecent" aria-labelledby="recH"><h2 id="recH">Your Recent Games</h2>${hist.length ? '<div class="grlist" id="recent"></div>' + (hist.length > 5 ? '<div class="btnrow jc-c"><a class="btn sm" href="history.html">All games</a></div>' : '') : emptyGames()}${trendCard()}</section>
-<section class="hs happ" id="installCard"><div class="htxt left"><h2>Install It Like an App</h2><p>Add it to your home screen for a full-screen app that works without internet. Everything stays on this device.</p>
-  <button type="button" class="hbtn" id="installBtn" data-pwa-install style="display:none">${I('smartphone')} Install App</button>
-  <p class="note" data-pwa-ios-hint style="display:none;margin:8px 0 0">On iPhone or iPad: tap Share, then “Add to Home Screen”.</p><p class="sub mt8" id="installState"></p></div>
-  <div class="hvis"><div class="phone" role="img" aria-label="A phone home screen showing the Chess Mate app icon"><div class="pnotch"></div><div class="pstat"><span>9:41</span><span class="pst"><svg viewBox="0 0 18 12" width="16" height="11" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".4"/></svg><svg viewBox="0 0 26 12" width="24" height="11" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor"/><rect x="2" y="2" width="16" height="8" rx="2"/><rect x="23.5" y="4" width="2" height="4" rx="1"/></svg></span></div>
-  <div class="pscr"><div class="pgrid4">${'<i></i>'.repeat(3)}<div class="pme"><img class="appicon" src="icons/icon-192.png" alt="" width="52" height="52"><span>Chess Mate</span></div>${'<i></i>'.repeat(6)}</div></div><div class="pbar"></div></div></div></section>
-<section class="hs cta"><h2>Learn, Play, and Have Fun!</h2><a class="hgo" href="play.html">Get Started</a></section>
+    const row = (href, ic, t, sub) => `<a class="uirow" href="${href}">${I(ic, 'seti')}<span class="uirow-t">${t}<span class="uirow-s">${sub}</span></span></a>`;
+    root.innerHTML = `<div class="homepg">
+<header class="hd-top"><img src="icons/icon-192.png" alt="" width="40" height="40"><span class="hd-brand"><b>Chess Mate</b><small>${greet}</small></span><a class="hd-me" href="settings.html" aria-label="Settings" title="Settings">${I('settings')}</a></header>
+${NextStep.html(NextStep.home(facts), 'h1')}
+${wk ? `<p class="hd-week"><a href="${esc(wk.href)}">${esc(wk.text)}</a></p>` : ''}
+${hist.length ? `<section class="hd-sec" aria-labelledby="recH"><div class="hd-rh"><h2 id="recH">Recent games</h2><a href="history.html">See all</a></div><p class="hd-rate" id="hdRating"${rt ? '' : ' hidden'}>${esc(rt)}</p><div class="grlist" id="recent">${hist.slice(0, 3).map((g) => histItem(g, false, am)).join('')}</div></section>`
+    : `<section class="hd-sec" aria-labelledby="othH"><div class="hd-rh"><h2 id="othH">Other ways to start</h2></div><div class="uilist setlist">${row('learn.html', 'book-open', 'Learn the rules', 'Short lessons, from how the pieces move')}${row('import.html', 'download', 'Bring your games', 'Review games from chess.com, Lichess or a PGN')}${row('two-player.html', 'users', 'Play a friend', 'Two players on this device')}</div></section>`}
+${hist.length || r ? '<div id="dailyGoal"></div>' : ''}
+<div class="hd-sec" id="installCard"><button type="button" class="btn" id="installBtn" data-pwa-install style="display:none">${I('smartphone')} Install the app</button><p class="sub" data-pwa-ios-hint style="display:none">To install the app on an iPhone or iPad, tap Share, then “Add to Home Screen”.</p></div>
 </div>`;
-    if (hist.length) { const am = accMap(hist); q('#recent').innerHTML = hist.slice(0, 5).map((r) => histItem(r, false, am)).join(''); q('#hdRecent').innerHTML = hist.slice(0, 3).map((r) => histItem(r, false, am)).join(''); }
-    const st = q('#installState');
-    const paintInstall = () => { st.textContent = window.PWA && PWA.isInstalled() ? 'Running as an installed app.' : ''; };
-    paintInstall(); window.addEventListener('pwa-change', paintInstall);
-    // keep the rating line fresh: back/forward cache, a game finished in this tab, or another tab writing it
-    homeRt = () => { const e = document.getElementById('hdRating'); if (e) e.textContent = hdRt(); };
-    if (!homeRtOn) {
-      homeRtOn = true; const re = () => { if (homeRt) homeRt(); };
-      window.addEventListener('pageshow', (e) => { if (e.persisted) re(); }); window.addEventListener('chess:rating', re);
-      window.addEventListener('storage', (e) => { if (!e.key || /^chess(RatingV1|History)$/.test(e.key)) re(); });
-    }
-    const heroEl = q('.hs.hero'); if (window.HomeBoard && heroEl && heroEl.offsetParent) HomeBoard.start(); // hidden on phones: no animation timers
-    // the course = lessons.json + lessons-extra.json (units), in unit order; the extra file is optional
-    Promise.all([fetch('coach/lessons.json').then((x) => x.json()), fetch('coach/lessons-extra.json').then((x) => (x.ok ? x.json() : null)).catch(() => null)]).then(([j, x]) => {
-      let ls = j.lessons || [];
-      if (x && Array.isArray(x.units) && Array.isArray(x.lessons)) {
-        const by = {}; ls.concat(x.lessons).forEach((l) => { by[l.id] = l; });
-        const ord = x.units.flatMap((u) => u.lessons).map((id) => by[id]).filter(Boolean); ls = ord.concat(ls.filter((l) => !ord.includes(l)));
-      }
-      const done = ls.filter((l) => prog.done && prog.done[l.id]).length, next = ls.find((l) => !(prog.done && prog.done[l.id]));
-      const xp = prog.xp | 0, extra = xp ? `, ${xp} XP` : '';
-      if (done) q('#lessonSub').textContent = (next ? `${done} of ${ls.length} lessons done. Next: ${next.title.en}` : `All ${ls.length} lessons done. Great work!`) + extra;
-      else if (ls.length > 17) q('#lessonSub').textContent = `${ls.length} guided lessons from the board to endgames, with a coach who talks you through every move.`;
-      const go = q('#cLesson'); if (go && next && done) go.href = 'learn.html?lesson=' + encodeURIComponent(next.id);
-      const hl = q('#hdLearnSub'); if (hl) { hl.textContent = next ? (done ? `Next: ${next.title.en}` : `Start: ${next.title.en}`) : `All ${ls.length} done`; if (next && done) hl.closest('a').href = 'learn.html?lesson=' + encodeURIComponent(next.id); }
-      if (hl && ls.length) hl.closest('a').setAttribute('data-prog', done + '/' + ls.length); // progress ring (vis/rewards.js)
-      if (window.Rewards) Rewards.decorate();
-    }).catch(() => {});
+  }
+  if (PG === 'home') { // back/forward cache or another tab: the suggestion may have changed
+    const again = () => { home(); if (window.Goals) Goals.render(); };
+    window.addEventListener('pageshow', (e) => { if (e.persisted) again(); });
+    window.addEventListener('storage', (e) => { if (!e.key || /^chess(GameV1|History|Ana|MistakesSRS|MissedTactics|PuzzleMeta|CoachProgress|RatingV1)/.test(e.key)) again(); });
   }
 
   const RH = () => (window.ReviewHistory ? window.ReviewHistory : null);
   const reviewJoin = (games) => { try { return RH() ? RH().join(games) : {}; } catch (e) { return {}; } };
-  const emptyGames = () => Shell.empty('history', 'No games yet', `<a class="btn primary" href="play.html">${I('bot')} Play your first game</a>`, 'Your finished games land here with their result and accuracy.', 'card');
-  // small "Your accuracy" card (home) or full trend section (history, full=true)
-  function trendCard(full) {
+  // accuracy trend section (My Games)
+  function trendCard() {
     const H = RH(); if (!H) return '';
-    const s = H.stats(); if (!s.n) return full ? `<section class="card" id="trend"><h2>Accuracy trend</h2>${Shell.empty('chart-line', 'No reviews yet', '', 'Finish a game and press Review: every analysed game is listed here with its accuracy.')}</section>` : '';
-    if (full) return `<section class="card" id="trend" aria-labelledby="trH"><h2 id="trH">Accuracy trend</h2>${H.html()}<div class="btnrow"><button type="button" class="btn sm danger" id="trClear">Clear review summaries</button></div></section>`;
-    return `<div class="acard" id="accCard"><div class="aleft"><h3>Your accuracy</h3><div class="anum"><b>${s.avg == null ? '–' : Math.round(s.avg) + '%'}</b><span>average over ${s.n} review${s.n === 1 ? '' : 's'}</span>${s.delta == null ? '' : `<em class="${s.delta >= 0 ? 'up' : 'down'}">${s.delta >= 0 ? I('trending-up') + ' +' : I('trending-down') + ' '}${s.delta.toFixed(1)}</em>`}</div><a class="btn sm" id="seeTrend" href="history.html#trend">See trend</a></div><div class="aspark">${H.sparkline(s.accs, 280, 72)}</div></div>`;
+    if (!H.stats().n) return `<section class="card" id="trend"><h2>Accuracy trend</h2>${Shell.empty('chart-line', 'No reviews yet', '', 'Finish a game and press Review: every analysed game is listed here with its accuracy.')}</section>`;
+    return `<section class="card" id="trend" aria-labelledby="trH"><h2 id="trH">Accuracy trend</h2>${H.html()}<div class="btnrow"><button type="button" class="btn sm danger" id="trClear">Clear review summaries</button></div></section>`;
   }
 
   // one finished game row (home + history): the shared GameRow (game-row.js). acc = GameRow.analysed() (saved analyses + review summaries)
@@ -215,15 +133,6 @@
 
   // Play -> Friend setup (two-player.html) lives in friend-page.js (shared time-control list: clock-ui.js)
 
-  // =========================================================== COACH (setup UI itself is coach-ui.js, rendered inline)
-  function coach() {
-    const f = document.createElement('div'); f.className = 'pgpage'; f.style.cssText = 'padding-top:0';
-    f.innerHTML = '<div class="btnrow"><a class="btn primary" href="play.html" id="playCoach">' + I('swords') + ' Play with your coach</a><a class="btn" href="learn.html">' + I('book-open') + ' Open lessons</a><a class="btn" href="settings.html">' + I('settings') + ' Settings</a></div><p class="sub mtop12">Changes are saved automatically on this device. The level “Learn” is the guided lesson path; the other levels change how much the coach says during a game.</p>';
-    root.appendChild(f);
-    if (window.CoachUI) CoachUI.init();
-    if (!window.CoachUI) root.insertAdjacentHTML('afterbegin', '<p class="note m16">The coach is not available in this build.</p>');
-  }
-
   // =========================================================== SETTINGS
   function settings() {
     const SET = Object.assign({ theme: 'walnut', anim: true, hints: true, coords: true, autoq: false, evalbar: true, haptics: true, simple: false }, Store.getJSON('chessSettings', {}) || {});
@@ -254,9 +163,10 @@
 </div>
 <h2 class="uilist-h">Sound</h2>
 <div class="uilist setlist">${sw('id="sfxOn"', 'Sound effects', 'Moves, captures, check and game end', !muted(), 'volume-2')}</div>
-<h2 class="uilist-h">Coach</h2>
-<div class="uilist setlist">${link('coach.html', 'graduation-cap', 'Coach voice and captions', 'Volume, captions and mute for the coach')}
-  <div id="voiceSec" style="display:none">
+<h2 class="uilist-h" id="coach">Coach</h2>
+<div id="cmodal" class="inline open"></div>
+<div class="uilist setlist" id="voiceSec" style="display:none">
+  <div>
     <div class="uirow setblock"><span class="uirow-t">Offline coach voices<span class="uirow-s">Download a coach voice so lessons are spoken without internet.</span></span></div>
     <label class="uirow"><span class="uirow-t">Coach</span><select id="vCoach"></select></label>
     ${act('vGo', 'download', 'Download voice', '<span id="vState"></span>')}
@@ -315,6 +225,8 @@
     q('#clrHist').onclick = () => { if (confirm('Delete all saved finished games?')) { Store.history.clear(); toast('History cleared'); usage(); } };
     q('#reset').onclick = () => { if (confirm('Erase ALL chess data on this device (games, history, progress, settings)? Export a backup first if unsure.')) { Store.clearAll(); toast('All data erased'); setTimeout(() => location.reload(), 600); } };
 
+    if (window.CoachUI) CoachUI.init().then(() => { if (location.hash === '#coach') q('#coach').scrollIntoView(); }); // the coach picker (coach-ui.js) renders into #cmodal
+
     const st = q('#installState');
     const paintInstall = () => { if (window.PWA) st.textContent = PWA.isInstalled() ? 'Running as an installed app.' : PWA.canInstall() ? '' : 'If there is no install button, use your browser menu: “Install app” or “Add to Home Screen”.'; };
     paintInstall(); window.addEventListener('pwa-change', paintInstall);
@@ -345,7 +257,7 @@
         (l.length ? `<h2 class="pgsec">All games</h2><div class="grlist" id="hl">${l.map((r) => histItem(r, true, am)).join('')}</div>` +
           `<div class="btnrow"><button type="button" class="btn" id="dlAll">${I('download')} Download all as PGN</button><a class="btn" href="import.html">${I('download')} Import games</a><a class="btn" href="settings.html">${I('settings')} Backup and storage</a></div>`
           : `<div class="grlist" id="hl">${Shell.empty('history', 'No games yet', `<a class="btn primary" href="play.html">${I('bot')} Play a bot</a><a class="btn" href="import.html">${I('download')} Import games</a>`, 'Play a game against a bot and it shows up here when it ends, or import your chess.com or Lichess games to analyse them.')}</div>`) +
-        trendCard(true);
+        trendCard();
       const tc = q('#trClear'); if (tc) tc.onclick = () => { if (confirm('Delete all saved review summaries?')) { RH().clear(); render(); toast('Review summaries cleared'); } };
       const da = q('#dlAll'); if (da) da.onclick = () => download('chess-games.pgn', Store.history.list().map((r) => r.pgn).join('\n\n'), 'application/x-chess-pgn');
     };
@@ -392,6 +304,6 @@
     if (window.PWA && PWA.swVersion) PWA.swVersion().then((v) => { if (v) q('#swv').textContent = v; }).catch(() => {});
   }
 
-  ({ home, play, coach, settings, history, about }[PG] || (() => {}))();
+  ({ home, play, settings, history, about }[PG] || (() => {}))();
   document.documentElement.dataset.ready = PG;
 })();

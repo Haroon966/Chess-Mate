@@ -86,7 +86,7 @@
     const D = ED.DRILLS, nx = EC.nextUp(D, P.best), done = D.filter((d) => P.best[d.id] > 0).length;
     const totalStars = D.reduce((a, d) => a + (P.best[d.id] || 0), 0);
     const lead = 'Learn the endings every player needs. Each drill explains the technique, then you play it against the engine at full strength.';
-    let h = window.Shell && Shell.head ? Shell.head('Endgames', { back: 'train.html', backLabel: 'Back to Train', lead }) : `<h1>Endgames</h1><p class="lead">${lead}</p>`;
+    let h = window.Shell && Shell.head ? Shell.head('Endgames', { back: 'practice.html', backLabel: 'Back to Practice', lead }) : `<h1>Endgames</h1><p class="lead">${lead}</p>`;
     h += `<p class="eg-progress">${done} of ${D.length} drills done, ${totalStars} of ${D.length * 3} stars</p>`;
     if (nx) {
       h += `<button type="button" class="eg-next" data-id="${esc(nx.id)}"><span class="eg-nic" aria-hidden="true">${I('play')}</span><span class="eg-nt"><small>Next up</small><b>${esc(nx.title)}</b><span class="eg-ns">${esc(nx.sub)}</span></span></button>`;
