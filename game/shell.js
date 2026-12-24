@@ -219,7 +219,11 @@
   function toast(t) { const e = document.getElementById('toast'); if (!e) return; e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
 
   // expose the MEASURED tab bar height to CSS (--tabh); a ResizeObserver also catches rotation / bar hidden on the game screen
-  function sizeVars() { const b = document.getElementById('tabbar'); document.documentElement.style.setProperty('--tabh', (b && b.offsetHeight ? b.offsetHeight : 0) + 'px'); }
+  // (the bar's own height is var(--tabh), so the last measurement is dropped first; in landscape the bar is a rail at the side: 0)
+  function sizeVars() {
+    const b = document.getElementById('tabbar'), st = document.documentElement.style; st.removeProperty('--tabh');
+    st.setProperty('--tabh', (b && getComputedStyle(b).flexDirection !== 'column' ? b.offsetHeight : 0) + 'px');
+  }
   sizeVars(); addEventListener('resize', sizeVars); addEventListener('orientationchange', sizeVars);
   if (root.ResizeObserver) { try { new ResizeObserver(sizeVars).observe(document.getElementById('tabbar')); } catch (e) {} }
 

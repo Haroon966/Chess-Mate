@@ -12,7 +12,7 @@ const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('FAIL', n, x
 const app = read('app.js');
 const fn = (name) => { const i = app.indexOf('\nfunction ' + name + '('); if (i < 0) throw new Error('app.js has no ' + name + '()'); const one = app.slice(i + 1, app.indexOf('\n', i + 1)); return /\}\s*$/.test(one) ? one : app.slice(i + 1, app.indexOf('\n}\n', i) + 2); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const until = async (f, ms = 10000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(5)) if (f()) return true; return false; };
+const until = async (f, ms = 10000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(5)) if (f()) return true; return !!f(); }; // last look: a search that blocks this thread can outlast ms
 
 function el() {
   const cls = new Set(), e = { style: {}, dataset: {}, innerHTML: '', value: '3', children: [], className: '',

@@ -238,7 +238,7 @@ function newGame(fen) {
   initClock();
   syncNav(); render(); saveGame(); maybeBot();
   if (window.CoachUI) CoachUI.onNewGame();
-  if (cfg.mode === 'bot' && botLine('start') && !lesson()) toast(`${cfg.bot.avatar} ${cfg.bot.name}: “${botLine('start')}”`); // toast() sets textContent
+  if (cfg.mode === 'bot' && botLine('start') && !lesson()) toast(`${cfg.bot.name}: “${botLine('start')}”`); // toast() sets textContent
 }
 
 function detectEnd(prev, next, st) {
@@ -716,19 +716,20 @@ const PROMO_NAME = { Q:'Queen', R:'Rook', B:'Bishop', N:'Knight' };
 function askPromo(mv) {
   if (SET.autoq) { const q = mv.find((m) => m.promo === 'Q') || mv[0]; return attempt(q); }
   const box = $('promoChoices'); box.innerHTML = '';
-  let armed = false; $('promo').onpointerdown = () => { armed = true; }; // on touch, the tap that opened the picker also sends it a click: ignore that one
+  // a tap opens this on pointerdown; the click of that same tap then lands on this layer: only a click that began here counts
+  let armed = false; const own = (e) => armed || !e || e.detail === 0; $('promo').onpointerdown = () => { armed = true; };
   for (const m of mv) {
     const img = document.createElement('img');
     img.src = `pieces/${COLOR[cur().turn]}_${NAME[m.promo]}.png`;
     img.alt = 'Promote to ' + (PROMO_NAME[m.promo] || m.promo); img.tabIndex = 0; img.setAttribute('role', 'button');
-    img.onclick = (e) => { if (e && e.detail && !armed) return; $('promo').style.display = 'none'; attempt(m); };
+    img.onclick = (e) => { if (!own(e)) return; $('promo').style.display = 'none'; attempt(m); };
     img.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); img.onclick(); } };
     box.appendChild(img);
   }
   $('promo').style.display = 'flex';
   promoReturn = document.activeElement; const pf = box.querySelector('img'); if (pf) pf.focus();
   $('promo').onkeydown = (e) => { if (e.key === 'Escape') { $('promo').style.display = 'none'; render(); } else trapTab($('promo'), e); };
-  $('promo').onclick = (e) => { if (armed && e.target === $('promo')) { $('promo').style.display = 'none'; render(); } };
+  $('promo').onclick = (e) => { if (e.target === $('promo') && own(e)) { $('promo').style.display = 'none'; render(); } };
 }
 
 // ---------------------------------------------------------------- moves
