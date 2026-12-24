@@ -113,9 +113,17 @@ async function open(name, url, o) {
 const bot = (fen) => `game.html?new=bot&bot=sam&color=w&tc=none${fen ? '&fen=' + encodeURIComponent(fen) : ''}`;
 
 const FLOWS = {
+  async home() { // the next step of a new player, the daily goal, then the lists on Practice
+    const T = await open('home', 'index.html'); await T.shot('new'); T.ok('one next step', await T.p.locator('.nx').count() === 1); await T.tap('#nxGo', 900); T.ok('the button starts a game', await T.ready() && T.file().startsWith('game.html')); await T.mv('e2e4'); await T.idle();
+    await T.go('index.html'); T.ok('then the game can be continued', await T.p.getAttribute('#nextStep', 'data-step') === 'resume'); await T.tap('#nxGo', 900); T.ok('and it is still there', await T.ready() && (await T.st()).n >= 1);
+    await T.go('index.html'); await T.tap('#dgGear'); await T.type('#dgTp', '5'); await T.tap('#dgSave'); await T.p.reload(); await sleep(400); await T.tap('#dgGear'); T.ok('daily goal is kept', await T.p.inputValue('#dgTp') === '5');
+    for (const h of ['history.html', 'puzzles.html', 'play.html']) { await T.go('index.html'); await T.tap(`.dg-ring a[href="${h}"]`, 700); T.ok('goal ring opens ' + h, T.file().startsWith(h)); }
+    await T.go('index.html'); await T.tap('#tabbar [data-s=practice]', 700); T.ok('Practice tab', T.file().startsWith('practice.html')); await T.tap('#prThemes summary', 700); await T.shot('practice'); await T.tap('#prChips a[href$="=fork"]', 900); T.ok('a theme opens its puzzles', T.file() === 'puzzles.html?tag=fork' && await T.see('#pzBoard'));
+    await T.back(); T.ok('Back returns to Practice', T.file().startsWith('practice.html')); await T.tap('a[href="mistakes.html"]', 700); T.ok('My mistakes opens', T.file() === 'mistakes.html'); await T.tap('.uihead a', 700); T.ok('its back button leads to Practice', T.file().startsWith('practice.html')); return T;
+  },
   async pages() { // every page: width, target size, errors
     const T = await open('pages', 'index.html', { ls: await analysed() });
-    for (const f of ['index', 'play', 'two-player', 'clock', 'puzzles', 'train', 'openings', 'endgames', 'learn', 'coach', 'history', 'mistakes', 'insights', 'import', 'analyze', 'settings', 'about', 'game', '404', 'offline']) {
+    for (const f of ['index', 'play', 'two-player', 'clock', 'practice', 'puzzles', 'openings', 'endgames', 'learn', 'history', 'mistakes', 'insights', 'import', 'analyze', 'settings', 'about', 'game', '404', 'offline']) {
       T.errs.length = 0; await T.go(f + '.html');
       const a = await T.p.evaluate(() => {
         const vis = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && +c.opacity > 0; }, bad = [];
@@ -134,14 +142,6 @@ const FLOWS = {
       T.ok(f + ' has no console errors', !T.errs.length, T.errs.slice(0, 3)); await T.shot(f);
     }
     return T;
-  },
-  async home() {
-    const T = await open('home', 'index.html'), hrefs = await T.p.evaluate(() => [...document.querySelectorAll('#hdPlay, .hd-tile')].map((a) => a.getAttribute('href')));
-    T.ok('has its tiles', hrefs.length >= 10, hrefs.length);
-    for (const h of hrefs) { await T.tap(`a[href="${h}"]:is(#hdPlay,.hd-tile)`, 0); await T.p.waitForURL('**/' + h.split(/[?#]/)[0] + '*', { timeout: 5000 }).catch(() => {}); await T.p.waitForLoadState(); const at = T.file(); T.ok('tile opens ' + h, at.startsWith(h.split(/[?#]/)[0]), at); await T.go('index.html'); }
-    await T.tap('#dgGear'); await T.type('#dgTp', '5'); await T.tap('#dgSave'); await T.p.reload(); await sleep(400); await T.tap('#dgGear'); T.ok('daily goal is kept', await T.p.inputValue('#dgTp') === '5');
-    await T.go(bot('')); await T.mv('e2e4'); await T.idle(); await T.go('index.html'); await T.shot('resume');
-    await T.tap('.hd-resume, a[href*="game.html"]', 700); T.ok('unfinished game resumes', (await T.st()).n >= 2); return T;
   },
   async play() {
     const T = await open('play', 'play.html');
@@ -213,7 +213,7 @@ const FLOWS = {
     await T.tap('.op-more'); await T.tap('[data-tr=del]'); await T.tap('[data-tr=del]', 400); T.ok('own line deleted', !(await T.see('text=My line'))); return T;
   },
   async endgames() {
-    const T = await open('endgames', 'endgames.html'); if (PHONE) T.ok('Learn section is highlighted', await T.see('#tabbar .tab.cur[data-s=learn]')); await T.tap('text=Two-rook ladder', 500); await T.shot('explain'); if (await T.see('[data-tr=ok]')) await T.tap('[data-tr=ok]', 400); // phones on their side show the text beside the board
+    const T = await open('endgames', 'endgames.html'); if (PHONE) T.ok('Practice section is highlighted', await T.see('#tabbar .tab.cur[data-s=practice]')); await T.tap('text=Two-rook ladder', 500); await T.shot('explain'); if (await T.see('[data-tr=ok]')) await T.tap('[data-tr=ok]', 400); // phones on their side show the text beside the board
     const hint = PHONE ? '#egBar button:has-text("Hint")' : '.eg-acts button:has-text("Hint")', over = () => T.see('.tr-res');
     for (let i = 0; i < 24 && !(await over()); i++) { // follow the engine's hints until mate
       const m = await T.until(() => {
@@ -234,7 +234,7 @@ const FLOWS = {
   },
   async coach() {
     const T = await open('coach', 'learn.html', { coach: false }); T.ok('first visit asks for a coach', await T.see('#cmodal .cc')); await T.shot('first'); await T.tap('#cmodal .cc >> nth=1'); await T.tap('#cmDone', 400); T.ok('picker closes', !(await T.see('#cmodal.open')));
-    await T.go('coach.html'); const saved = () => T.p.evaluate(() => localStorage.chessCoach); let prev = await saved();
+    await T.go('coach.html'); T.ok('the old coach page opens the Coach part of Settings', T.file() === 'settings.html#coach', T.file()); const saved = () => T.p.evaluate(() => localStorage.chessCoach); let prev = await saved();
     for (const i of [0, 2, 3, 1]) { await T.tap(`.cc-name >> nth=${i}`); const s = await saved(); T.ok('coach ' + (i + 1) + ' can be chosen', s !== prev); prev = s; }
     for (const id of ['cmMute', 'cmCap', 'cmOff']) { const f = (x) => { const e = document.getElementById(x); return e.checked + e.getAttribute('aria-checked') + e.value; }, a = await T.p.evaluate(f, id); await T.tap('#' + id); T.ok(id + ' switches', await T.p.evaluate(f, id) !== a); }
     await T.shot('page'); await T.go(bot('')); T.ok('game works with the coach off', await T.see('#board'));

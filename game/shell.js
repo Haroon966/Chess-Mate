@@ -1,5 +1,5 @@
 // Shell: shared chrome for every page (sidebar on desktop, 5-tab bottom bar + sub-tab row on phones, toast/modal/promo
-// containers) and the page skeleton chosen by <body data-page="home|play|game|learn|two|coach|settings|history|about|import|...">.
+// containers) and the page skeleton chosen by <body data-page="home|play|game|learn|two|practice|settings|history|about|import|...">.
 // All links are RELATIVE so the site works from any sub-path (GitHub Pages project sites).
 (function (root) {
   'use strict';
@@ -25,7 +25,7 @@
   const tcOf = (k) => TCS.find((t) => t.k === k && t.base) || null;
 
   root.ChessShared = { TCS, THEMES, tcOf };
-  if (!PAGE) return; // legacy single-page index: constants only, nothing to inject
+  if (!PAGE) return;
 
   // Lucide line icons (icons.js) used by the sidebar and tab bar; class "ni" keeps the nav sizing/colours
   const NI = { home: 'house', play: 'bot', learn: 'book-open', two: 'users', game: 'grid-3x3', coach: 'graduation-cap', clock: 'timer', history: 'history', settings: 'settings', about: 'info',
@@ -35,17 +35,18 @@
   const IC = (n, c) => (root.Icon ? root.Icon(root.Icon.has && !root.Icon.has(n) && ICON_FALLBACK[n] ? ICON_FALLBACK[n] : n, c) : '');
   const ico = (k) => IC(NI[k] || k, 'ni');
 
-  // Navigation: 5 tab sections (Home, Play, Puzzles, Learn, Review). Phones get a 5-tab bottom bar; desktop a sidebar whose
+  // Navigation: 5 tab sections (Home, Play, Practice, Learn, Review). Phones get a 5-tab bottom bar; desktop a sidebar whose
   // current section expands to its pages. Settings/About is a section too (noTab: not in the phone tab bar; reached from the
   // Home header on phones, listed at the bottom of the desktop sidebar). Inside a section every page is one tap away through
   // the sub-tab row at the top of the page (subnav, not on board pages).
+  // `also`: pages of a section that are reached from its own page (their header has a back button) instead of the sub-tab row.
   // [key, label, Lucide icon, href, legacy element id (kept: coach-ui.js / tests look these ids up)]
   const SECTIONS = [
     { k: 'home', label: 'Home', icon: 'house', pages: [['home', 'Home', 'house', 'index.html', 'navHome']] },
     { k: 'play', label: 'Play', icon: 'swords', pages: [['play', 'Bots', 'bot', 'play.html', 'navBot'], ['two', 'Friend', 'users', 'two-player.html', 'navTwo'], ['clock', 'Clock', 'timer', 'clock.html', 'navClock']], also: ['game'] },
-    { k: 'puzzles', label: 'Puzzles', icon: 'puzzle', pages: [['puzzles', 'Puzzles', 'puzzle', 'puzzles.html', 'navPuzzles'], ['train', 'Training', 'target', 'train.html', 'navTrain']] },
-    { k: 'learn', label: 'Learn', icon: 'graduation-cap', pages: [['learn', 'Lessons', 'book-open', 'learn.html', 'navLearn'], ['coach', 'Coach', 'message-circle', 'coach.html', 'navCoach'], ['openings', 'Openings', 'book-marked', 'openings.html', 'navOpenings'], ['endgames', 'Endgames', 'crown', 'endgames.html', 'navEndgames']] },
-    { k: 'review', label: 'Review', icon: 'chart-column', pages: [['history', 'Games', 'list', 'history.html', 'navHistory'], ['mistakes', 'Mistakes', 'crosshair', 'mistakes.html', 'navMistakes'], ['insights', 'Insights', 'chart-line', 'insights.html', 'navInsights'], ['import', 'Import', 'download', 'import.html', 'navImport'], ['analyze', 'Analysis board', 'microscope', 'analyze.html', 'navAnalyze']] },
+    { k: 'practice', label: 'Practice', icon: 'target', pages: [['practice', 'Practice', 'target', 'practice.html', 'navPractice']], also: ['puzzles', 'mistakes', 'openings', 'endgames'] },
+    { k: 'learn', label: 'Learn', icon: 'graduation-cap', pages: [['learn', 'Lessons', 'book-open', 'learn.html', 'navLearn']] },
+    { k: 'review', label: 'Review', icon: 'chart-column', pages: [['history', 'Games', 'list', 'history.html', 'navHistory'], ['insights', 'Insights', 'chart-line', 'insights.html', 'navInsights'], ['import', 'Import', 'download', 'import.html', 'navImport'], ['analyze', 'Analysis board', 'microscope', 'analyze.html', 'navAnalyze']] },
     { k: 'settings', label: 'Settings', icon: 'settings', noTab: true, pages: [['settings', 'Settings', 'settings', 'settings.html', 'navSettings'], ['about', 'About', 'info', 'about.html', 'navAbout']] },
   ];
   const LINKS = [].concat(...SECTIONS.map((s) => s.pages)); // flat [key, label, icon, href, id] (other scripts may read Shell.LINKS)
@@ -134,7 +135,6 @@
     if (PAGE === 'learn') body.classList.add('learn-mode');
   } else {
     view.innerHTML = subnav + `<main id="pgRoot" class="page pgpage pg-${PAGE}"></main>`;
-    if (PAGE === 'coach') view.innerHTML = subnav + '<main id="pgRoot" class="page pgpage pg-coach"><div id="cmodal" class="inline open"></div></main>';
   }
 
   const extras = document.createElement('div');
