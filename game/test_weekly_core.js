@@ -31,6 +31,7 @@ r = rep({ a: g(D(2026, 12, 22), 30, { 'missed-mate': 1, 'allowed-fork': 3 }, { u
 eq([r.top.code, r.top.n, r.trend.kind, r.unproven], ['allowed-fork', 3, 'few', 2], 'one game: a most common mistake, but no trend'); ok(/too few games to tell/.test(V.html(r, [])), 'and the page says so');
 r = rep({ a: g(D(2026, 12, 20, 23, 59), 30, { 'allowed-fork': 2 }) }, []); eq([r.week, r.reviewed], ['last', 1], 'nothing this week: last week is shown'); ok(/Last week/.test(V.html(r, [])), 'title');
 r = rep({ a: g(D(2026, 12, 20), 30, { 'allowed-fork': 2 }) }, [rec('n', D(2026, 12, 23))]); eq([r.week, r.open], ['last', []], 'last week keeps to its own games');
+r = rep({}, [Object.assign(rec('k', D(2026, 12, 23)), { variant: 'koth' }), rec('n', D(2026, 12, 23))]); eq(r.open, ['n'], 'games in another mode are not offered for review');
 r = rep({ a: g(D(2026, 12, 10), 30, { 'allowed-fork': 2 }) }, []); eq([r.week, r.total], ['this', 0], 'two weeks ago is not shown');
 r = rep({ a: g(D(2026, 12, 28), 30, { 'allowed-fork': 2 }) }, []); eq(r.total, 0, 'a game dated next week does not count');
 

@@ -63,7 +63,7 @@
           moves, found, unproven, old (reviewed games whose causes are not known),
           top       { code, did, n } | null (no cause seen at least twice), trend  trendOf() | null } */
   function report(o) {
-    const now = o.now == null ? Date.now() : o.now, all = games(o.totals), recs = (Array.isArray(o.records) ? o.records : []).filter((r) => r && r.id && sideKnown(r)), has = new Set(all.map((g) => g.gid));
+    const now = o.now == null ? Date.now() : o.now, all = games(o.totals), recs = (Array.isArray(o.records) ? o.records : []).filter((r) => r && r.id && !r.variant && sideKnown(r)), has = new Set(all.map((g) => g.gid));
     const from0 = weekStart(now), inWeek = (from, to) => all.filter((g) => g.d >= from && g.d < to);
     let from = from0, week = 'this';
     if (!inWeek(from0, addWeeks(from0, 1)).length && inWeek(addWeeks(from0, -1), from0).length) { from = addWeeks(from0, -1); week = 'last'; }

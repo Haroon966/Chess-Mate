@@ -212,7 +212,8 @@
 
   const coachInfo = () => (cfg && (cfg.coaches.find((c) => c.id === S.coach) || cfg.coaches[0])) || null;
   // coach face: flat SVG portrait in icons/coaches/<id>.svg (decorative; the coach name is shown as text or aria-label)
-  const hasCoach = () => !S.off && !!cfg && !!window.Coach && coachLoaded;
+  const silent = () => !!(window.GameModes && GameModes.silent()); // another game mode is on: the coach only knows standard chess
+  const hasCoach = () => !S.off && !silent() && !!cfg && !!window.Coach && coachLoaded;
   const lessonActive = () => L.active;
   const humanC = () => (mode() === 'two' ? null : humanColor());
   function sync() { if (hasCoach()) safe(() => Coach.configure({ level: S.level, lang: S.voice, humanColor: humanC() })); }
@@ -229,7 +230,7 @@
   function bpos(i) { let r = i >> 3, c = i & 7; if (flipped) { r = 7 - r; c = 7 - c; } return { r, c }; }
   function drawOverlay() {
     const o = $('overlay'); if (!o) return;
-    if (!L.active && !atLatest()) { o.innerHTML = ''; return; }
+    if (!L.active && (!atLatest() || silent())) { o.innerHTML = ''; return; }
     let h = ''; const sq = (i, cls) => { if (i == null || i < 0 || i > 63) return; const p = bpos(i); h += `<div class="hlsq ${cls}" style="left:${p.c * 12.5}%;top:${p.r * 12.5}%"></div>`; };
     P.squares.forEach((i) => sq(i, 'lesson')); P.tapped.forEach((i) => sq(i, 'ok'));
     T.squares.forEach((i) => sq(toIdx(i), 'info')); T.flash.forEach((i) => sq(i, 'bad'));
@@ -276,7 +277,7 @@
   function tb(id, ic, label) { label = String(label).replace(/^[^\p{L}]+/u, '').trim() || String(label); return `<button class="cbb" id="${id}" type="button" aria-label="${esc(label)}" title="${esc(label)}"><span class="cbi" aria-hidden="true">${ic}</span>${CL() === 'ur' ? '' : `<small>${H(label)}</small>`}</button>`; }
   function renderBubble() {
     const box = $('coachBox'); if (!box) return;
-    if (S.off || !cfg) { box.style.display = 'none'; return; }
+    if (S.off || !cfg || silent()) { box.style.display = 'none'; return; }
     box.style.display = '';
     const c = coachInfo(), ev = ST.ev, lvl = cfg.levels.find((l) => l.id === S.level);
     const hasLessonsBtn = S.level === 'learn';
@@ -1069,7 +1070,7 @@
       if (want && S.setup) loadLessons().then(() => { if (L.active && allLessons().some((l) => l.id === want && !l.hidden)) startLesson(want); });
       return;
     }
-    if (!S.setup) { if (document.body.dataset.page !== 'analyze') openSetup(true); } // the analysis board opens straight to its own start menu (coach choice stays in Settings)
+    if (!S.setup) { if (document.body.dataset.page !== 'analyze' && !silent()) openSetup(true); } // the analysis board opens straight to its own start menu (coach choice stays in Settings)
     else if (!S.off) { if (S.level === 'learn' && !PG && (typeof page === 'undefined' || page === 'game')) enterLessons(); greet(); } // on reload the app lands on Home: don't start lessons on a hidden page
   }
 

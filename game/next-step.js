@@ -80,7 +80,7 @@
   }).length;
   // The newest game without a review. When it is older than a game that has one, it is only suggested on a day without a review.
   function reviewFact(games, analysed, reviewedToday) {
-    const ok = games.filter((g) => g && g.id && g.pgn && !(g.moves < 2)), i = ok.findIndex((g) => !analysed.has(g.id));
+    const ok = games.filter((g) => g && g.id && g.pgn && !g.variant && !(g.moves < 2)), i = ok.findIndex((g) => !analysed.has(g.id));
     return i < 0 || (i > 0 && reviewedToday) ? null : ok[i];
   }
 

@@ -50,6 +50,7 @@ eq(N.reviewFact(H(['c', 'b', 'a']), new Map([['c', 80]]), false).id, 'b', 'older
 eq(N.reviewFact(H(['c', 'b', 'a']), new Map([['c', 80]]), true), null, 'one older review a day');
 eq(N.reviewFact(H(['c', 'b', 'a']), new Map([['b', 80]]), true).id, 'c', 'the newest game is always suggested');
 eq(N.reviewFact([{ id: 'x', pgn: '1. e4', moves: 1 }], new Map(), false), null, 'a game of one move is not worth a review');
+eq(N.reviewFact([{ id: 'k', pgn: '1. e4', moves: 9, variant: 'koth' }, { id: 'a', pgn: '1. e4', moves: 9 }], new Map(), false).id, 'a', 'games in another mode have no review');
 
 // ---- gather(): from saved data to the step, for the three test users ----
 const users = require('./tests/seed-users.js')(now);
