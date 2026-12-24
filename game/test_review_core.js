@@ -93,6 +93,33 @@ eq(RG.cls[10], 'great', 'only move => great'); eq(RG.altSan[10].length, 2, 'two 
 const GT2 = mkRes(G6, { 10: { score: 0, alts: [{ move: mvOf(G6.states[10], 'd2', 'd3'), score: -30, mate: null, pv: [] }] }, 11: { score: 0 } });
 eq(RC.build(G6.states, G6.mv, GT2, opts).cls[10], 'best', 'close 2nd best => plain best');
 
+// ---- never Great: moves anybody would find, even when they are the only good one ----
+{
+  const T = game('1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. d3 c6 5. Bd2 Nf6 6. Nf3 Bg4 7. Be2 Nbd7 8. h3 Bh5 9. g4 Bg6 10. O-O O-O-O 11. g5 Nh5 12. Re1 f6 13. gxf6 exf6 14. Nd4 Re8 15. Ne4 Qc7 16. Bxh5 Bxh5 17. Qxh5');
+  // every move is the engine's choice and the 2nd best is 6 pawns worse
+  const far = mkRes(T); far.forEach((r, i) => { const o = Chess.legal(T.states[i]).find((m) => T.mv[i] && !(m.from === T.mv[i].from && m.to === T.mv[i].to)); r.alts = o ? [{ move: o, score: -600, mate: null, pv: [] }] : []; });
+  const c = RC.build(T.states, T.mv, far, opts).cls;
+  eq([c[17], c[30], c[32]], ['best', 'best', 'best'], '9...Bg6 (retreat), 16.Bxh5 (free knight), 17.Qxh5 (recapture) are not Great');
+  eq(c[21], 'best', '11...Nh5 moves an attacked knight: not Great'); eq(c[26], 'great', 'a move with none of those excuses still is');
+  const ob = (fen, from, to, o) => { const s = Chess.fromFEN(fen), m = mvOf(s, from, to, o && o.promo); return RC.obviousMove(Chess, s, m, o && o.prev, o && o.was, o && o.r); };
+  ok(ob('4k3/8/8/8/8/8/4r3/4K3 w - - 0 1', 'e1', 'e2'), 'answer to a check'); ok(ob('7k/8/8/8/8/8/5PPP/R5K1 w - - 0 1', 'a1', 'a8', { r: { mate: 1 } }), 'mate in one');
+  ok(ob('7k/P7/8/8/8/8/8/6K1 w - - 0 1', 'a7', 'a8', { promo: 'Q' }), 'safe promotion'); ok(!ob('4k3/8/8/8/8/5N2/8/4K3 w - - 0 1', 'f3', 'd4'), 'an ordinary knight move is not obvious');
+  // losing the thread of a mate the engine saw is not the player's miss when the engine's own move was played
+  const nm = mkRes(T, { 26: { score: 90000, mate: 6 }, 27: { score: -700 } }); const RN = RC.build(T.states, T.mv, nm, opts); ok(RN.cls[26] !== 'miss' && RN.mateMissed[26] === '', 'best move is never a miss');
+
+  // ---- deeper pass: which positions ----
+  const near = RC.build(T.states, T.mv, mkRes(T, { 20: { score: 0, move: mvOf(T.states[20], 'f1', 'e1') }, 21: { score: 105 } }), opts); // 11.g5 loses about 9.6 win-%: an inaccuracy, close to a mistake
+  eq(near.cls[20], 'inacc', 'inaccuracy set up'); eq(RC.deepPlan(near, []).slice(0, 2), [20, 21], 'an inaccuracy goes first, both sides of the move');
+  const plan = RC.deepPlan(near, []); eq(new Set(plan).size, plan.length, 'no position twice'); ok(!plan.includes(0), 'book moves are left alone');
+  eq(RC.deepPlan(near, plan), [], 'nothing left once everything is done'); eq(RC.deepPlan(near, new Set([20]))[0], 21, 'a half-checked move gets its other side');
+  const won = RC.build(T.states, T.mv, T.states.map((s) => ({ score: s.turn === 'w' ? 1400 : -1400, mate: null, move: null, alts: [], pv: [] })), opts); eq(RC.deepPlan(won, []), [], 'a decided game is not searched again');
+
+  // ---- the moves that decided the game: a lasting swing beats a bigger one that was handed back ----
+  // 11.g5 throws away 35 and Black hands it back at once (a miss); 15...Qc7 costs 32 for good
+  const wp = T.states.map((_, i) => (i === 21 ? 15 : i < 30 ? 50 : 82)), cls = T.mv.map((_, k) => (k === 20 || k === 29 ? 'blunder' : k === 21 ? 'miss' : 'good')), wpLoss = T.mv.map((_, k) => Math.abs(wp[k + 1] - wp[k]));
+  const fake = { wp, cls, wpLoss }; eq(RC.decisive(fake, T.states, 2), [21, 29], 'decisive: the swing that was handed back comes last'); eq(RC.decisive(fake, T.states), [20, 21, 29], 'in game order, at most three');
+}
+
 // ---- Brilliant: Fried-Liver style knight sacrifice ----
 const B = game('1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 Kxf7');
 const resB = mkRes(B, { 10: { score: 100 }, 11: { score: -90 } });

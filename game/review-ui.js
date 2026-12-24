@@ -1,7 +1,7 @@
 // review-ui.js - integrated post-game review: analyse dialog (Quick / Standard), review mode on the board (eval bar, best-move arrow,
 // label badge, engine lines, mistake navigation), summary modal, retry-this-position, coach comment, persistence, history, PGN extras.
 // Loaded BEFORE app.js (classic script: shares app.js's global lexical scope, so it reads/assigns positions, moves, view, render() ... at call time).
-// Needs: review-core.js (ReviewCore), review-pool.js (ReviewPool), review-history.js (ReviewHistory), pgn.js, engine.js.
+// Needs: review-core.js (ReviewCore), review-explain.js (ReviewExplain), review-pool.js (ReviewPool), review-history.js (ReviewHistory), pgn.js, engine.js.
 // Hooks called from app.js: renderReviewPanel, rvEvalNow/rvEvalText, rvBoardArrows, rvMoveMark, invalidateReview, endRetry, retryMove,
 //   explore (free side lines, needs explore-core.js): exCan, exOn, exBusy, exMove, exEnd, exMsg, exMoveList,
 //   reviewPack/restoreReview (saved game), rvPgnToggle/rvBindPgn (export dialog).
@@ -52,7 +52,18 @@ function restoreReview(d) { // after restoreGame rebuilt positions/moves: rebuil
     rvBuild(review); revShow = true; revSel = 0;
   } catch (e) { review = null; }
 }
-function rvBuild(R) { R.rc = ReviewCore.build(R.states, R.mv, R.res, { youColor: R.you, sanFull: PGN.sanFull, Chess }); }
+function rvBuild(R) { R.why = {}; R.rc = ReviewCore.build(R.states, R.mv, R.res, { youColor: R.you, sanFull: PGN.sanFull, Chess }); }
+
+// ---------------------------------------------------------------- why a move was bad (review-explain.js)
+const RV_WHY = ['inacc', 'mistake', 'blunder', 'miss'];
+const rvLang = () => { try { return CoachUI._state().S.cap === 'ur' ? 'ur' : 'en'; } catch (e) { return 'en'; } }; // the coach's caption language (coach-ui.js currently always answers English)
+function rvWhy(R, k) { // explanation of ply k, or null (good moves, no engine line); kept until the review is rebuilt
+  if (!R || !R.rc || !RV_WHY.includes(R.rc.cls[k]) || !window.ReviewExplain) return null;
+  const lang = rvLang(), key = k + lang;
+  if (!(key in R.why)) { try { R.why[key] = ReviewExplain.explain({ states: R.states, mv: R.mv, res: R.res, k, lang, sanFull: PGN.sanFull, Chess }); } catch (e) { R.why[key] = null; } }
+  return R.why[key];
+}
+const rvWhyP = (e) => `<p class="rvwhyt" lang="${e.lang}" dir="${e.lang === 'ur' ? 'rtl' : 'ltr'}">${esc(e.text)}</p>`;
 
 // ---------------------------------------------------------------- saved analyses (AnalysisStore, keyed by the Store.history id)
 // the history id of the game on the board: a reviewed history game / import, or the just-finished own game once archiveGame() stored it
@@ -152,6 +163,7 @@ function rvArrowOf(k) { const L = rvLines(k), ln = L[revSel] || L[0]; return ln 
 function rvBoardArrows() { // extra arrows drawn by drawMarks()
   try {
     if (explore) return exArrows();
+    if (retry && retry.demo) return [];
     if (retry) return retry.showAns && retry.best ? [{ from: retry.best.from, to: retry.best.to, col: '#64a135' }] : [];
     if (!rvOn() || !revArrow || view < 1 || rvUnjudged(view - 1)) return [];
     const a = rvArrowOf(view - 1); if (!a) return [];
@@ -248,6 +260,8 @@ function renderReviewPanel() {
     if (sub.length) h += `<div class="rvsub">${sub.join(', ')}</div>`;
     if (rvIsTactic(R, k)) h += `<div class="rvsub rvtac">${rvIc('target')} <b>Missed tactic</b>${rc.tactic[k].mate ? ` (mate in ${rc.tactic[k].mate})` : ` (the best move was worth +${(rc.tactic[k].cp / 100).toFixed(1)} more)`}, <a href="./puzzles.html?set=mistakes" style="color:inherit;font-weight:700">Practice this</a></div>`;
     h += '</div></div>';
+    const why = rvWhy(R, k);
+    if (why) h += `<div class="rvwhy">${rvWhyP(why)}</div>`;
     if (lines.length) {
       h += `<div class="rvlines"><div class="rvlh">Engine lines <label class="rvarr"><input type="checkbox" data-rv="arrow" ${revArrow ? 'checked' : ''}> arrow</label></div>`;
       lines.forEach((ln, i) => {
@@ -259,9 +273,10 @@ function renderReviewPanel() {
   } else h += `<div class="rvsub" style="padding:6px 0">Step through the game with ${rvIc('chevron-left') || '◀'} ${rvIc('chevron-right') || '▶'} (or ← →), or jump straight to your mistakes. ${rc.mistakeIdx.length ? '<b>' + rc.mistakeIdx.length + '</b> to look at.' : 'No mistakes found.'}</div>`;
   const mi = rc.mistakeIdx, prev = mi.slice().reverse().find((x) => x + 1 < view), next = mi.find((x) => x + 1 > view);
   const canRetry = k >= 0 && RV_BAD.includes(rc.cls[k]) && (!R.you || R.states[k].turn === R.you) && !!R.res[k] && !!R.res[k].move;
-  h += `<div class="rvnav"><button data-rv="prevm" ${prev == null ? 'disabled' : ''} title="Previous mistake (P)">Previous mistake</button><button data-rv="nextm" ${next == null ? 'disabled' : ''} title="Next mistake (N)">Next mistake</button>` +
+  const whyOn = k >= 0 && rvWhy(R, k);
+  h += `<div class="rvnav">${whyOn && whyOn.line.length ? '<button data-rv="why" title="Play the line on the board">Show why</button>' : ''}<button data-rv="prevm" ${prev == null ? 'disabled' : ''} title="Previous mistake (P)">Previous mistake</button><button data-rv="nextm" ${next == null ? 'disabled' : ''} title="Next mistake (N)">Next mistake</button>` +
     (canRetry ? `<button class="primary" data-rv="retry" title="Retry this position (R)">${rvIc('rotate-ccw')} Retry this position</button>` : '') + '</div>';
-  if (R.deepRun) h += `<div class="rvdeep"><span>Deeper check of key moments… <b id="rvDeepPct">${Math.round((R.deepP || 0) * 100)}%</b></span><div class="bar2"><i id="rvDeepBar" style="transform:scaleX(${Math.round((R.deepP || 0) * 100) / 100})"></i></div><button data-rv="stopdeep">Skip</button></div>`;
+  if (R.deepRun) h += `<div class="rvdeep"><span>Deeper check of close calls… <b id="rvDeepPct">${Math.round((R.deepP || 0) * 100)}%</b></span><div class="bar2"><i id="rvDeepBar" style="transform:scaleX(${Math.round((R.deepP || 0) * 100) / 100})"></i></div><button data-rv="stopdeep">Skip</button></div>`;
   else if (!R.deep && R.lvl === 'quick') h += '<div class="rvdeep"><span class="sub">Quick analysis. Re-run as Standard for a deeper check.</span></div>';
   if (rvEngName(R)) h += `<div class="rvsub" style="padding:4px 0;opacity:.7"><small>Engine: ${rvEngName(R)}</small></div>`;
   el.className = 'rvp'; el.innerHTML = h; rvBind(el);
@@ -279,7 +294,8 @@ function rvBind(el) {
 }
 function rvAct(a, i) {
   if (retry) {
-    if (a === 'ans') { retry.showAns = true; retry.msg = `Best move: ${retry.bestSan}`; retry.good = false; render(); }
+    if (a === 'again') { const k = retry.k; endRetry(false); startDemo(k); }
+    else if (a === 'ans') { retry.showAns = true; retry.msg = `Best move: ${retry.bestSan}`; retry.good = false; render(); }
     else if (a === 'exitretry') endRetry(false);
     else if (a === 'nextretry') { const k = retry.k; endRetry(false); rvGotoMistake(1, k); }
     return;
@@ -290,6 +306,8 @@ function rvAct(a, i) {
   else if (a === 'prevm') rvGotoMistake(-1);
   else if (a === 'nextm') rvGotoMistake(1);
   else if (a === 'retry') startRetry(view - 1);
+  else if (a === 'why') startDemo(view - 1);
+  else if (a === 'whysheet') rvWhySheet(view - 1);
   else if (a === 'line') { revSel = +i; drawMarks(); renderReviewPanel(); }
   else if (a === 'stopdeep') { rvCancelPool(); }
 }
@@ -315,12 +333,12 @@ function startReviewDialog() {
   const sf = rvSfOn(), canSf = !!(window.SfEngine && SfEngine.supported() && !SfEngine.failReason());
   const opt = (k, t, s) => `<button class="chip ${lvl === k ? 'on' : ''}" data-lvl="${k}">${t}<small>${s}</small></button>`;
   const eopt = (v, t) => `<button class="chip ${(v === 'sf') === sf ? 'on' : ''}" data-eng="${v}">${t}</button>`;
-  modal({ title: 'Analyse game', html: `<div class="sub">The engine checks every move and labels it (Brilliant … Blunder, Miss).</div><label>Depth</label><div class="chips" id="rvLvl">${opt('quick', 'Quick', sf ? 'depth 10, fastest' : 'depth 4, fastest')}${opt('standard', 'Standard', sf ? 'depth 12 + deeper pass on key moments' : 'depth 5 + deeper pass on key moments')}</div>` +
+  modal({ title: 'Analyse game', html: `<div class="sub">The engine checks every move and labels it (Brilliant … Blunder, Miss).</div><label>Depth</label><div class="chips" id="rvLvl">${opt('quick', 'Quick', sf ? 'depth 10, fastest' : 'depth 4, fastest')}${opt('standard', 'Standard', sf ? 'depth 12 + deeper pass on close calls' : 'depth 5 + deeper pass on close calls')}</div>` +
     (canSf ? `<label>Engine</label><div class="chips" id="rvEng">${eopt('sf', 'Stockfish')}${eopt('bi', 'Built-in')}</div><div class="sub"><small>Stockfish (WASM) is stronger and downloads once (about 2 MB); it falls back to the built-in engine if it cannot load.</small></div>` : ''),
     buttons: [{ text: 'Analyse', cls: 'primary', fn: () => { rvStore.set('chessReviewLvl', lvl); runReview(lvl); } }, { text: 'Cancel' }],
     init(b) {
       b.querySelectorAll('[data-lvl]').forEach((x) => (x.onclick = () => { lvl = x.dataset.lvl; b.querySelectorAll('[data-lvl]').forEach((y) => y.classList.toggle('on', y === x)); }));
-      b.querySelectorAll('[data-eng]').forEach((x) => (x.onclick = () => { SfEngine.setEnabled(x.dataset.eng === 'sf'); b.querySelectorAll('[data-eng]').forEach((y) => y.classList.toggle('on', y === x)); const on = rvSfOn(), q = b.querySelector('[data-lvl="quick"] small'), t = b.querySelector('[data-lvl="standard"] small'); if (q) q.textContent = on ? 'depth 10, fastest' : 'depth 4, fastest'; if (t) t.textContent = on ? 'depth 12 + deeper pass on key moments' : 'depth 5 + deeper pass on key moments'; }));
+      b.querySelectorAll('[data-eng]').forEach((x) => (x.onclick = () => { SfEngine.setEnabled(x.dataset.eng === 'sf'); b.querySelectorAll('[data-eng]').forEach((y) => y.classList.toggle('on', y === x)); const on = rvSfOn(), q = b.querySelector('[data-lvl="quick"] small'), t = b.querySelector('[data-lvl="standard"] small'); if (q) q.textContent = on ? 'depth 10, fastest' : 'depth 4, fastest'; if (t) t.textContent = on ? 'depth 12 + deeper pass on close calls' : 'depth 5 + deeper pass on close calls'; }));
     } });
 }
 function runReview(lvl) {
@@ -342,31 +360,39 @@ function runReview(lvl) {
     if (lvl === 'standard') rvDeepPass(R, job); else rvFinish(R);
   });
 }
-function rvDeepPass(R, job) {
-  const rc = R.rc, n = R.mv.length, cand = [];
-  rc.cls.forEach((c, k) => { if (RV_BAD.includes(c)) cand.push([k, (rc.wpLoss[k] || 0) + 20]); else if (c === 'great') cand.push([k, 8]); });
-  cand.sort((a, b) => b[1] - a[1]);
-  const set = new Set(); cand.slice(0, 12).forEach(([k]) => { set.add(k); set.add(k + 1); }); // both sides of the move: keeps before/after at the same depth
-  const idx = [...set].filter((i) => i <= n).sort((a, b) => a - b);
-  if (!idx.length) return rvFinish(R);
-  R.deepRun = true; R.deepP = 0;
-  const pool = revPool = rvPoolRun({ states: R.states, indices: idx, time: rvSfOn() ? 2200 : 2500, depth: rvSfOn() ? 18 : 8, multipv: 3, workerUrl: rvWorkerUrl(), onProgress: (p) => { R.deepP = p; rvDeepTick(); } });
-  pool.promise.then((r) => {
-    if (revPool === pool) revPool = null;
+const RV_DEEP_MS = 40000; // the whole deeper pass, however long the game is
+function rvDeepPass(R, job) { // close calls again, deeper: rounds of ReviewCore.deepPlan() until nothing is left to check or the time is used up
+  const sf = rvSfOn(), done = new Set(), end = Date.now() + RV_DEEP_MS, lanes = Math.max(1, Math.min(((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2) - 1, sf ? 3 : 4));
+  let got = 0;
+  const over = () => {
     R.deepRun = false;
-    if (job !== reviewJob || review !== R) return;
-    const out = Array.isArray(r) ? r : r && r.results ? r.results : []; // a cancelled pool still hands back what it finished
-    let got = 0;
-    out.forEach((x, j) => { if (x && typeof x.score === 'number') { R.res[idx[j]] = x; got++; } });
-    if (got) { R.deep = true; rvBuild(R); saveGame(); rvRecord(R); rvSaveAna(R); }
+    if (got) { R.deep = true; saveGame(); rvRecord(R); rvSaveAna(R); }
     if (page === 'game' && !retry) render();
-    if ($('modal').dataset.kind === 'summary' && !retry) showSummary();
+    if ($('modal').dataset.kind === 'summary' && !retry) showSummary(true);
     rvFinish(R);
-  });
+  };
+  const round = () => {
+    const left = end - Date.now(), plan = left > 1500 ? ReviewCore.deepPlan(R.rc, done) : [];
+    if (!plan.length) return got || R.deepRun ? over() : rvFinish(R);
+    const per = Math.round(Math.max(1500, Math.min(3000, left * lanes / plan.length))), idx = plan.slice(0, Math.max(1, Math.floor(left * lanes / per))), p0 = R.deepP || 0; // long games: fewer positions, not less time for each
+    R.deepRun = true;
+    const pool = revPool = rvPoolRun({ states: R.states, indices: idx, time: per, depth: sf ? 18 : 8, multipv: 3, workerUrl: rvWorkerUrl(), onProgress: (p) => { R.deepP = p0 + (1 - p0) * p; rvDeepTick(); } });
+    const guard = setTimeout(() => pool.cancel(), left + 1000);
+    pool.promise.then((r) => {
+      clearTimeout(guard);
+      if (revPool === pool) revPool = null;
+      if (job !== reviewJob || review !== R) { R.deepRun = false; return; }
+      const out = Array.isArray(r) ? r : r && r.results ? r.results : []; // a cancelled pool still hands back what it finished
+      out.forEach((x, j) => { const i = idx[j]; if (x && typeof x.score === 'number') { done.add(i); if (x.depth >= ((R.res[i] && R.res[i].depth) || 0)) { R.res[i] = x; got++; } } });
+      if (got) rvBuild(R);
+      if (Array.isArray(r) && out.length === idx.length) round(); else over(); // skipped by the player or out of time
+    });
+  };
+  round();
 }
 function rvDeepTick() {
   const p = review && review.deepP != null ? Math.round(review.deepP * 100) : 0;
-  const a = $('rvDeepPct'), b = $('rvDeepBar'), s = $('rvSumDeep'); if (a) a.textContent = p + '%'; if (b) b.style.transform = `scaleX(${p / 100})`; if (s) s.textContent = `Deeper check of key moments… ${p}%`;
+  const a = $('rvDeepPct'), b = $('rvDeepBar'), s = $('rvSumDeep'); if (a) a.textContent = p + '%'; if (b) b.style.transform = `scaleX(${p / 100})`; if (s) s.textContent = `Deeper check of close calls… ${p}%`;
 }
 function rvFinish(R) { rvStoreTactics(R); rvCoach(R); }
 
@@ -452,18 +478,19 @@ function rvShareData() { // Contract C payload (your side; White's side when nob
     counts: Object.assign({}, rc.count[me]), best, date: rec && rec.date ? rec.date : Date.now(), src: cfg.mode === 'import' ? cfg.src || 'pgn' : 'local' };
 }
 function rvReanalyse() { closeModal(); if (thinking) return toast('Wait for the bot to move'); rvLoadSf().then(() => startReviewDialog()); } // the current review stays until the new run finishes
-function showSummary() {
+function showSummary(again) { // again = true: repaint after the deeper pass (keeps the scroll position)
+  const top = again && $('modal').querySelector('.mbody') ? $('modal').querySelector('.mbody').scrollTop : 0;
   const R = review; if (!R || !R.rc) return;
   const rc = R.rc, n = rc.E.length, you = R.you, sides = you ? [you, opp(you)] : ['w', 'b'];
   const nm = (c) => (you ? (c === you ? esc(rvYouName()) : rvOppName(true) ? esc(rvOppName(true)) : 'Opponent') : c === 'w' ? 'White' : 'Black');
   const pct = (v) => (v == null ? '–' : Math.round(v) + '%');
   const res = rvResult();
   const head = res.code !== '*' ? `<div class="rvsres ${res.outcome || ''}">${res.outcome === 'win' ? `${esc(rvYouName())} won` : res.outcome === 'loss' ? `${esc(rvYouName())} lost` : res.outcome === 'draw' ? 'Draw' : 'Result'}, ${esc(res.code)}</div>` : '';
-  const cards = sides.map((c) => `<div class="acc${you && c === you ? ' you' : ''}"><span class="accn"><i class="pc ${c}"></i>${nm(c)}</span><b ${rc.acc[c] != null ? `data-count="${Math.round(rc.acc[c])}"` : ''}>${pct(rc.acc[c])}</b><span>accuracy</span>${rc.perf[c] ? `<small>≈ ${rc.perf[c]} performance</small>` : ''}</div>`).join('');
+  const cards = sides.map((c) => `<div class="acc${you && c === you ? ' you' : ''}"><span class="accn"><i class="pc ${c}"></i>${nm(c)}</span><b ${rc.acc[c] != null ? `data-count="${Math.round(rc.acc[c])}"` : ''}>${pct(rc.acc[c])}</b><span>accuracy</span></div>`).join('');
   const seg = (v) => `<span class="rvph${v == null ? ' na' : v >= 80 ? ' hi' : v >= 60 ? ' mid' : ' lo'}">${pct(v)}</span>`;
   const phase = `<div class="rvphase"><div class="rvphh"><span></span><span>Opening</span><span>Middle</span><span>End</span></div>` +
     sides.map((c) => `<div class="rvphr"><span class="rvphn">${nm(c)}</span>${['opening', 'middlegame', 'endgame'].map((p) => seg(rc.phase[c][p])).join('')}</div>`).join('') + '</div>';
-  const hn = you ? (cfg.mode === 'import' ? [esc(rvYouName().slice(0, 10)), esc(rvOppName(true).slice(0, 10))] : ['You', 'Opp']) : ['W', 'B'], hcell = `<div class="rvci"><span></span><span></span><span>${hn[0]}</span><span>${hn[1]}</span></div>`;
+  const hn = you ? ['You', 'Opp'] : ['W', 'B'], hcell = `<div class="rvci"><span></span><span></span><span>${hn[0]}</span><span>${hn[1]}</span></div>`;
   const counts = `<div class="rvcnt rvcnth" aria-hidden="true">${hcell}${hcell}</div><div class="rvcnt">` +
     RV_ORDER.map((k) => `<div class="rvci${sides.every((c) => !rc.count[c][k]) ? ' zero' : ''}">${rvBadge(k, true)}<span class="rvcn">${RV_NAME[k]}</span><b class="rvl ${k}">${rc.count[sides[0]][k]}</b><b class="o">${rc.count[sides[1]][k]}</b></div>`).join('') + '</div>';
   const km = rc.keyMoments.map((m) => {
@@ -471,23 +498,38 @@ function showSummary() {
     const best = rc.mateMissed[m.i] || (rc.bestSan[m.i] ? 'best was ' + rc.bestSan[m.i] : '');
     return `<button data-i="${m.i}">${rvBadge(m.kind, true)} <b>${esc(rvMoveLabel(m.i))}</b> <span class="rvl ${m.kind}">${RV_NAME[m.kind]}</span> <span class="sub">${who}${best ? ', ' + esc(best) : ''}${RV_BAD.includes(m.kind) ? ` (−${(m.loss / 100).toFixed(1)})` : ''}</span></button>`;
   }).join('');
-  const note = R.deepRun ? `<span id="rvSumDeep">Deeper check of key moments… ${Math.round((R.deepP || 0) * 100)}%</span>` : R.deep ? 'Key moments re-checked at greater depth.' : R.lvl === 'quick' ? 'Quick analysis.' : '';
+  const note = R.deepRun ? `<span id="rvSumDeep">Deeper check of close calls… ${Math.round((R.deepP || 0) * 100)}%</span>` : R.deep ? 'Close calls were checked again at greater depth.' : R.lvl === 'quick' ? 'Quick analysis.' : '';
   const mi = rc.mistakeIdx, tac = R.rc.tactic && R.rc.tactic.some((t, i) => t && rvIsTactic(R, i));
   const more = `<div class="rvmore">${tac ? `<button class="chip" data-x="tac">${rvIc('target')} Practice missed tactics</button>` : ''}<button class="chip" data-x="trend">${rvIc('trending-up')} Trend</button><button class="chip" data-x="re">${rvIc('rotate-ccw')} Re-analyse</button></div>`;
   const canShare = !!(window.ShareCard && typeof ShareCard.open === 'function');
+  const moms = ReviewCore.decisive(rc, R.states, 3).map((k) => {
+    const c = rc.cls[k], e = rvWhy(R, k);
+    return `<li><button class="rvmomh" data-i="${k}">${rvBadge(c, true)}<b>${esc(rvMoveLabel(k))}</b><span class="rvl ${c}">${RV_NAME[c]}</span><span class="sub">${nm(R.states[k].turn)}</span></button>${e ? rvWhyP(e) : ''}` +
+      `<div class="rvmomb">${e && e.line.length ? `<button data-why="${k}">Show why</button>` : ''}${R.res[k] && R.res[k].move ? `<button data-try="${k}">Try again</button>` : ''}</div></li>`;
+  }).join('');
+  const all = !!R.sumAll;
   modal({ title: `<span>Game analysis</span><button class="rvx" data-x="close" aria-label="Close">${rvIc('x') || '✕'}</button>`, cls: 'wide rvsum', kind: 'summary', html:
-    `${head}<div class="accrow">${cards}</div>${rvGraph(R, 560, Math.round(Math.max(80, Math.min(130, 50 + n))), view, 'evgraph')}` +
+    `${head}<div class="accrow">${cards}</div>` +
+    (moms ? `<h3 class="rvmomt">What decided the game</h3><ul class="rvmoms">${moms}</ul>` : '<p class="rvmom0">No mistakes or blunders in this game.</p>') +
+    `<button class="rvallb" id="rvAllBtn" aria-expanded="${all}" aria-controls="rvAll">All details${rvIc('chevron-down')}</button><div id="rvAll"${all ? '' : ' hidden'}>` +
+    `${rvGraph(R, 560, Math.round(Math.max(80, Math.min(130, 50 + n))), view, 'evgraph')}` +
     `<div class="sub rvnote">${note}${R.saved ? ' Saved analysis.' : ''}${rvEngName(R) ? ` <small>Engine: ${rvEngName(R)}.</small>` : ''}</div>${rvIllegalNote(R)}` +
     `<label>Moves</label>${counts}<label>Accuracy by phase</label>${phase}` +
-    `<label>Key moments</label><div class="kmoves">${km || '<span class="sub">No mistakes or blunders. Clean game!</span>'}</div>${more}`,
+    `<label>Key moments</label><div class="kmoves">${km || '<span class="sub">No mistakes or blunders. Clean game!</span>'}</div>${more}</div>`,
     buttons: [{ text: 'Start review', icon: 'play', cls: 'primary', fn: () => { revShow = true; goto(mi.length ? mi[0] + 1 : 1); } }]
       .concat(canShare ? [{ text: 'Share', icon: 'share-2', close: false, fn: () => { try { ShareCard.open(rvShareData()); } catch (e) { toast('Could not make the share card'); } } }] : [], [{ text: 'Close' }]),
     init(b) {
       const card = b.parentNode, x = card.querySelector('.mtitle [data-x="close"]'); if (x) x.onclick = closeModal;
+      const ab = b.querySelector('#rvAllBtn'); ab.onclick = () => { R.sumAll = !R.sumAll; b.querySelector('#rvAll').hidden = !R.sumAll; ab.setAttribute('aria-expanded', String(R.sumAll)); };
+      b.querySelectorAll('.rvmoms button').forEach((y) => (y.onclick = () => {
+        const d = y.dataset, k = +(d.i || d.why || d.try); closeModal(); revShow = true; goto(k + 1);
+        if (d.why) startDemo(k); else if (d.try) startRetry(k);
+      }));
+      if (top) b.scrollTop = top;
       b.querySelector('#evgraph').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); closeModal(); revShow = true; goto(Math.round((e.clientX - r.left) / r.width * (n - 1))); };
       b.querySelectorAll('.kmoves button').forEach((y) => (y.onclick = () => { closeModal(); revShow = true; goto(+y.dataset.i + 1); }));
       b.querySelectorAll('.rvmore [data-x]').forEach((y) => (y.onclick = () => { const a = y.dataset.x; if (a === 'tac') location.href = './puzzles.html?set=mistakes'; else if (a === 'trend') openReviewHistory(); else if (a === 're') rvReanalyse(); }));
-      rvCountUp(b);
+      if (!again) rvCountUp(b);
       const accMe = you ? rc.acc[you] : null;
       if (res.outcome === 'win' && accMe != null && accMe >= 80 && !R.celebrated) { R.celebrated = true; setTimeout(() => rvBurst(1), 250); }
     } });
@@ -505,8 +547,31 @@ function startRetry(k) {
   positions = [st]; moves = []; sans = []; evals = [0]; view = 0; selected = -1; legalNow = Chess.legal(st); over = false; result = null; premove = null; clk = null; clkSnap = [null]; flipped = st.turn === 'b';
   marks.arrows = []; marks.squares = []; closeModal(); render();
 }
+// "Show why": plays the explanation's line on the board, then goes back to the reviewed move. It runs as a finished retry (retry.demo), so everything
+// app.js already does for a retry holds here too: no saving, no moves on the board, the real game kept in retry.stash.
+function startDemo(k) {
+  if (!rvOK() || k < 0) return;
+  const R = review, e = rvWhy(R, k); if (!e || !e.line.length) return;
+  const n = e.from === 'after' ? k + 1 : k; // plies already on the board when the line starts
+  const stash = { positions, moves, sans, evals, view, selected, legalNow, over, result, premove, clk, clkSnap, flipped, thinking };
+  retry = { k, stash, demo: true, e, i: 0, best: null, ok: [], bestSan: '', done: true, good: false, tries: 0, showAns: false, t0: Date.now(), timer: 0,
+    msg: e.from === 'after' ? `After ${rvMoveLabel(k)}` : `Instead of ${rvMoveLabel(k)}` };
+  positions = R.states.slice(0, n + 1); moves = R.mv.slice(0, n); sans = sans.slice(0, n); evals = evals.slice(0, n + 1); view = n; selected = -1;
+  legalNow = Chess.legal(positions[n]); over = false; result = null; premove = null; clk = null; clkSnap = positions.map(() => null);
+  marks.arrows = []; marks.squares = []; closeModal(); render();
+  retry.timer = setTimeout(demoStep, 900);
+}
+function demoStep() {
+  const r = retry; if (!r || !r.demo) return;
+  if (view !== positions.length - 1) return; // the player is stepping through it by hand: stop there
+  if (r.i >= r.e.line.length) return endRetry(false);
+  const m = r.e.line[r.i], before = positions[view], next = Chess.apply(before, m), cap = !!(before.board[m.to] || m.flag === 'ep');
+  positions.push(next); moves.push(m); sans.push(r.e.sans[r.i]); evals.push(evals[evals.length - 1]); clkSnap.push(null); view++; r.i++;
+  legalNow = Chess.legal(next); pendingAnim = { m, rev: false }; sfx(cap ? 'capture' : 'move'); render();
+  r.timer = setTimeout(demoStep, r.i >= r.e.line.length ? 3000 : 1100); // the last position stays a little longer, then the game comes back
+}
 function endRetry(replacing) { // replacing = true: the caller (new game / import) is about to overwrite the game state, nothing to restore
-  const r = retry; if (!r) return; retry = null;
+  const r = retry; if (!r) return; retry = null; clearTimeout(r.timer);
   if (!replacing) {
     const s = r.stash;
     positions = s.positions; moves = s.moves; sans = s.sans; evals = s.evals; selected = -1; over = s.over; result = s.result; premove = null; clkSnap = s.clkSnap; flipped = s.flipped; thinking = s.thinking;
@@ -530,7 +595,13 @@ function retryMove(m) { // called from app.js attempt() instead of play() while 
   }
   render();
 }
+function rvDemoBtns() { return '<button data-rv="again">Play again</button><button class="primary" data-rv="exitretry">Back to game</button>'; }
+function rvRetrySlim() { // phones: the line under the board carries the message and the buttons (the panel is not shown there)
+  const r = retry;
+  return `<span class="gsmsg">${esc(!r.demo && !r.tries && !r.done && !r.showAns ? `${positions[0].turn === 'w' ? 'White' : 'Black'} to move` : r.msg)}</span><span class="gsbtn">${r.demo ? rvDemoBtns() : r.done ? '<button data-rv="exitretry">Back to review</button>' : `${r.showAns ? '' : '<button data-rv="ans">Show answer</button>'}<button data-rv="exitretry">Exit</button>`}</span>`;
+}
 function rvRetryHtml() {
+  if (retry.demo) return `<div class="rvhead"><b>Show why</b><span class="rvacc">${esc(retry.msg)}</span></div><div class="rvwhy">${rvWhyP(retry.e)}</div><div class="rvnav">${rvDemoBtns()}</div>`;
   const r = retry, mover = positions[0].turn === 'w' ? 'White' : 'Black';
   let h = `<div class="rvhead"><b>${rvIc('rotate-ccw')} Retry position</b><span class="rvacc">${mover} to move</span></div>`;
   h += `<div class="rvretry ${r.done ? 'ok' : r.tries ? 'bad' : ''}">${esc(r.msg)}</div>`;
@@ -768,6 +839,7 @@ function gbWire() {
   $('gbOpt').onclick = () => { const m = gbMode(); if (m === 'rv') rvmOptions(); else if (m === 'ana') anaOptions(); else gameOptions(); };
   $('gbMain').onclick = () => { const m = gbMode(); if (m === 'rv') rvmReview(); else if (m === 'ana') startReview(); else { const u = $('undoBtn'); if (u && !u.disabled) u.click(); } }; // analyze.html: Review = the review of the moves played (Lines moved to Settings / Options)
   if ($('gbExp')) $('gbExp').onclick = () => { if (typeof anaExpToggle === 'function') anaExpToggle(); };
+  if ($('gSlim')) $('gSlim').onclick = (e) => { const x = e.target.closest('[data-rv]'); if (x) rvAct(x.dataset.rv); };
   rvmHold($('gbBack'), -1); rvmHold($('gbFwd'), 1);
 }
 function rvmInit() { // app.js enterAnalysisView: the analysis view of a saved / imported game
@@ -890,15 +962,23 @@ function anaLinesSet(on) { // analyze.html: engine-lines panel under the board (
 }
 function rvmSlimHtml() { // one line between the board and your row: the move's class badge + "Best was ..."
   if (explore) return '';
+  if (retry) return rvRetrySlim();
   if (view > 0 && (illegalAt(view - 1) || (rvOK() && rvUnjudged(view - 1)))) return rvUnjudgedText(view - 1);
   if (!rvOK()) return `<span class="sub">${rvIc('sparkles')} Tap <b>Review</b> for the engine analysis</span>`;
   const k = view - 1, R = review, rc = R.rc;
   if (k < 0) return `<span class="sub">Start position, ${rc.mistakeIdx.length ? `<b>${rc.mistakeIdx.length}</b> mistake${rc.mistakeIdx.length === 1 ? '' : 's'} to look at` : 'no mistakes found'}</span>`;
   const c = rc.cls[k], best = rc.bestSan[k] && !['book', 'best', 'brilliant', 'great'].includes(c) && rc.bestSan[k] !== PGN.sanFull(R.mv[k], R.states[k]);
-  return `${rvBadge(c, true)}<b>${esc(rvMoveLabel(k))}</b> <span class="rvl ${c}">${RV_NAME[c]}</span>${best ? ` <span class="sub">, best was <b>${esc(rc.bestSan[k])}</b></span>` : ''} <span class="rvev">${rvEvalText({ cp: rc.E[view], mate: rc.mateE[view] })}</span>`;
+  const why = rvWhy(R, k) ? '<button class="gswhy" data-rv="whysheet" aria-haspopup="dialog">Why</button>' : '';
+  return `${rvBadge(c, true)}<b>${esc(rvMoveLabel(k))}</b> <span class="rvl ${c}">${RV_NAME[c]}</span>${why}${best ? ` <span class="sub">best was <b>${esc(rc.bestSan[k])}</b></span>` : ''} <span class="rvev">${rvEvalText({ cp: rc.E[view], mate: rc.mateE[view] })}</span>`;
+}
+function rvWhySheet(k) { // phones without room for the panel: the explanation in a sheet
+  const R = review, e = rvWhy(R, k); if (!e) return;
+  const c = R.rc.cls[k], own = !R.you || R.states[k].turn === R.you;
+  modal({ title: `${esc(rvMoveLabel(k))}, ${RV_NAME[c].toLowerCase()}`, kind: 'why', html: rvWhyP(e), buttons: (e.line.length ? [{ text: 'Show why', cls: 'primary', fn: () => startDemo(k) }] : [])
+    .concat(own && RV_BAD.includes(c) ? [{ text: 'Try again', fn: () => startRetry(k) }] : [], [{ text: 'Close' }]) });
 }
 function anaSlimHtml() { // analyze.html: the engine's top line + evaluation (or the status: who is to move, mate, stalemate)
-  if (rvOn() || (explore && !cfg.ana)) return rvmSlimHtml();
+  if (retry || rvOn() || (explore && !cfg.ana)) return rvmSlimHtml();
   const s = positions[view], who = s.turn === 'w' ? 'White' : 'Black', a = typeof anaSt !== 'undefined' ? anaSt : null;
   const ev = typeof anaEval !== 'undefined' && anaEval ? `<span class="rvev">${rvEvalText(anaEval)}</span>` : '';
   if (a && a.s === s && a.rows && a.rows[0]) { const r = a.rows[0]; return `<span class="sub">Best, ${who}</span> <b>${esc(r.san)}</b> <span class="sub">${esc(r.line.slice(1, 5).join(' '))}</span>${ev}`; }
@@ -921,6 +1001,7 @@ function gbPaint() { // after every render (app.js) and review-panel repaint: sl
   if (m === 'game') { const u = $('undoBtn'); mb.disabled = !u || u.disabled; }
   else { mb.disabled = false; mb.classList.toggle('done', (m === 'rv' || m === 'ana') && rvOK()); }
   mb.removeAttribute('aria-pressed');
+  b.classList.toggle('retrying', !!retry);
   const s = $('gSlim'); if (s) s.innerHTML = m === 'rv' ? rvmSlimHtml() : m === 'ana' ? anaSlimHtml() : '';
   if (m === 'ana' && typeof anaUiPaint === 'function') anaUiPaint(); // ana-ui.js: title, opening name, explorer, phone eval bar
 }

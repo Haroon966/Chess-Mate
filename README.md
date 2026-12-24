@@ -101,6 +101,14 @@ The camera app opens `import.html#game=<payload>`. The payload is base64url with
 Such a move is an ordinary move object with `illegal: "<reason>"` (see `illegalMove` in `game/pgn.js`). It is written from square to square: `Bg5-d7`, `Pe2-e5`, `Pd6-d8=Q`, `Ke1-g1,Rh1-f1`. A PGN cannot hold it as a move, so the PGN stops before it and the rest of the game stands in a comment. History, backups, exports and the Paste PGN tab all read that comment, including the one the camera app writes. If it cannot be read, the page says so and offers the first part.
 The review gives an illegal move no label and leaves it out of accuracy, mistakes and missed tactics. A move is also not judged when a king could be taken before or after it, because the engines cannot search such a position.
 
+## Game review
+`review-ui.js` (dialog, panel, summary, retry), `review-core.js` (labels and accuracy), `review-explain.js` (why a move was bad), `sf-engine.js` (Stockfish).
+- **Summary:** result, accuracy and up to three moves that decided the game, each with an explanation, **Show why** and **Try again**. Everything else is behind **All details**. One game cannot support a rating, so the summary shows none.
+- **Explanations** cover inaccuracies, mistakes, blunders and misses, for both sides. They only say what the board and the engine lines prove (a piece left unprotected, a lost exchange, a fork, a pin, a skewer, an uncovered attack, a mate, a missed capture or mate). When no reason can be proved they give the opponent's best reply with its line. English and Urdu texts are in `review-explain.js`; the panel uses the coach's caption language. The coach's recorded lines are not changed.
+- **Show why** plays the line on the board and goes back to the game. Tall phones show the explanation under the board, shorter ones behind a **Why** button.
+- **Great** is for the only good move when it had to be found. It is not given for taking back, taking something that is simply free, moving an attacked piece to safety, answering a check, the only legal move, mate in one or a safe promotion (`obviousMove`).
+- **Deeper check:** a Standard review looks again at inaccuracies and worse, great and brilliant moves, and moves close to a label boundary, both sides of each move, up to depth 18. `deepPlan` picks the order and the whole pass stops after about 40 seconds (`RV_DEEP_MS`), so long games get fewer positions rejudged.
+
 ## Learn course
 36 lessons in 7 units (pieces, rules, checkmate patterns, tactics, openings, endgames, strategy). The original 17 live in `game/coach/lessons.json` (voiced, audio-validated). Everything newer is written in a compact format in `game/coach/lessons-src.js` and built with:
 ```sh
