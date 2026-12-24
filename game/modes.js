@@ -18,6 +18,10 @@
       pic: () => pic([[1, 3, 'white_king'], [4, 0, 'black_king']], [[2, 1], [3, 1], [2, 2], [3, 2]], [1, 3, 2, 2]),
       how: ['All the normal rules of chess apply, and checkmate still wins.', 'You also win at once when your king reaches d4, e4, d5 or e5. These four squares have a thin frame on the board.',
         'Your king may not step into check to get there.', 'The fewer pieces are left, the easier the walk. Watch the other king too.'] },
+    { id: 'zh', name: 'Crazyhouse', line: 'Pieces you capture become yours, and you can drop them back on the board.',
+      pic: () => pic([[4, 0, 'black_king'], [3, 1, 'black_pawn'], [4, 1, 'black_pawn'], [1, 3, 'white_knight']], [[2, 1]], [1, 3, 2, 1]),
+      how: ['A piece you capture changes colour and goes to your hand, the row beside the board.', 'Instead of moving, you may drop a piece from your hand on any empty square: tap it, then tap the square, or drag it there. A drop may block a check or give mate.',
+        'Pawns cannot be dropped on the first or last rank.', 'A promoted piece turns back into a pawn when it is captured.', 'Checkmate wins, but it only counts if no drop can stop it.'] },
   ];
   const get = (id) => LIST.find((m) => m.id === (id || '')) || LIST[0];
   const name = (id) => get(id).name;

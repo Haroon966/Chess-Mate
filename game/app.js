@@ -40,7 +40,7 @@ const last = () => positions[positions.length - 1];
 const lesson = () => !!(window.CoachUI && CoachUI.lessonActive());
 // An illegal move that both players carried on from (pgn.js illegalMove): the reason in words, or '' for any other half-move k of the game.
 const illegalAt = (k) => { const l = typeof exOn === 'function' && exOn() ? explore.stash.moves : moves; return (l && l[k] && l[k].illegal) || ''; };
-const variantOn = () => !!(cfg.variant && window.GameModes); // another game mode (variants.js, modes-game.js): king of the hill ...
+const variantOn = () => !!(cfg.variant && window.GameModes); // another game mode (variants.js, modes-game.js): king of the hill, crazyhouse
 const illegalMark = (k) => (illegalAt(k) ? `<span class="mill" title="${esc(illegalAt(k))}">Illegal</span>` : '');
 const illegalLine = (k, san) => (illegalAt(k) ? `<div class="millwhy"><b>${esc(san)}</b> is illegal. ${esc(illegalAt(k))}</div>` : '');
 
@@ -394,6 +394,7 @@ function avatarOf(c) {
 function renderBar(el, c, board) {
   const caps = capturedBy(board, c).map((t) => `<img src="pieces/${COLOR[c === 'w' ? 'b' : 'w']}_${NAME[t]}.png">`).join('');
   const diff = material(board, c) - material(board, c === 'w' ? 'b' : 'w');
+  if (variantOn()) { const h = GameModes.bar(c, board); if (h != null) { el.innerHTML = `${avatarOf(c)}${nameOf(c)}${h}${clk ? `<div class="clock" data-c="${c}">0:00</div>` : ''}`; return; } }
   el.innerHTML = `${avatarOf(c)}${nameOf(c)}<div class="caps">${caps}${diff > 0 ? `<span class="adv">+${diff}</span>` : ''}</div>${clk ? `<span class="clk-low" data-c="${c}" hidden>Low time</span><div class="clock" data-c="${c}">0:00</div>` : rvPlyClock(c)}`;
 }
 
@@ -557,7 +558,7 @@ function slideImg(toSq, fromSq) {
   an.onfinish = () => { img.style.zIndex = ''; };
 }
 function animate(m, rev) {
-  if (!m || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!m || m.drop || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (!rev) { slideImg(m.to, m.from); if (m.flag === 'castleK') slideImg(m.to - 1, m.to + 1); else if (m.flag === 'castleQ') slideImg(m.to + 1, m.to - 2); }
   else { slideImg(m.from, m.to); if (m.flag === 'castleK') slideImg(m.to + 1, m.to - 1); else if (m.flag === 'castleQ') slideImg(m.to - 2, m.to + 1); }
 }
@@ -659,6 +660,7 @@ function setupInput() {
     const c0 = cur(); noAnimNext = true; selected = d.from; click(to); noAnimNext = false;
     if (cur() === c0 && selected === -1 && (exCan() || (!over && atLatest())) && !premove && !$('promo').style.display.includes('flex')) { selected = d.from; render(); }
   };
+  if (window.GameModes) GameModes.setup();
   board.addEventListener('pointerup', end); board.addEventListener('pointercancel', end);
   board.addEventListener('lostpointercapture', (e) => { if (drag && drag.id === e.pointerId && !drag.started) drag = null; });
   // keyboard: arrows move the cursor, Enter/Space selects / moves (same path as a click)

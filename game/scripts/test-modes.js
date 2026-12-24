@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* The other game modes in a browser (Playwright global module + system Chrome / chromium):
- *   node game/scripts/test-modes.js [--only koth] [--shots <dir>]
+ *   node game/scripts/test-modes.js [--only koth,zh,standard] [--shots <dir>]
  * For each mode on phones and in landscape: the choice on Play and Two players, "How it works", a game against a bot, a game for two on
  * one phone, the result, history, stepping through, reload, layout (no sideways scroll, 44 px targets). Exit code 1 when a check fails.
  */
@@ -45,7 +45,8 @@ const PHONE = [360, 640], SIZES = [[320, 568], [360, 640], [390, 844], [640, 360
     return p;
   }
   const seen = { chessModesSeen: { koth: 1, zh: 1, fog: 1 } };
-  const F = (mode, fen, o) => `game.html?new=${o || 'two'}&variant=${mode}` + (fen ? '&fen=' + encodeURIComponent(fen) : '');
+  const F = (mode, o) => `game.html?new=${o || 'two'}&variant=${mode}`;
+  const from = (p, fen) => p.evaluate((f) => newGame(f), fen); // the same game from another position
   // ---- the same for every mode: Play page and Two players page -> choice -> game, first-time rules
   async function choose(id, name, extra) {
     for (const [file, row, store] of [['play.html', '#bkMode', 'chessMode'], ['two-player.html', '#ckMode', 'chessModeTwo']]) {
@@ -101,7 +102,7 @@ const PHONE = [360, 640], SIZES = [[320, 568], [360, 640], [390, 844], [640, 360
       await history(p, 'King of the hill'); await p.end();
     }
     { // against a bot: resign, new game, clock, draw offer
-      const p = await phone(PHONE, seen); p.what = 'koth bot'; await p.open(F('koth', null, 'bot') + '&bot=chloe&color=w&tc=5%2B0'); await p.mv('e2', 'e4');
+      const p = await phone(PHONE, seen); p.what = 'koth bot'; await p.open(F('koth', 'bot') + '&bot=chloe&color=w&tc=5%2B0'); await p.mv('e2', 'e4');
       await p.waitForFunction(() => moves.length >= 2, null, { timeout: 20000 }); log(p.what + ': bot answers', true, (await state(p)).sans); await p.mv('d2', 'd4'); await p.waitForFunction(() => moves.length >= 4, null, { timeout: 20000 });
       log(p.what + ': clock runs', await p.evaluate(() => clk && clk.run === 'w')); await p.evaluate(() => takeback()); log(p.what + ': take back undoes both moves', (await state(p)).n === 2);
       await p.evaluate(() => offerDraw()); await sleep(100); log(p.what + ': bot answers a draw offer', /draw/.test(await p.textContent('#toast')));
@@ -113,6 +114,52 @@ const PHONE = [360, 640], SIZES = [[320, 568], [360, 640], [390, 844], [640, 360
     { // layouts
       for (const s of SIZES) { const p = await phone(s, seen); p.what = 'koth ' + s.join('x'); await p.open(F('koth')); await p.mv('e2', 'e4'); await p.layout('board'); if (s[0] === 640) await p.shot('koth-9-landscape'); await p.end(); }
     }
+  };
+  T.zh = async () => {
+    await choose('zh', 'Crazyhouse');
+    const HAND = (p, c, t) => `.hand [data-h="${64 + 'PNBRQ'.indexOf(t)}"]`, box = (c) => `#${c === 'w' ? 'botBar' : 'topBar'}`;
+    const tapHand = async (p, c, t) => { const r = await p.locator(`${box(c)} ${HAND(p, c, t)}`).boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await sleep(60); };
+    const dragHand = async (p, c, t, to, stop) => {
+      const r = await p.locator(`${box(c)} ${HAND(p, c, t)}`).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2, [u, v] = await p.xy(to), s = await p.context().newCDPSession(p);
+      const e = (type, q) => s.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q[0], y: q[1] }] : [] });
+      await e('touchStart', [x, y]); for (let k = 1; k <= 6; k++) await e('touchMove', [x + (u - x) * k / 6, y + (v + 48 - y) * k / 6]); if (stop) await stop(); await e('touchEnd'); await sleep(80);
+    };
+    {
+      const p = await phone(PHONE, seen); p.what = 'zh two players'; await p.open(F('zh') + '&tc=5%2B0');
+      log(p.what + ': both hands start empty', await p.evaluate(() => document.querySelectorAll('.hp.none:disabled').length === 10));
+      for (const [a, b] of [['e2', 'e4'], ['d7', 'd5'], ['e4', 'd5'], ['d8', 'd5']]) await p.mv(a, b);
+      log(p.what + ': captured pawns are in the hands', await p.evaluate(() => last().hand.w[0] === 1 && last().hand.b[0] === 1 && document.querySelector('#botBar .hp b').textContent === '1'));
+      log(p.what + ': only the side to move can use its hand', await p.evaluate(() => document.querySelector('#topBar .hp').disabled && !document.querySelector('#botBar .hp').disabled));
+      await tapHand(p, 'w', 'P'); log(p.what + ': the squares for a pawn drop are marked, not the first and last rank', await p.evaluate(() => { const l = [...document.querySelectorAll('.sq.hint')].map((e) => +e.dataset.i); return l.length === 33 && !l.some((i) => i < 8 || i > 55); }), await p.evaluate(() => document.querySelectorAll('.sq.hint').length));
+      await p.shot('zh-4-mid-game'); await tapHand(p, 'w', 'P'); log(p.what + ': a second tap puts it back', await p.evaluate(() => selected === -1 && !document.querySelector('.sq.hint')));
+      await tapHand(p, 'w', 'P'); await p.tapSq('e4'); log(p.what + ': tap, then square', await p.evaluate(() => sans[4] === 'P@e4' && last().board[36] === 'wP' && !last().hand.w[0]), await p.evaluate(() => sans.join(' ')));
+      await dragHand(p, 'b', 'P', 'd3', async () => p.shot('zh-4b-drag')); log(p.what + ': drag to a square', await p.evaluate(() => sans[5] === 'P@d3' && !document.getElementById('ghost')), await p.evaluate(() => sans.join(' ')));
+      await p.mv('c2', 'd3'); await p.mv('d5', 'd3'); await p.mv('f1', 'd3'); log(p.what + ': the queen is in the hand', await p.evaluate(() => last().hand.w.join() === '1,0,0,0,1'));
+      await dragHand(p, 'b', 'P', 'e4'); log(p.what + ': a drop on a piece is refused, the piece stays chosen', await p.evaluate(() => moves.length === 9 && selected === 64)); await tapHand(p, 'b', 'P');
+      await p.evaluate(() => takeback()); log(p.what + ': take back empties the hand again', await p.evaluate(() => last().hand.w.join() === '1,0,0,0,0' && last().board[43] === 'bQ')); await p.mv('f1', 'd3'); await p.mv('a7', 'a6');
+      await p.reload(); await p.waitForFunction(() => typeof positions !== 'undefined' && positions); await sleep(200); log(p.what + ': hands and drops come back after closing', await p.evaluate(() => moves.length === 10 && last().hand.w.join() === '1,0,0,0,1' && sans[4] === 'P@e4'));
+      await p.evaluate(() => { document.querySelector('#botBar [data-h="68"]').focus(); }); await p.keyboard.press('Enter'); await p.evaluate(() => { const c = document.getElementById('board').children; kbSq = 19; c[19].focus(); }); const aria = await p.evaluate(() => document.getElementById('board').children[19].getAttribute('aria-label'));
+      await p.keyboard.press('Enter'); log(p.what + ': keyboard drop', await p.evaluate(() => sans[10] === 'Q@d6') && /legal move/.test(aria), aria + ', ' + await p.evaluate(() => sans[10]));
+      await p.evaluate(() => goto(4)); log(p.what + ': earlier positions show the hands of then', await p.evaluate(() => document.querySelector('#botBar .hp b').textContent === '1' && document.querySelector('#botBar .hp').disabled)); await p.end();
+    }
+    {
+      const p = await phone(PHONE, seen); p.what = 'zh result'; await p.open(F('zh')); await from(p, '6k1/5ppp/8/8/8/8/8/4K2R[R] w - -'); await tapHand(p, 'w', 'R'); await p.tapSq('e8'); await sleep(900);
+      const s = await state(p); log(p.what + ': mate by a drop', s.over && s.sans === 'R@e8#' && /Checkmate/.test(s.text), JSON.stringify(s)); await p.shot('zh-5-result');
+      const pgn = await p.evaluate(() => PGN.build(currentGame())); log(p.what + ': PGN', /\[Variant "Crazyhouse"\]/.test(pgn) && /R@e8#/.test(pgn), pgn.split('\n').slice(-2).join(' '));
+      log(p.what + ': the PGN loads again', await p.evaluate((t) => { closeModal(); importText(t); return cfg.variant === 'zh' && over && sans[0] === 'R@e8#'; }, pgn)); await p.end();
+    }
+    { // a short whole game, for My Games
+      const p = await phone(PHONE, seen); p.what = 'zh history'; await p.open(F('zh')); for (const [a, b] of [['e2', 'e4'], ['d7', 'd5'], ['e4', 'd5'], ['d8', 'd5']]) await p.mv(a, b); await tapHand(p, 'w', 'P'); await p.tapSq('d6');
+      await p.evaluate(() => setResult({ winner: 'w', kind: 'resign', text: 'Black resigned: White wins' })); await sleep(300); await history(p, 'Crazyhouse'); await p.end();
+    }
+    {
+      const p = await phone(PHONE, seen); p.what = 'zh bot'; await p.open(F('zh', 'bot') + '&bot=tariq&color=w&tc=10%2B0'); await from(p, 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR[Nq] w KQkq -'); await p.mv('e4', 'd5');
+      await p.waitForFunction(() => moves.length >= 2, null, { timeout: 20000 }); log(p.what + ': bot answers', true, (await state(p)).sans); log(p.what + ': its hand cannot be touched', await p.evaluate(() => !document.querySelector('#topBar [data-h]')));
+      await tapHand(p, 'w', 'N'); await p.evaluate(() => click(legalNow.find((m) => m.drop === 'N').to)); await p.waitForFunction(() => moves.length >= 4, null, { timeout: 20000 }); log(p.what + ': bot answers a drop', true, (await state(p)).sans); await p.shot('zh-6-bot'); await p.end();
+    }
+    for (const s of SIZES) { const full = 'r1b1k2r/ppp2ppp/8/8/8/8/PPP2PPP/R1B1K2R[QRBNPPPqrbnpp] w - -';
+      for (const o of ['two', 'bot']) { const p = await phone(s, seen); p.what = `zh ${o} ${s.join('x')}`; await p.open(F('zh', o) + '&bot=zain&color=w&tc=' + encodeURIComponent('10+0')); await from(p, full); await p.layout('board, full hands, clock');
+        log(p.what + ': the bars fit', await p.evaluate(() => ['topBar', 'botBar'].every((i) => { const b = document.getElementById(i); return b.scrollWidth <= b.clientWidth + 1 && [...b.children].filter((e) => e.getClientRects().length).every((e) => e.getBoundingClientRect().right <= innerWidth + 1); }))); await p.shot(`zh-9-${o}-${s.join('x')}`); await p.end(); } }
   };
   T.standard = async () => { // nothing of the modes shows in standard chess, and a game saved before the modes existed still opens
     const old = { v: 1, ana: false, id: 'old1', mode: 'bot', bot: 'chloe', human: 'w', color: 'w', tc: null, fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', flipped: false, moves: [[52, 36, null], [12, 28, null]], clk: null, result: null, fl: {} };
