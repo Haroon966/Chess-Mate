@@ -2,13 +2,8 @@
  *
  * OFFER NAMES the UI receives (event.offers), by function:
  *   explainIllegal : []  |  ['hint'] (illegal.repeat_offender, or any illegal when ctx.illegalStreak >= 3)
- *   preMove  (move NOT committed yet; use 'retry' = cancel move):
- *       warn.hangs_piece / warn.blunder_queen / warn.walks_into_mate / warn.missed_mate_confirm /
- *       warn.repetition_draw / warn.fifty_move : ['retry','better_move','continue_anyway']
- *       warn.stalemate_trap                    : ['retry','better_move']   (data.betterMove = {move,san})
- *       returns null when nothing to warn about (and always null in 'serious' unless ctx.warnStalemate).
  *   afterMove (move already committed; use 'takeback'):
- *       move.blunder / move.mistake / move.missed_mate / move.bad_trade(mistake-level): ['takeback','better_move']
+ *       move.blunder / move.mistake / move.missed_mate / move.bad_trade(mistake-level) / move.hung.*: ['takeback','better_move']
  *       with ctx.takebacks >= 3 and a mistake/blunder: id 'encourage.after_mistake', ['takeback','lower_bot']
  *       all other events: []
  *   afterOpponentMove : [] (opp.blunder_chance / move.mate_in_one_available: ['show_move'])
@@ -16,7 +11,7 @@
  *   hint              : tier1 [] ; tier2 ['show_move'] ; tier3 []   (event.move set on tier 2 and 3)
  * DEEP JUDGEMENT (additive): `await Coach.afterMoveDeep(before, move, after, ctx)` = afterMove judged by a worker search (Bot.evaluate, multipv 3)
  * on the win-% scale of review-core.js (best<=0.5, good<=2, ok<=5, inaccuracy<=10, mistake<=20, else blunder); falls back to the static judgement.
- * `Coach.prefetch(state)` warms the analysis while the user thinks; preMove stays synchronous/fast (depth 3). `Coach.setAnalyzer(fn)` overrides the search.
+ * `Coach.prefetch(state)` warms the analysis while the user thinks. Nothing judges a move before it is played. `Coach.setAnalyzer(fn)` overrides the search.
  * Extras beyond SPEC (additive): Coach.reset(), Coach.loadData(obj), optional 4th arg ctx on explainIllegal,
  * event.data.followups on gameEnd, ctx.startState / ctx.halfmoveClock for repetition & 50-move bookkeeping.
  */
@@ -83,7 +78,6 @@
   // ------------------------------------------------------------------ text / events
   const GENERIC = {
     illegal: ['That move is not allowed. Try another one.', 'یہ چال allowed نہیں ہے۔ کوئی اور Move آزمائیں۔'],
-    warn: ['Careful with that move.', 'اس Move میں احتیاط کریں۔'],
     move: ['Move played.', 'Move ہو گئی۔'],
     hint: ['Think about checks, captures and threats.', 'Check، Capture اور threats کے بارے میں سوچیں۔'],
     end: ['The game is over.', 'کھیل ختم ہو گیا۔'],
@@ -125,7 +119,7 @@
     }).replace(/ {2,}/g, ' ').trim();
   }
   function severityFor(id) {
-    if (/^(warn\.|move\.blunder|illegal\.repeat|opp\.check|status\.opp_threatens)/.test(id)) return 'danger';
+    if (/^(move\.blunder|move\.hung\.|illegal\.repeat|opp\.check|status\.opp_threatens)/.test(id)) return 'danger';
     if (/^(illegal\.|move\.mistake|move\.missed|move\.bad_trade|move\.early_queen|move\.inaccuracy|move\.repeat|status\.|opp\.threat|opp\.captured)/.test(id)) return 'warn';
     if (/^(move\.(brilliant|best|good|ok|capture|good_trade|check|castle|promotion|en_passant|center|develop)|encourage|end\.win)/.test(id)) return 'praise';
     return 'info';
@@ -364,106 +358,6 @@
     return { id: 'illegal.blocked_path' };
   }
 
-  // ------------------------------------------------------------------ pre-move warnings
-  function aheadScore(state, color, best) {
-    return Math.max(matDiff(state.board, color), best ? best.score * (state.turn === color ? 1 : -1) : -9e9);
-  }
-  function bestNonStalemating(state) {
-    const mate = C.mateInOneMoves(state);
-    if (mate.length) return { move: mate[0], mate: true };
-    const ranked = analyze(state, 2).ranked.filter((r) => {
-      const ns = C.apply(state, r.move);
-      const st = C.status(ns);
-      return st !== 'stalemate' && st !== 'insufficient';
-    });
-    return ranked[0] ? { move: ranked[0].move, mate: false } : null;
-  }
-  function preMove(state, move, ctx) {
-    try { return preMoveImpl(state, move, ctx || {}); } catch (e) { return null; }
-  }
-  function preMoveImpl(state, move, ctx) {
-    const cf = conf(ctx), user = state.turn;
-    const after = C.apply(state, move);
-    const st = C.status(after);
-    if (st === 'checkmate') return null;
-    const mine = moveData(state, move);
-    const better = (extra) => Object.assign(mine, extra);
-    const arrowsBest = (bm) => (bm ? [{ from: bm.from, to: bm.to, kind: 'best' }] : []);
-    const std = ['retry', 'better_move', 'continue_anyway'];
-
-    // 1. stalemate trap (also for 'serious' when requested)
-    if (st === 'stalemate' && (cf.level !== 'serious' || ctx.warnStalemate)) {
-      if (matDiff(state.board, user) >= 300 || ctx.warnStalemate) {
-        const bm = bestNonStalemating(state);
-        const data = better({ kind: 'stalemate_trap', betterMove: bm ? { move: bm.move, san: san(state, bm.move), mate: bm.mate } : null });
-        return say('warn.stalemate_trap', { piece: mine.piece, to: sqName(move.to), san: mine.san }, {
-          offers: ['retry', 'better_move'], data,
-          highlight: { squares: [move.from, move.to], arrows: arrowsBest(bm && bm.move) }, move: bm && bm.move || undefined,
-        });
-      }
-    }
-    if (cf.level === 'serious') return null;
-    const learn = cf.level === 'learn';
-
-    // 2. draws by repetition / 50-move while ahead
-    const rp = replay(ctx);
-    if (rp) {
-      const cnt = rp.positions.filter((p) => key(p) === key(after)).length + 1;
-      const isReset = state.board[move.to] || pieceOf(state.board, move.from) === 'P';
-      const clock = isReset ? 0 : rp.clock + 1;
-      const adv = matDiff(after.board, user);
-      if (cnt >= 3 && adv >= 200) {
-        return say('warn.repetition_draw', mine, { offers: std, data: better({ kind: 'repetition', count: cnt }), highlight: { squares: [move.from, move.to], arrows: [] } });
-      }
-      if (clock >= 100 && adv >= 200) {
-        return say('warn.fifty_move', mine, { offers: std, data: better({ kind: 'fifty' }), highlight: { squares: [move.from, move.to], arrows: [] } });
-      }
-    }
-
-    // 3. missed mate in one
-    const mates = C.mateInOneMoves(state);
-    if (mates.length && !mates.some((m) => m.from === move.from && m.to === move.to && m.promo === move.promo)) {
-      const bm = mates[0];
-      return say('warn.missed_mate_confirm', mine, { offers: std, data: better({ kind: 'missed_mate', best: mvInfo(state, bm) }),
-        highlight: { squares: [move.from, move.to], arrows: arrowsBest(bm) }, move: bm });
-    }
-
-    const a = analyze(state, 3);
-    const played = a.ranked.find((r) => r.move.from === move.from && r.move.to === move.to && r.move.promo === move.promo);
-    const loss = played && a.best ? Math.min(5000, Math.max(0, a.best.score - played.score)) : 0;
-    const bestInfo = a.best ? mvInfo(state, a.best.move) : null;
-    const hl = (extra) => ({ squares: [move.from, move.to].concat(extra || []), arrows: arrowsBest(a.best && a.best.move) });
-    const allLose = a.best && a.best.score <= -90000;
-
-    // 4. walking into mate in one
-    if (!allLose && C.hasMateInOne(after)) {
-      const mm = C.hasMateInOne(after);
-      return say('warn.walks_into_mate', mine, { offers: std, data: better({ kind: 'walks_into_mate', best: bestInfo, loss, mateMove: mvInfo(after, mm) }),
-        highlight: { squares: [move.from, move.to], arrows: [{ from: mm.from, to: mm.to, kind: 'threat' }].concat(arrowsBest(a.best && a.best.move)) }, move: a.best && a.best.move });
-    }
-
-    // 5. hanging pieces (engine must agree it costs something)
-    const thr = learn ? 200 : 300;
-    if (loss >= (learn ? 100 : 150)) {
-      const captured = state.board[move.to] ? VAL[state.board[move.to][1]] : move.flag === 'ep' ? 100 : 0;
-      const hang = hangingPieces(after, user, thr).map((h) => (h.sq === move.to ? Object.assign(h, { loss: h.loss - captured }) : h)).filter((h) => h.loss >= thr);
-      if (hang.length) {
-        const h = hang.sort((x, y) => y.loss - x.loss)[0];
-        const attackers = C.attackersOf(after.board, h.sq, opp(user));
-        const data = better({ kind: 'hangs', hangPiece: h.type, hangSquare: sqName(h.sq), hangLoss: h.loss, best: bestInfo, loss, movedPiece: h.sq === move.to });
-        const arrows = attackers.slice(0, 2).map((x) => ({ from: x.sq, to: h.sq, kind: 'threat' })).concat(arrowsBest(a.best && a.best.move));
-        const params = { piece: h.type, square: sqName(h.sq), san: mine.san, to: sqName(h.sq) };
-        if (h.type === 'Q' && h.sq === move.to) {
-          return say('warn.blunder_queen', params, { offers: std, data, highlight: hl([h.sq]), move: a.best && a.best.move });
-        }
-        const ev = say('warn.hangs.' + PNAME[h.type], params, { fallbackIds: ['warn.hangs_piece'], offers: std, data, highlight: { squares: [h.sq].concat([move.from]), arrows }, move: a.best && a.best.move });
-        ev.id = 'warn.hangs_piece';
-        return ev;
-      }
-    }
-    return null;
-  }
-
   // ------------------------------------------------------------------ move quality
   function qualityOf(loss) {
     if (loss <= 10) return 'best';
@@ -680,6 +574,14 @@
       } else add(effQ === 'best' ? 40 : effQ === 'good' ? 30 : 20, 'move.' + effQ, md, { data: baseData(great ? { quality: 'great' } : {}), filler: true, highlight: { squares: [move.from, move.to], arrows: [] } });
     }
 
+    // a piece left hanging although the move is not a mistake on the win-% scale (e.g. far ahead anyway): say so instead of a filler or praise
+    if (!missedMate && !brilliant && !allowsMate && !bigLoss && loss >= (learn ? 100 : 150)) {
+      const thr = learn ? 200 : 300, gained = captured ? VAL[captured] : 0;
+      const h = hangingPieces(after, user, thr).map((x) => (x.sq === move.to ? Object.assign(x, { loss: x.loss - gained }) : x)).filter((x) => x.loss >= thr).sort((x, y) => y.loss - x.loss)[0];
+      if (h) add(64, 'move.hung.' + PNAME[h.type], md, { offers: ['takeback', 'better_move'], data: baseData({ hangPiece: h.type, hangSquare: sqName(h.sq), hangLoss: h.loss }),
+        highlight: { squares: [move.from, h.sq], arrows: C.attackersOf(after.board, h.sq, opp(user)).slice(0, 2).map((x) => ({ from: x.sq, to: h.sq, kind: 'threat' })).concat(arrowBest) }, move: bestE && bestE.move });
+    }
+
     // missed free capture
     if (!missedMate && loss >= 100 && !bigLoss) {
       const fc = a.ranked.find((r) => before.board[r.move.to] && VAL[before.board[r.move.to][1]] >= 300 &&
@@ -700,8 +602,7 @@
     if (move.flag === 'castleK' || move.flag === 'castleQ') add(54, 'move.castle', md, { data: baseData({ side: move.flag === 'castleK' ? 'short' : 'long' }) });
     if (move.flag === 'ep') add(56, 'move.en_passant', md, { data: baseData() });
     if (move.promo) {
-      if (move.promo !== 'Q') add(63, 'move.promotion_choice', Object.assign({}, md, { piece: move.promo }), { data: baseData({ promo: move.promo }), fallbackIds: ['move.promotion'] });
-      else add(62, 'move.promotion', md, { data: baseData({ promo: 'Q' }) });
+      add(62, 'move.promotion', md, { data: baseData({ promo: move.promo }) }); // 'move.promotion_choice' asks for the piece, so it only fits before the move (picker)
     }
 
     // opening principles
@@ -747,7 +648,6 @@
     let sev = null;
     if (learn) { const s = severityFor(top.id); if (s === 'danger') sev = 'warn'; }
     const ev = say(top.id, top.params, { offers: o.offers, data: o.data, highlight: o.highlight, move: o.move, fallbackIds: o.fallbackIds, severity: sev || undefined });
-    if (top.id === 'move.promotion_choice') ev.data.usedFallbackPromotion = ev.data.missingLine;
     return ev;
   }
   function teachFor(after, user) {
@@ -977,7 +877,7 @@
     } catch (e) { return []; }
   }
 
-  const Coach = { load, loadData, afterMoveDeep, judgeMove, deepEval, prefetch, setAnalyzer, configure, reset, explainIllegal, preMove, afterMove, afterOpponentMove, gameEnd, hint, bestMove, say, spokenMove, san,
+  const Coach = { load, loadData, afterMoveDeep, judgeMove, deepEval, prefetch, setAnalyzer, configure, reset, explainIllegal, afterMove, afterOpponentMove, gameEnd, hint, bestMove, say, spokenMove, san,
     _internal: { wpQuality, wpLoss, winPct, analyze, hangingPieces, qualityOf, sqName, replay, cfg, mem } };
   if (typeof module !== 'undefined' && module.exports) module.exports = Coach; else root.Coach = Coach;
 })(typeof window !== 'undefined' ? window : this);

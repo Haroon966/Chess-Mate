@@ -35,8 +35,8 @@
     hist: { en: 'History', ur: 'پچھلی باتیں' }, lessons: { en: 'Lessons', ur: 'اسباق' },
     placeholder: { en: 'Ready when you are. Make a move!', ur: 'تیار ہیں؟ اپنی Move کریں!' },
     noCoach: { en: 'Coach is not available right now.', ur: 'کوچ ابھی دستیاب نہیں۔' },
-    o_takeback: { en: 'Take back', ur: 'Take back کریں' }, o_retry: { en: 'Retry', ur: 'دوبارہ کوشش' },
-    o_better_move: { en: 'Show better move', ur: 'بہتر Move دکھائیں' }, o_continue_anyway: { en: 'Continue anyway', ur: 'پھر بھی جاری رکھیں' },
+    o_takeback: { en: 'Take back', ur: 'Take back کریں' },
+    o_better_move: { en: 'Show better move', ur: 'بہتر Move دکھائیں' },
     o_hint: { en: 'Hint', ur: 'Hint' }, o_lower_bot: { en: 'Lower bot level', ur: 'Bot لیول کم کریں' }, o_show_move: { en: 'Show move', ur: 'Move دکھائیں' },
     suggested: { en: 'Suggested move', ur: 'تجویز کردہ Move' }, botSet: { en: 'Bot level is now', ur: 'Bot لیول اب ہے' },
     lessonsT: { en: 'Lessons', ur: 'اسباق' }, free: { en: '♟ Free play', ur: '♟ Free play' }, back: { en: 'Lessons', ur: 'اسباق' },
@@ -158,15 +158,15 @@
         } catch (e) { fin(false); }
       });
     }
+    hush() { this.stop(); this.blocked = null; this.lastCount = 0; } // a text-only line replaces the one being spoken
     resumeBlocked() { const b = this.blocked; if (b) { this.blocked = null; this.speak(b.clips, b.coach, b.lang); } }
   }
   const audio = new CoachAudio();
 
   // ---------- state ----------
   let cfg = null, coachLoaded = false, ready = false, inited = false;
-  const G = { takebacks: 0, illegalStreak: 0, hintTier: 0, lastAct: Date.now(), idleN: 0, welcomed: false, blockedAt: 0, firstGame: true, epoch: 0, humanP: null };
-  let pending = null;            // a legal move held back by a pre-move warning
-  const ST = { ev: null, offersUsed: false, note: '', hist: [], histOpen: false };
+  const G = { takebacks: 0, illegalStreak: 0, hintTier: 0, lastAct: Date.now(), idleN: 0, welcomed: false, blockedAt: 0, firstGame: true, epoch: 0, humanP: null, bad: null }; // bad: {ev, voice} the message about the player's last bad move, kept on screen through the bot's reply
+  const ST = { ev: null, at: 0, offersUsed: false, note: '', hist: [], histOpen: false };
   const T = { squares: [], arrows: [], flash: [] };   // transient highlights (events/hints)
   const P = { squares: [], tapped: [] };               // persistent highlights (lesson step)
   const L = { active: false, saved: null, data: null, loading: null, lesson: null, idx: 0, step: null, done: false, tapped: new Set(), wrong: 0, hints: 0, tok: 0, carry: 0, skipped: false, err: false, autoId: 0, autoT: 0, replyPending: false, nextT: 0, tick: 0, run: null, res: {} };
@@ -233,7 +233,7 @@
     let h = ''; const sq = (i, cls) => { if (i == null || i < 0 || i > 63) return; const p = bpos(i); h += `<div class="hlsq ${cls}" style="left:${p.c * 12.5}%;top:${p.r * 12.5}%"></div>`; };
     P.squares.forEach((i) => sq(i, 'lesson')); P.tapped.forEach((i) => sq(i, 'ok'));
     T.squares.forEach((i) => sq(toIdx(i), 'info')); T.flash.forEach((i) => sq(i, 'bad'));
-    const col = { best: '#7fc24b', threat: '#e0443e', pending: '#eda22b' };
+    const col = { best: '#7fc24b', threat: '#e0443e' };
     let svg = '';
     T.arrows.forEach((a) => {
       const f = bpos(toIdx(a.from)), to = bpos(toIdx(a.to)), c = col[a.kind] || col.best;
@@ -259,14 +259,18 @@
 
   // ---------- bubble ----------
   function evCaption(ev) { return ev && ev.caption ? (CL() === 'ur' && ev.caption.ur ? ev.caption.ur : ev.caption.en || '') : ''; }
+  const isGreeting = (ev) => !!ev && /^session\./.test(ev.id || ''); // welcome, new game, level, colour, new coach, goodbye
+  // Greetings are text only: they are never spoken on their own, only by the replay button (and "Hear voice" in the picker). Resolves like audio.speak.
   function show(ev, o) {
     o = o || {};
     if (!ev) return;
+    ST.at = Date.now();
     ST.ev = ev; ST.offersUsed = false; ST.note = o.note || '';
     if (ev.caption) { ST.hist.push({ en: ev.caption.en || '', ur: ev.caption.ur || '' }); if (ST.hist.length > 6) ST.hist.shift(); }
     if (!o.keepHL) setT(ev.highlight);
     renderBubble();
-    if (!o.silent && !S.off) audio.speak(ev.speak || [], S.coach, S.voice);
+    if (isGreeting(ev)) audio.hush();
+    else if (!o.silent && !S.off) return audio.speak(ev.speak || [], S.coach, S.voice);
   }
   // icon button with an accessible name and (English only; Urdu text would break the 12px floor) a visible label
   function tb(id, ic, label) { label = String(label).replace(/^[^\p{L}]+/u, '').trim() || String(label); return `<button class="cbb" id="${id}" type="button" aria-label="${esc(label)}" title="${esc(label)}"><span class="cbi" aria-hidden="true">${ic}</span>${CL() === 'ur' ? '' : `<small>${H(label)}</small>`}</button>`; }
@@ -336,17 +340,14 @@
   }
   function onOffer(k) {
     const ev = ST.ev;
-    if (k === 'takeback' || k === 'retry') {
-      if (pending) { pending = null; selected = -1; clearT(); ST.offersUsed = true; renderBubble(); render(); }
-      else { ST.offersUsed = true; renderBubble(); if (k === 'takeback') takeback(); }
-    } else if (k === 'continue_anyway') {
-      const p = pending; pending = null; ST.offersUsed = true; clearT(); renderBubble();
-      if (p && legalNow.some((m) => m === p.move)) play(p.move);
+    if (k === 'takeback') {
+      ST.offersUsed = true; renderBubble();
+      if (thinking && typeof cancelBot === 'function') cancelBot(); // offered as soon as the move is judged, maybe before the bot has replied
+      takeback();
     } else if (k === 'better_move' || k === 'show_move') {
       const b = bestFor(ev); if (!b || !b.move) return;
       if (typeof window.noteAssist === 'function') window.noteAssist('hint'); // asked to see the best move: the bot game is unrated (rating.js)
       const arrows = [{ from: b.move.from, to: b.move.to, kind: 'best' }];
-      if (pending) arrows.push({ from: pending.move.from, to: pending.move.to, kind: 'pending' });
       setT({ squares: [b.move.from], arrows });
       ST.note = t('suggested') + ': ' + (b.san || (safe(() => Coach.san(cur(), b.move)) || '')); renderBubble();
     } else if (k === 'hint') { doHint(); }
@@ -375,40 +376,41 @@
   function attempt(m) {
     touch();
     if (L.active) return lessonMove(m);
-    pending = null;
-    if (hasCoach() && mode() !== 'two') {
-      sync();
-      const ev = safe(() => Coach.preMove(cur(), m, ctx({ warnStalemate: S.level === 'serious' })));
-      // The coach never blocks a legal move: a warning is shown after the move is played, with a Take back offer.
-      if (ev) G.preEv = ev.offers && ev.offers.length ? Object.assign({}, ev, { offers: ['takeback'] }) : ev;
-    }
+    // The coach never holds back, delays or judges a legal move here: it speaks up in onMove, once the move is on the board.
     play(m);
   }
   function onMove(before, m, next) {
-    touch(); G.hintTier = 0; pending = null; clearT();
+    touch(); G.hintTier = 0; clearT();
     const byHuman = botColor() ? before.turn === humanColor() : null;
     if (byHuman) G.illegalStreak = 0;
-    const pre = G.preEv; G.preEv = null;
+    if (byHuman !== false) { G.epoch++; G.humanP = null; G.bad = null; } // a verdict still running for an older move is dropped
     if (!hasCoach() || L.active) return;
     sync();
-    let ev = null;
-    const ep = byHuman === false ? G.epoch : ++G.epoch;
-    if (over) ev = safe(() => Coach.gameEnd(next, ctx()));
-    else if (byHuman === true && Coach.afterMoveDeep && S.level !== 'serious') {
-      // deeper (worker) judgement of the human's move; the verdict may take ~1s, the bot's reply comment waits for it
+    if (byHuman === true && !over) {
+      const ep = G.epoch;
+      if (S.level === 'serious') return; // serious: no comments on moves
+      // judged by a worker search (up to ~1s) while the bot already thinks; the bot's reply is played as usual and only its comment waits for the verdict
       const c = ctx();
-      const hp = Promise.resolve().then(() => Coach.afterMoveDeep(before, m, next, c)).catch(() => null)
-        .then((e) => { if (ep === G.epoch) { const x = e || pre; if (x) show(x); } if (G.humanP === hp) G.humanP = null; });
+      const hp = Promise.resolve().then(() => Coach.afterMoveDeep(before, m, next, c)).catch(() => null).then((e) => {
+        if (G.humanP === hp) G.humanP = null;
+        if (!e || ep !== G.epoch) return;
+        const voice = show(e); if (e.offers && e.offers.includes('takeback')) G.bad = { ev: e, voice };
+      });
       G.humanP = hp;
       return;
     }
-    else if (byHuman === true) ev = safe(() => Coach.afterMove(before, m, next, ctx())) || pre;
-    else if (byHuman === false) {
-      ev = safe(() => Coach.afterOpponentMove(before, m, next, ctx()));
-      if (!over && S.level !== 'serious' && Coach.prefetch && next.turn === humanColor()) safe(() => Coach.prefetch(next));
-      if (ev && G.humanP) { const hp = G.humanP; hp.then(() => { if (ep === G.epoch) show(ev); }); return; }
-    }
-    if (ev) show(ev);
+    const ep = G.epoch, ev = safe(() => (over ? Coach.gameEnd(next, ctx()) : byHuman === false ? Coach.afterOpponentMove(before, m, next, ctx()) : null));
+    if (!over && byHuman === false && S.level !== 'serious' && Coach.prefetch && next.turn === humanColor()) safe(() => Coach.prefetch(next));
+    if (!ev) return;
+    if (G.humanP) G.humanP.then(() => { if (ep === G.epoch) showReply(ev); }); else showReply(ev);
+  }
+  // The bot's reply must not wipe the message about the player's bad move: its comment is added below it, spoken after it, and Take back stays.
+  function showReply(ev) {
+    const bad = G.bad; G.bad = null;
+    if (!bad || ST.ev !== bad.ev || ST.offersUsed) { show(ev); return; }
+    const both = Object.assign(combine([bad.ev, ev]), { severity: bad.ev.severity, offers: bad.ev.offers, data: bad.ev.data, highlight: ev.highlight });
+    show(both, { silent: true });
+    Promise.resolve(bad.voice).then((n) => { if (n !== -1 && ST.ev === both && !S.off) audio.speak(ev.speak || [], S.coach, S.voice); });
   }
   function onIllegal(s, from, to) {
     touch();
@@ -425,17 +427,17 @@
     if (!hasCoach() || L.active || Date.now() - G.blockedAt < 4000) return;
     G.blockedAt = Date.now(); const ev = say('illegal.' + kind); if (ev) show(ev);
   }
-  function onSelect() { if (pending) { pending = null; clearT(); ST.offersUsed = true; renderBubble(); } }
+  function onSelect() {} // app.js hook, nothing to do: selecting a piece never changes what the coach shows
   function onTakeback() {
     touch(); if (L.active) return;
     G.epoch++; G.humanP = null;
-    G.takebacks++; G.hintTier = 0; pending = null; clearT();
+    G.takebacks++; G.hintTier = 0; G.bad = null; clearT();
     const ev = say('undo.done'); if (ev) show(ev);
   }
   function onPromoOpen() { if (L.active) return; const ev = say('move.promotion_choice'); if (ev) show(ev); }
-  function beforeNewGame() { if (L.active) leaveLessonState(); pending = null; }
+  function beforeNewGame() { if (L.active) leaveLessonState(); }
   function onNewGame() {
-    G.takebacks = 0; G.illegalStreak = 0; G.hintTier = 0; G.preEv = null; G.epoch++; G.humanP = null; pending = null; touch(); clearT();
+    G.takebacks = 0; G.illegalStreak = 0; G.hintTier = 0; G.epoch++; G.humanP = null; G.bad = null; touch(); clearT();
     if (!ready) return;
     greet();
     if (hasCoach() && mode() === 'bot' && S.level !== 'serious' && Coach.prefetch && cur().turn === humanColor()) safe(() => Coach.prefetch(cur()));
@@ -641,7 +643,7 @@
     if (L.active) { showMenu(); return; }
     if (typeof cancelBot === 'function') cancelBot();
     L.saved = safe(() => (Array.isArray(positions) ? { positions, moves, sans, evals, view, selected, legalNow, flipped, over, thinking } : null)); // null if host globals are not ready
-    L.active = true; pending = null; clearT(); P.squares = []; P.tapped = [];
+    L.active = true; clearT(); P.squares = []; P.tapped = [];
     document.body.classList.add('lesson', 'learn-mode'); setTitle(); syncNavLearn();
     setBlankBoard(); showMenu();
     loadLessons().then(() => { if (L.active && !L.step) showMenu(); });
@@ -713,9 +715,9 @@
     const target = pane.querySelector('.node.cur') || pane.querySelector('.node.done:last-of-type') || pane.querySelector('.node');
     const pathEl = pane.querySelector('.path');
     if (target) pane.scrollTop = target.offsetTop + pathEl.offsetTop - pane.clientHeight * 0.66;
-    // home caption: summary of the lesson you are about to take (do not clobber a greeting that is being spoken)
+    // home caption: summary of the lesson you are about to take (do not clobber a greeting that has just been shown)
     const nl = ls[nextIdx >= 0 ? nextIdx : 0];
-    if (nl && nl.summary && !(audio.speaking && ST.ev && /^session\./.test(ST.ev.id || ''))) {
+    if (nl && nl.summary && !(isGreeting(ST.ev) && Date.now() - ST.at < 6000)) {
       show({ id: 'lesson.home', severity: 'info', caption: { en: nl.summary.en || '', ur: nl.summary.ur || nl.summary.en || '' }, speak: [], offers: [] }, { silent: true, keepHL: true });
     } else renderBubble();
     renderLearnBar();
@@ -1077,6 +1079,6 @@
     reviewSay: (id, params) => { if (L.active || !hasCoach()) return false; const ev = say(id, params); if (!ev || (ev.data && ev.data.missingLine)) return false; show(ev); return true; },
     savedGame: () => L.saved, leaveLessons: () => { if (L.active) exitLessons(true); },
     lessonActive, lessonClick, openSetup, closeSetup, bidi, audio,
-    _state: () => ({ S, G, L, ST, T, P, pending, cfg, ready, coachLoaded }),
+    _state: () => ({ S, G, L, ST, T, P, cfg, ready, coachLoaded }),
   };
 })();

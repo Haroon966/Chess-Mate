@@ -12,7 +12,7 @@ State = `{board, turn:'w'|'b', castle:{wK,wQ,bK,bQ}, ep:index|-1}`. Move = `{fro
 A coach the user picks (4 coaches × 2 languages, see `coaches.json`), speaking pre-generated human-sounding audio
 AND showing a caption. Languages: English (`en`) and Urdu (`ur`). Three levels (`coaches.json` → levels):
 - `learn`: guided lessons (`lessons.json`) + free hints, coach explains rules, never judges harshly.
-- `friendly`: play the bot; coach comments on moves, warns BEFORE a bad move is committed, offers take-back/retry.
+- `friendly`: play the bot; every legal move is played at once; the coach comments AFTER the move, also on a blunder, and offers take-back.
 - `serious`: coach silent except illegal-move explanations, game result, and hints the user asks for.
 
 ## Urdu text rules (IMPORTANT)
@@ -70,9 +70,10 @@ right clip list; lines agent supplies fragments that compose naturally in both o
 **move feedback (after the user's move is played)**: `move.brilliant`, `move.best`, `move.good`, `move.ok`, `move.inaccuracy`, `move.mistake`, `move.blunder`,
 `move.capture`, `move.capture_free_piece`, `move.good_trade`, `move.bad_trade`, `move.check_given`, `move.castle`, `move.en_passant`, `move.promotion`,
 `move.promotion_choice`, `move.center`, `move.develop`, `move.early_queen`, `move.repeat_shuffle`, `move.missed_capture`, `move.missed_mate`, `move.mate_in_one_available`
-**pre-move warnings (move NOT yet committed; coach offers choices)**: `warn.hangs_piece` (+ `warn.hangs.{king,queen,rook,bishop,knight,pawn}`),
-`warn.blunder_queen`, `warn.walks_into_mate`, `warn.stalemate_trap`, `warn.stalemate_trap_retry`, `warn.missed_mate_confirm`, `warn.repetition_draw`, `warn.fifty_move`
-**offers (UI buttons)**: `offer.takeback`, `offer.better_move`, `offer.continue_anyway`, `offer.retry`, `offer.hint`, `offer.show_move`, `offer.lower_bot`
+**a piece left hanging (after the move, when it is not a mistake on the win-% scale; text only, no clips recorded)**: `move.hung.queen`, `move.hung.rook`, `move.hung.bishop`, `move.hung.knight`
+There are no warnings before a move: the coach never holds back, delays or questions a legal move. Every line about a move is worded as something that has happened.
+`session.*` lines (greetings, level, colour, new coach, goodbye) are shown as text only; the clips are played by the replay button and "Hear voice".
+**offers (UI buttons)**: `offer.takeback`, `offer.better_move`, `offer.hint`, `offer.show_move`, `offer.lower_bot`
 **hints (3 tiers)**: `hint.tier1` (look at where your pieces are attacked / think about checks & captures), `hint.tier2` (move THIS piece — then
 brain adds `frag.piece.X`), `hint.tier3` (the move — brain adds piece/to/square clips), `hint.none_needed`, `hint.cooldown`, `hint.learn_idea.{center,develop,king_safety,capture,checkmate}`
 **you are in danger / status**: `status.you_in_check`, `status.opp_in_check`, `status.opp_threatens_mate`, `status.piece_attacked`, `status.pinned_warning`
@@ -87,7 +88,6 @@ brain adds `frag.piece.X`), `hint.tier3` (the move — brain adds piece/to/squar
 await Coach.load(basePath = 'coach/')            // fetches lines.json (and nothing else); idempotent
 Coach.configure({ level:'learn'|'friendly'|'serious', lang:'en'|'ur', humanColor:'w'|'b'|null })
 Coach.explainIllegal(state, fromSq, toSq)         // → Event | null  (null if the move is actually legal)
-Coach.preMove(state, move, ctx)                   // before committing a legal user move → Event|null  (warn.* + offers) ; never for serious level except stalemate trap if ctx.warnStalemate
 Coach.afterMove(stateBefore, move, stateAfter, ctx) // → Event|null  quality feedback for the user's move
 Coach.afterOpponentMove(stateBefore, move, stateAfter, ctx) // → Event|null
 Coach.gameEnd(state, ctx)                         // → Event|null  (win/lose/draws, uses ctx.humanColor)
@@ -103,13 +103,12 @@ Event shape (returned by every call):
 { id:'move.blunder', variant:1, severity:'info|praise|warn|danger',
   caption:{ en:'…', ur:'…' },                 // placeholders already substituted, ur = display string (Latin chess terms)
   speak:['move.blunder#1', 'frag.piece.knight','frag.to','frag.sq.f3'],   // ordered clip ids (variants as "id#n", 0-based)
-  offers:['takeback','better_move','continue_anyway'],                    // which buttons the UI should show (may be empty)
+  offers:['takeback','better_move'],  // which buttons the UI should show (may be empty)
   highlight:{ squares:[idx,…], arrows:[{from,to,kind:'best|threat'}] },   // optional UI hints
   data:{ quality:'blunder', loss:420, best:{move,san}, piece:'N', … } }
 ```
 Quality thresholds (centipawn loss vs best, depth-3 search, White-view `Chess.score`): best ≤10, good ≤50, ok ≤100, inaccuracy ≤200, mistake ≤400, blunder >400;
 brilliant = best move that is a sacrifice (gives up ≥300cp of material immediately) and engine score is still within 30cp of best. Mate-in-1 miss ⇒ always `move.missed_mate`.
-Stalemate trap: user move leaves opponent with no legal moves while NOT in check AND user has ≥ +300cp material advantage (or lesson says so) ⇒ `warn.stalemate_trap` with offers `['retry','better_move']`.
 
 ## Clip ids & audio files (agent: tts)
 Clip id: `"<event.id>#<variantIndex>"` or `"<frag.id>"` or `"lesson.<lessonId>.<stepId>.<intro|success|wrong|hint|extra>"` (lessons.json inline texts).
@@ -140,12 +139,12 @@ stalemates/near-stalemates (validate with a node script against `engine.js`). `u
 - Coach picker (4 cards: avatar emoji on coach color, name, bio, ▶ "hear voice" preview using `session.welcome#0`), language toggle EN | اردو (RTL + Noto Nastaliq
   Urdu / Noto Naskh Arabic font stack for Urdu captions, `dir="rtl"`), level picker, volume + mute for coach voice, "replay last line" button, captions on/off.
 - Persist coach/lang/level/volume in localStorage (try/catch). Keep existing game features (bot, undo, nav, sounds, eval bar).
-- Coach bubble: avatar + caption (typing-in effect optional) + offer buttons (Take back / Show better move / Continue anyway / Retry / Hint) rendered from `event.offers`.
+- Coach bubble: avatar + caption (typing-in effect optional) + offer buttons (Take back / Show better move / Hint) rendered from `event.offers`.
 - Audio queue: plays `speak` clips sequentially via `<audio>`/WebAudio with a ~40ms gap, interrupts the previous coach line when a new one starts; if a clip file is missing
   (check manifest) still show the caption; never block gameplay on audio.
 - Wiring: on every user click-move attempt → `explainIllegal` (if the click targets an illegal square of a selected piece) → show event, keep selection;
-  legal move → `preMove` (friendly/learn): if it returns an event with offers, DO NOT commit; show bubble; Take back/Retry = cancel move; Continue anyway = commit; Better move = highlight best.
-  After commit → `afterMove`; after bot reply → `afterOpponentMove`; game over → `gameEnd`. Hint button (3 tiers escalate per press, reset each move). Idle timer 45s → `idle.nudge`.
+  legal move → played at once, whatever its quality. The bot starts thinking right away; `afterMoveDeep` judges the move meanwhile;
+  after bot reply → `afterOpponentMove` (added below a blunder message, which keeps its Take back offer); game over → `gameEnd`. Hint button (3 tiers escalate per press, reset each move). Idle timer 45s → `idle.nudge`.
 - Learn level: lesson menu (list of lessons from lessons.json with progress ✓ in localStorage), step runner implementing `show|move|tap|mate1` per the schema, own board position via FEN,
   coach speaks intro/success/wrong/hint clips (ids per spec), "Next" button, can skip, can leave to free play.
 - Takeback in Friendly must always be available and the coach reacts (`undo.done`).
