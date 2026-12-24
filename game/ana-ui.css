@@ -12,6 +12,7 @@
 #anaHead .ah-title .ah-pen{ flex:none; display:flex; margin-left:auto; color:var(--dim); font-size:18px; font-style:normal; }
 #anaHead .ah-b{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:var(--tap); height:var(--tap); border:0; border-radius:50%; background:none; color:var(--fg); font-size:21px; cursor:pointer; }
 #anaHead .ah-b[aria-pressed="true"]{ background:var(--surface-3); color:var(--accent); }
+#anaHead .ah-scan{ flex:none; display:inline-flex; align-items:center; gap:6px; min-height:var(--tap); padding:0 10px; border:0; border-radius:var(--r-md); background:var(--surface-3); color:var(--fg); font:inherit; font-size:14px; font-weight:800; white-space:nowrap; cursor:pointer; } #anaHead .ah-scan .lc{ font-size:18px; } @media (max-width:389px){ #anaHead .ah-long{ display:none; } } @media (orientation:landscape) and (max-width:700px){ #anaHead .ah-scan{ padding:0; min-width:var(--tap); justify-content:center; background:none; } #anaHead .ah-scan .lc{ font-size:21px; } #anaHead .ah-scan span, #anaHead .ah-title .ah-pen{ display:none; } }
 @media (hover:hover){ #anaHead .ah-title:hover, #anaHead .ah-b:hover{ background:var(--surface-2); } }
 #anaEvalH{ display:none; }
 #anaBox .adepth{ margin-bottom:-2px; } #anaBox .adepth small{ margin:0; font-size:12px; letter-spacing:.01em; }

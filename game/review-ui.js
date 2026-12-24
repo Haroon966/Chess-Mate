@@ -918,7 +918,7 @@ function anaOptions() { // analyze.html: engine settings + everything of the des
   gbList('Analysis options', 'anaopt',
     (X ? hd('Position') + gbRow({ o: 'x:hub' }, 'microscope', 'New analysis', 'Paste, set up, a game or a saved analysis') + gbRow({ o: 'x:edit' }, 'pencil', 'Edit position', 'Open this position in the editor') +
       gbRow({ o: 'x:practice' }, 'bot', 'Practice vs computer', 'Play a bot from this position') : '') +
-    gbRow({ o: 'load' }, 'clipboard-paste', 'Load FEN / PGN', 'Paste a position or a game') + gbRow({ b: 'flipBtn' }, 'refresh-cw', 'Flip board') +
+    gbRow({ o: 'load' }, 'clipboard-paste', 'Load FEN / PGN', 'Paste a position or a game') + (X ? gbRow({ o: 'x:scan' }, 'camera', 'Scan a board', 'Read the position from a photo') : '') + gbRow({ b: 'flipBtn' }, 'refresh-cw', 'Flip board') +
     (X ? hd('Save &amp; share') + gbRow({ o: 'x:save' }, 'save', 'Save analysis', 'Moves, side line and title, on this device') + gbRow({ o: 'x:prev' }, 'book-marked', 'Load previous', 'Your saved analyses') +
       gbRow({ o: 'x:share' }, 'share-2', 'Share', 'The game as PGN text') + gbRow({ o: 'x:cpgn' }, 'copy', 'Copy PGN') + gbRow({ o: 'x:cfen' }, 'copy', 'Copy FEN', 'The position on the board') : '') +
     gbRow({ b: 'pgnBtn' }, 'clipboard', 'PGN / FEN', 'Copy, download or load a game') +
