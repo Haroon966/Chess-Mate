@@ -6,7 +6,6 @@ Icons: global `Icon(name, cls?, label?)` (game/icons.js, Lucide; `<i data-lc="na
 ask the integrator for new names. Escape every dynamic string. Mobile-first (360–430 px) and keyboard accessible.
 New pages copy the head of `game/history.html` (PWA head tags are enforced by build.js) and load `icons.js` before `shell.js`.
 Don't commit. Unrelated uncommitted user edits exist: surgical edits only in shared files.
-Restore point: /tmp/claude-1000/s/015941979528/scratchpad/chess-checkpoint-pre-improvements.tgz
 
 ## Items and owners
 | # | Item | Agent | Owns |

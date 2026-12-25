@@ -26,7 +26,7 @@ Three items are still open and must be resolved by the project owner. Nothing be
 - The weights build on **DINOv2** (c) Meta Platforms, Inc. and affiliates, Apache License 2.0.
 - What the licence asks for when the file is passed on (a site that serves the file passes it on to its visitors): everyone who gets a copy also gets the licence terms or their URL, and the Required Notice line. Both, the publisher's NOTICE and the Apache 2.0 text are in `game/scan/LICENSES.txt`, which is deployed with the site and linked from the scan screen.
 - What it limits: use is allowed for **noncommercial purposes only**, and the licence cannot be sublicensed or transferred. Ads, a paid version or any other commercial use of the app with this model needs a separate licence from the author.
-- **CONFIRM (project owner):** that the site is and stays noncommercial, and where the model file is served from (this site, or its publisher at a pinned revision: the `url` in `MODEL`, `game/scan-core.js`).
+- The file is served from this site: the deploy workflow downloads it, checks its sha256 and adds it to the published folder. **CONFIRM (project owner):** that the site is and stays noncommercial.
 
 ### The board reader and Stockfish on one site
 The facts, without a legal conclusion:
