@@ -17,7 +17,7 @@ const fs = require('fs'), path = require('path'), cp = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const SKIP = /^test_|data-embed|lessons-src|worker-src|sf-engine|bot-worker|engine\.js$|^sw\.js$/;
 const list = (d, re) => fs.readdirSync(path.join(ROOT, d)).filter((f) => re.test(f) && !SKIP.test(f)).map((f) => (d === '.' ? f : d + '/' + f));
-const FILES = [...list('.', /\.(css|js|html)$/), ...list('vis', /\.(css|js)$/), ...list('coach', /\.(css|js)$/)].filter((f) => f !== 'legacy.html');
+const FILES = [...list('.', /\.(css|js|html)$/), ...list('vis', /\.(css|js)$/), ...list('coach', /\.(css|js)$/)];
 // infinite animations that are allowed: loading spinners and the coach's speaking bars
 const LOOP_OK = new Set(['uispin', 'exspin', 'imp-rot', 'bars', 'tipbounce', 'pglow', 'pzflame']);
 

@@ -35,7 +35,7 @@ async function env(set) {
   run(`var positions=[Chess.newGame()], moves=[], sans=[], evals=[0], view=0, selected=-1, legalNow=Chess.legal(positions[0]), flipped=false, over=false, thinking=false, retry=null, noMoveSq=-1, me='w', botAsked=0;
     var SET={autoq:false}, COLOR={w:'white',b:'black'}, NAME={Q:'queen',R:'rook',B:'bishop',N:'knight'}, PROMO_NAME={}, promoReturn=null;
     var $=(id)=>document.getElementById(id), cur=()=>positions[view], last=()=>positions[positions.length-1], atLatest=()=>view===positions.length-1;
-    var mode=()=>'bot', humanColor=()=>me, botColor=()=>me==='w'?'b':'w', exCan=()=>false, premoveMode=()=>false, lesson=()=>false, trapTab=()=>{};
+    var mode=()=>'bot', humanColor=()=>me, botColor=()=>me==='w'?'b':'w', exCan=()=>false, premoveMode=()=>false, lesson=()=>false, fogOn=()=>false, variantOn=()=>false, shown=()=>cur(), legalHere=()=>legalNow, trapTab=()=>{};
     function render(){} function sfx(){} function cancelBot(){ thinking=false; log.push('cancelBot'); } function maybeBot(){ if(!over && last().turn===botColor()){ thinking=true; botAsked=performance.now(); log.push('bot'); } }
     function sqName(i){ return 'abcdefgh'[i&7]+(8-(i>>3)); } function san(m){ return sqName(m.from)+sqName(m.to); } function toast(){}
     function play(m){ const before=cur(), next=Chess.apply(before,m), st=Chess.status(next); positions.push(next); moves.push(m); sans.push(san(m)); view=positions.length-1; selected=-1; legalNow=Chess.legal(next); thinking=false;

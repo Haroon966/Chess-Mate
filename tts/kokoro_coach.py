@@ -191,6 +191,11 @@ def mp3(coach, cid):
     return AUDIO / coach / "en" / (cid.replace("#", "_") + ".mp3")
 
 
+def spoken_by(p, voice):
+    """Corrections for one voice only. Michael's lone "rook" sounds like "rock"."""
+    return p.replace("|ɹˈʊk.|", "|ɹˈuk.|") if voice == "am_michael" else p
+
+
 def vtag(coach):
     v = VOICES[coach]
     return f"{v['voice']} {v['speed']}"
@@ -210,7 +215,7 @@ def jobs(args):
             redo = args.redo and re.search(args.redo, cid)
             if published(idx, coach, cid, text) and not redo:
                 continue
-            p = ph.get(text, v["voice"][0] == "b", cid.startswith("frag."))
+            p = spoken_by(ph.get(text, v["voice"][0] == "b", cid.startswith("frag.")), v["voice"])
             out.append((coach, cid, text, p, work / "raw" / f"{sha(vtag(coach) + '|' + p, 16)}.wav"))
     ph.save()
     return out, texts
@@ -374,7 +379,7 @@ def cmd_sample(args):
     conf = {"voice": args.voice, "speed": 1.0} if args.voice else VOICES[c]
     parts, model = [], None
     for cid in ids:
-        p = ph.get(texts[cid], conf["voice"][0] == "b", cid.startswith("frag."))
+        p = spoken_by(ph.get(texts[cid], conf["voice"][0] == "b", cid.startswith("frag.")), conf["voice"])
         wav = args.work / "raw" / f"{sha(conf['voice'] + ' ' + str(conf['speed']) + '|' + p, 16)}.wav"
         if not wav.exists():
             model = model or Voice(args.threads)

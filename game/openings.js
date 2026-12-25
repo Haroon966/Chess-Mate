@@ -59,7 +59,7 @@
   function clearTimer() { if (timer) { clearTimeout(timer); timer = 0; } }
   function go(h) { if (location.hash.replace(/^#/, '') === h) route(); else location.hash = h; }
   function head(title, back, acts, lead) {
-    if (window.Shell && Shell.head) return Shell.head(title, { back, backLabel: back === 'train.html' ? 'Back to Train' : 'Back', acts, lead });
+    if (window.Shell && Shell.head) return Shell.head(title, { back, backLabel: back === 'practice.html' ? 'Back to Practice' : 'Back', acts, lead });
     return `<h1>${esc(title)}</h1>` + (lead ? `<p class="lead">${lead}</p>` : '');
   }
   function route() {
@@ -85,7 +85,7 @@
     view = 'home';
     const srs = loadSrs(), now = Date.now(), all = allLines(), due = OC.dueLines(all, srs, now).length;
     const lead = 'Learn popular openings move by move, then play them from memory. Lines you know come back less often.';
-    let h = head('Openings', 'train.html', [{ id: 'opAddH', href: '#add', icon: 'plus', label: 'Add your own line' }], lead);
+    let h = head('Openings', 'practice.html', [{ id: 'opAddH', href: '#add', icon: 'plus', label: 'Add your own line' }], lead);
     h += `<section class="op-due card" aria-label="Review">
   <div class="op-due-t"><b>${due ? plural(due, 'line') + ' due' : 'Nothing due'}</b><span class="sub">${due ? 'Play them from memory to keep them fresh.' : 'Practise a course: each line you play gets a review date.'}</span></div>
   <button type="button" class="btn primary" id="opDue"${due ? '' : ' disabled'}>${I('repeat')} Review due${due ? ' (' + due + ')' : ''}</button></section>`;
@@ -123,7 +123,7 @@
     const c = custom.find((x) => x.id === id); if (!c || !TU) return;
     const L = OC.customLine(c);
     TU.sheet({ title: c.name, opener, html: TU.group('', [
-      TU.row({ act: 'learn', icon: 'book-open', label: 'Step through the line', sub: c.sans.length + ' half-moves' }),
+      TU.row({ act: 'learn', icon: 'book-open', label: 'Step through the line', sub: c.sans.length + (c.sans.length === 1 ? ' move' : ' moves') }),
       TU.row({ act: 'edit', icon: 'pencil', label: 'Rename / edit note' }),
       TU.row({ act: 'del', icon: 'trash-2', label: 'Delete line' })]),
     on: { learn: () => go('learn/' + L.key), edit: () => editMeta(c, opener), del: () => confirmDelete(c, opener) } });

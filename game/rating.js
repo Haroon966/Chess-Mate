@@ -8,6 +8,8 @@
 // (no stored state) sync() replays the finished bot games already in Store.history, oldest first, so existing players start with a
 // real rating. A stored state from a newer version (v > 1, or any other unknown object) is shown read-only and never overwritten.
 // Saving re-reads storage first and, when another tab wrote in between, re-applies this call's games on top (merge by gid).
+// "Your match" (personas.js, bot id 'match-<level>'): its games are rated like any other, against the level fixed at the start.
+// The level comes from the counted games only, see matchLevel(); your rating never feeds back into it, so the two cannot push each other up.
 // UMD: global `Rating` in the browser, require('./rating.js') in node; core = pure functions for tests.
 (function (root) {
   'use strict';
@@ -90,7 +92,7 @@
   // bot games from Store.history records (newest first there), as apply() inputs oldest first; unrated ones are left out.
   // The bot's rating comes from the roster, else from the record (a bot removed from a later roster still counts).
   function fromHistory(records, bots) {
-    const eloOf = (h) => { const b = (bots || []).find((x) => x.id === h.bot); return b ? b.elo : num(h.elo) ? h.elo : null; };
+    const eloOf = (h) => { const lv = matchElo(h.bot); if (lv) return lv; const b = (bots || []).find((x) => x.id === h.bot); return b ? b.elo : num(h.elo) ? h.elo : null; };
     return (records || []).filter((h) => h && h.mode === 'bot' && h.bot && h.id && eloOf(h) != null)
       .map((h) => {
         const fen = pgnFen(h.pgn), first = fen && fen !== '?' ? (String(fen).trim().split(/\s+/)[1] === 'b' ? 'b' : 'w') : 'w';
@@ -105,7 +107,49 @@
     const t = r + 50;
     return bots.reduce((a, b) => (Math.abs(b.elo - t) < Math.abs(a.elo - t) ? b : a));
   }
-  const core = { KEY, START, PROV, kOf, expected, fresh, normalize, foreign, view, scoreOf, stdStart, myMoves, whyUnrated, apply, pgnFen, fromHistory, suggest };
+  // ---- "Your match": which strength to play next. A pure function of the counted games (state.pts), oldest first:
+  //   start at 500 (an easy bot). While every result points the same way: steps of 60, then 120, then 180.
+  //   After the first turn: 4 games with steps of about 60, from then on about 20 for a win or a loss against an equal bot
+  //   (about 40 from the fourth result in a row that points the same way, so a player who improves is not left behind).
+  // Every counted bot game moves it by how surprising the result was at that bot's strength. Takeback / hint games are not in pts.
+  const ML = { start: 500, min: 300, max: 2100, step: 10, find: 60, near: 120, k: 40 };
+  function matchStep(m, p) { // m = { L, n, dir, run, after }: mutates
+    const sur = p.res - expected(m.L, p.elo), dir = Math.sign(sur), tells = Math.abs(sur) > 0.3; m.n++; // tells: not a result everyone expected
+    if (!m.after) {
+      const turn = p.res === 0.5 || (m.dir && dir !== m.dir);
+      if (turn && m.n > 1) m.after = 1; else { m.run = tells ? m.run + 1 : 1; m.dir = dir; m.L += 2 * sur * ML.find * Math.min(3, m.run); }
+    } else m.after++;
+    if (m.after) {
+      m.run = dir === m.dir && tells ? m.run + 1 : 1; m.dir = dir;
+      m.L += sur * (m.after <= 4 ? ML.near : m.run >= 4 ? 2 * ML.k : ML.k);
+    }
+    m.L = Math.max(ML.min, Math.min(ML.max, m.L));
+  }
+  const matchElo = (id) => { const m = /^match-([1-9]\d{2,3})$/.exec(id || ''); return m && +m[1] >= ML.min && +m[1] <= ML.max ? +m[1] : null; };
+  // { level, games (counted), last: level of the last counted game against this bot | null, since: results from that game on { w, d, l } }
+  function matchLevel(s) {
+    const m = { L: ML.start, n: 0, dir: 0, run: 0, after: 0 }, pts = (s && s.pts) || [];
+    let last = null, since = { w: 0, d: 0, l: 0 };
+    pts.forEach((p) => {
+      const lv = matchElo(p.bot); if (lv) { last = lv; since = { w: 0, d: 0, l: 0 }; }
+      since[p.res === 1 ? 'w' : p.res === 0 ? 'l' : 'd']++;
+      matchStep(m, p);
+    });
+    return { level: Math.round(m.L / ML.step) * ML.step, games: m.n, last, since: last ? since : null };
+  }
+  // why the level is what it is, one plain sentence. unratedLast: the last game against this bot did not count
+  function matchWhy(x, unratedLast) {
+    if (!x.games) return 'We start easy, and your first few rated games find your level.';
+    if (unratedLast) return `Based on your rated games. Your last game against this bot was unrated, so it changed nothing.`;
+    if (!x.last) return `Set from your ${x.games === 1 ? 'one rated game' : x.games + ' rated games'} against the other bots.`;
+    const { w, d, l } = x.since, n = w + d + l, up = x.level > x.last, c = (k, one, many) => (k ? [k + ' ' + (k === 1 ? one : many)] : []);
+    const list = [].concat(c(w, 'win', 'wins'), c(d, 'draw', 'draws'), c(l, 'loss', 'losses'));
+    const what = n === 1 ? (w ? 'you won your last game' : l ? 'you lost your last game' : 'your last game was a draw')
+      : 'your results since then are ' + (list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0]);
+    if (x.level === x.last) return x.level === ML.min || x.level === ML.max ? `Still ${x.level}, the ${x.level === ML.min ? 'easiest' : 'hardest'} setting.` : `Still ${x.level}, as last time, because ${what}.`;
+    return `${up ? 'Up' : 'Down'} from ${x.last} last time, because ${what}.`;
+  }
+  const core = { ML, matchLevel, matchWhy, matchElo, KEY, START, PROV, kOf, expected, fresh, normalize, foreign, view, scoreOf, stdStart, myMoves, whyUnrated, apply, pgnFen, fromHistory, suggest };
 
   // ---------------------------------------------------------------- storage layer (browser)
   const St = () => root.Store || null;
@@ -174,7 +218,14 @@
     save(s);
     try { root.dispatchEvent(new CustomEvent('chess:rating', { detail: { reset: true } })); } catch (e) {}
   }
+  // the next game against "Your match": { id, level, why }
+  function match(st) {
+    const s = st || state(), x = matchLevel(s), S = St();
+    let un = false;
+    if (S) { const g = S.history.list().find((h) => h && h.mode === 'bot' && matchElo(h.bot)); un = !!(g && g.unrated && x.games); }
+    return { id: 'match-' + x.level, level: x.level, why: matchWhy(x, un) };
+  }
   const fmt = (s) => Math.round(s.r) + (s.n < PROV ? '?' : '');
-  root.Rating = { core, state, sync, record, reset, fmt, suggest: (s) => suggest((s || state()).r, botsList()), PROV };
+  root.Rating = { core, state, sync, record, reset, fmt, match, suggest: (s) => suggest((s || state()).r, botsList()), PROV };
   if (typeof module !== 'undefined') module.exports = root.Rating;
 })(typeof window !== 'undefined' ? window : this);

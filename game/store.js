@@ -32,7 +32,7 @@
 
   // ---------- history of finished games ----------
   // unrated (rating.js): why a bot game does not count for the player's rating; elo: the bot's rating when it was played
-  const HIST_EXTRA = ['src', 'url', 'white', 'black', 'wElo', 'bElo', 'opp', 'oppElo', 'tcText', 'timeClass', 'unrated', 'elo'];
+  const HIST_EXTRA = ['src', 'url', 'white', 'black', 'wElo', 'bElo', 'opp', 'oppElo', 'tcText', 'timeClass', 'unrated', 'elo', 'variant'];
   // l is sorted newest first; drop the oldest imported games, then the oldest of any kind, until l.length <= max.
   // The record just added (keep) always survives, so its review can open; a just-imported game may sit on top of `max` own games
   // (max + 1) rather than push one of them out - the next own game or import evicts it.

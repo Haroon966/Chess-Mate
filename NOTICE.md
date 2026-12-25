@@ -3,13 +3,14 @@
 This file is an honest summary, not legal advice. Check the items marked **CONFIRM** before distributing the game publicly or commercially.
 
 ## ACTION REQUIRED before public or commercial release
-Two items are still open and must be resolved by the project owner. Nothing below has been confirmed yet.
+Three items are still open and must be resolved by the project owner. Nothing below has been confirmed yet.
 
 - [ ] **Urdu coach clips (edge-tts / Microsoft Edge neural voices):** the app is in English and never plays or downloads them, but the files in `game/coach/audio/*/ur/` are still in the repository and on the published site. Confirm that Microsoft's terms allow publishing generated clips, or remove or replace them. The `edge-tts` library is unofficial. The English clips are no longer from this source.
 - [ ] **AI-generated piece art (`game/pieces/*.png`) and icons (`game/icons/*`):** confirm that the image generator's terms grant the rights you need (including commercial use and redistribution), and that you are comfortable with the copyright status of AI-generated imagery in your jurisdiction.
+- [ ] **Board reader (ChessQ, noncommercial licence):** confirm that the site is noncommercial, and read the section "Board reader" below before the model file is served from this site.
 
 ## Code
-- The chess rules engine, bots, coach, UI and PWA code in `game/` are original to this project. The bots use only this in-repo engine. The one third-party engine is **Stockfish.js (WASM)**, used only by Analyze and the post-game review: see the Stockfish section below.
+- The chess rules engine, bots, coach, UI and PWA code in `game/` are original to this project. The bots use only this in-repo engine. The one third-party chess engine is **Stockfish.js (WASM)**, used only by Analyze and the post-game review: see the Stockfish section below. "Scan a board" also uses a third-party model and runtime: see the board reader sections.
 - The **Lichess puzzle database is NOT included.** Any puzzles are hand-written.
 - No analytics, ads or tracking. No backend; user data stays in the browser.
 
@@ -18,6 +19,25 @@ Two items are still open and must be resolved by the project owner. Nothing belo
 - Source code: Stockfish.js https://github.com/nmrugg/stockfish.js (npm package `stockfish@19.0.1`, https://www.npmjs.com/package/stockfish) and Stockfish https://github.com/official-stockfish/Stockfish . The files above are shipped exactly as published, so the corresponding source is the one at those links (nets: https://tests.stockfishchess.org/nns?network_name=nn-61e7af4bb97d).
 - How it is used: `game/sf-engine.js` starts the engine as a separate Web Worker and talks to it only through UCI text messages; it is loaded on demand when Analyze or a game review is opened (no SharedArrayBuffer, so it works on plain static hosting). The rest of the game code does not link against it. If the engine cannot load (for example on `file://`), the built-in engine is used instead.
 - **CONFIRM (project owner):** this repository has no `LICENSE` file. Shipping the GPLv3 engine as a separate program alongside the project's own code is the usual "aggregate" arrangement, and the GPL obligations for the engine files (licence text, source link, no extra restrictions) are met by this section and `game/sf/COPYING.txt`. If you later choose a licence for the rest of the project, check that it does not restrict recipients' GPLv3 rights in the Stockfish files; if you modify the engine files you must publish the modified source under GPLv3.
+
+## Board reader (Scan a board only): ChessQ, PolyForm Noncommercial 1.0.0
+- "Scan a board" on the analysis board reads a photo with **ChessQ V6 Lite**, INT8 (`cq-vit-s-644-v6-seed1-onnx-int8-r1.onnx`, 35.9 MB), by Joël Seytre: https://huggingface.co/joelseytre/chessq-lite , code https://github.com/JSeytre/chessqueries . The file is used unchanged. **It is not in this repository**: `game/scripts/fetch-scan-model.sh` puts it into the git-ignored folder `game/scan/model/` and checks its sha256.
+- The model weights are under the **PolyForm Noncommercial License 1.0.0** (https://polyformproject.org/licenses/noncommercial/1.0.0). The line its author requires is: `Required Notice: Copyright (c) 2026 Joël Seytre.`
+- The weights build on **DINOv2** (c) Meta Platforms, Inc. and affiliates, Apache License 2.0.
+- What the licence asks for when the file is passed on (a site that serves the file passes it on to its visitors): everyone who gets a copy also gets the licence terms or their URL, and the Required Notice line. Both, the publisher's NOTICE and the Apache 2.0 text are in `game/scan/LICENSES.txt`, which is deployed with the site and linked from the scan screen.
+- What it limits: use is allowed for **noncommercial purposes only**, and the licence cannot be sublicensed or transferred. Ads, a paid version or any other commercial use of the app with this model needs a separate licence from the author.
+- **CONFIRM (project owner):** that the site is and stays noncommercial, and where the model file is served from (this site, or its publisher at a pinned revision: the `url` in `MODEL`, `game/scan-core.js`).
+
+### The board reader and Stockfish on one site
+The facts, without a legal conclusion:
+- Stockfish is under the GPLv3. Section 10 says "You may not impose any further restrictions on the exercise of the rights granted or affirmed under this License", and the GPL allows commercial use. Section 5 says that including a covered work in an "aggregate" (separate and independent works that are not combined "such as to form a larger program") "does not cause this License to apply to the other parts of the aggregate" (https://www.gnu.org/licenses/gpl-3.0.html).
+- The model is under a licence that forbids commercial use. The Free Software Foundation does not count licences with such a limit as free software licences (https://www.gnu.org/philosophy/free-sw.html).
+- How they are used here: two files that do not contain each other, in two separate Web Workers, never loaded together by one worker. The scan gives the app a position (a FEN), and the app sends that position to Stockfish as UCI text. The scan's code does not call Stockfish, and Stockfish works without the scan.
+- The FSF's FAQ says that whether two parts are an aggregate or one program depends on how they communicate and what they exchange, and that it is a legal question judges decide in the end (https://www.gnu.org/licenses/gpl-faq.html#MereAggregation).
+- **CONFIRM (project owner):** that you are comfortable with offering both on one site; ask a lawyer if it matters.
+
+## ONNX Runtime Web (Scan a board only) - MIT
+- `game/scan/ort-1.31.1/ort.wasm.bundle.min.mjs` and `ort-wasm-simd-threaded.wasm` are the unmodified files of the npm package `onnxruntime-web@1.31.1` (c) Microsoft Corporation, **MIT License** (https://github.com/microsoft/onnxruntime). The licence text is in `game/scan/LICENSES.txt`, the notices of the parts inside it in `game/scan/ort-1.31.1/ThirdPartyNotices.txt`; both must stay with the files. Served from this site, never from a CDN.
 
 ## Piece artwork (`game/pieces/*.png`, `game/icons/*`)
 - The piece images were **AI-generated** (the project owner's own generations). **CONFIRM** that the generator's terms give you the rights you need (including commercial use and redistribution) and that you are comfortable with the copyright status of AI-generated imagery in your jurisdiction.

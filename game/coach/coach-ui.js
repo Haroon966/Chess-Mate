@@ -6,7 +6,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const LS = 'chessCoach', LSP = 'chessCoachProgress';
-  const PG = document.body.dataset.page || '', LEARN_PAGE = PG === 'learn', COACH_PAGE = PG === 'coach'; // real pages (empty on the legacy single page)
+  const PG = document.body.dataset.page || '', LEARN_PAGE = PG === 'learn', COACH_PAGE = PG === 'settings'; // COACH_PAGE: the coach picker is part of the Settings page
   const SG = window.Store || { get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) }; // throws on blocked storage on purpose: loadProg/saveProg fall back to memory
   const FILES = 'abcdefgh';
   const sqIdx = (n) => (8 - +n[1]) * 8 + (n.charCodeAt(0) - 97);
@@ -172,7 +172,7 @@
   const L = { active: false, saved: null, data: null, loading: null, lesson: null, idx: 0, step: null, done: false, tapped: new Set(), wrong: 0, hints: 0, tok: 0, carry: 0, skipped: false, err: false, autoId: 0, autoT: 0, replyPending: false, nextT: 0, tick: 0, run: null, res: {} };
 
   function loadSettings() { let o0 = null; try { const o = o0 = JSON.parse(SG.get(LS) || 'null'); if (o) { if (o.lang && !o.voice) { o.voice = o.lang; o.cap = 'en'; } delete o.lang; S = Object.assign(S, o); } } catch (e) {} S.voice = 'en'; S.cap = 'en'; S.comments = SG.coachComments ? SG.coachComments(o0) : S.comments; if (S.level === 'serious') S.level = 'friendly'; } // English-only: a saved Urdu voice/caption choice falls back to English
-  function saveSettings() { if (S.comments !== 'none') delete S.off; /* an old "coach off" also silences the puzzle cheers until comments are turned on again */ try { SG.set(LS, JSON.stringify(S)); } catch (e) {} }
+  function saveSettings() { if (COACH_PAGE) S.setup = true; if (S.comments !== 'none') delete S.off; /* an old "coach off" also silences the puzzle cheers until comments are turned on again */ try { SG.set(LS, JSON.stringify(S)); } catch (e) {} }
   let memProg = null, lsBroken = false; // in-memory fallback when localStorage throws (private mode)
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
   function prog() {
@@ -212,7 +212,8 @@
 
   const coachInfo = () => (cfg && (cfg.coaches.find((c) => c.id === S.coach) || cfg.coaches[0])) || null;
   // coach face: flat SVG portrait in icons/coaches/<id>.svg (decorative; the coach name is shown as text or aria-label)
-  const hasCoach = () => !!cfg && !!window.Coach && coachLoaded;
+  const silent = () => !!(window.GameModes && GameModes.silent()); // another game mode is on: the coach only knows standard chess
+  const hasCoach = () => !silent() && !!cfg && !!window.Coach && coachLoaded;
   const lessonActive = () => L.active;
   const humanC = () => (mode() === 'two' ? null : humanColor());
   const level = () => (L.active ? 'learn' : 'friendly'); // S.level only remembers whether lessons were open last; games follow S.comments
@@ -229,7 +230,7 @@
   function bpos(i) { let r = i >> 3, c = i & 7; if (flipped) { r = 7 - r; c = 7 - c; } return { r, c }; }
   function drawOverlay() {
     const o = $('overlay'); if (!o) return;
-    if (!L.active && !atLatest()) { o.innerHTML = ''; return; }
+    if (!L.active && (!atLatest() || silent())) { o.innerHTML = ''; return; }
     let h = ''; const sq = (i, cls) => { if (i == null || i < 0 || i > 63) return; const p = bpos(i); h += `<div class="hlsq ${cls}" style="left:${p.c * 12.5}%;top:${p.r * 12.5}%"></div>`; };
     P.squares.forEach((i) => sq(i, 'lesson')); P.tapped.forEach((i) => sq(i, 'ok'));
     T.squares.forEach((i) => sq(toIdx(i), 'info')); T.flash.forEach((i) => sq(i, 'bad'));
@@ -280,7 +281,7 @@
   function tb(id, ic, label) { label = String(label).replace(/^[^\p{L}]+/u, '').trim() || String(label); return `<button class="cbb" id="${id}" type="button" aria-label="${esc(label)}" title="${esc(label)}"><span class="cbi" aria-hidden="true">${ic}</span>${CL() === 'ur' ? '' : `<small>${H(label)}</small>`}</button>`; }
   function renderBubble() {
     const box = $('coachBox'); if (!box) return;
-    if (!cfg) { box.style.display = 'none'; return; }
+    if (!cfg || silent()) { box.style.display = 'none'; return; }
     box.style.display = '';
     const c = coachInfo(), ev = ST.ev;
     const idle = !ev && hasCoach() && !L.active; // nothing to say: no caption, and no strip on phones (coach.css .idle)
@@ -1026,14 +1027,14 @@
     if (!cfg) { const b = $('coachBox'); if (b) b.style.display = 'none'; const n = $('navCoach'); if (n) n.style.display = 'none'; return; }
     if (!cfg.coaches.some((c) => c.id === S.coach)) S.coach = cfg.coaches[0].id;
     renderBubble();
-    if (COACH_PAGE) { snap = Object.assign({}, S); renderSetup(); return; } // coach.html: the setup UI is the page itself
+    if (COACH_PAGE) { snap = Object.assign({}, S); renderSetup(); return; } // Settings: the picker is part of the page
     if (LEARN_PAGE) {
       if (!S.setup) { S.level = 'learn'; openSetup(true); } else goLearn(); // learn.html opens the lesson path directly
       const want = new URLSearchParams(location.search).get('lesson'); // learn.html?lesson=fork jumps into a lesson (Review / Puzzles deep links)
       if (want && S.setup) loadLessons().then(() => { if (L.active && allLessons().some((l) => l.id === want && !l.hidden)) startLesson(want); });
       return;
     }
-    if (!S.setup) { if (document.body.dataset.page !== 'analyze') openSetup(true); } // the analysis board opens straight to its own start menu (coach choice stays in Settings)
+    if (!S.setup) { if (document.body.dataset.page !== 'analyze' && !silent()) openSetup(true); } // the analysis board opens straight to its own start menu (coach choice stays in Settings)
     else { if (S.level === 'learn' && !PG && (typeof page === 'undefined' || page === 'game')) enterLessons(); greet(); } // on reload the app lands on Home: don't start lessons on a hidden page
   }
 

@@ -43,7 +43,7 @@ ${o.above ? o.above() : ''}<button type="button" class="ckpill" id="cknew">${I('
 ${o.noClock ? `<ul class="cklist ckone" role="radiogroup" aria-label="No clock"><li class="ckrow${cur === 'none' ? ' on' : ''}">${radio('none', 'No clock', 'Untimed game')}</li></ul>` : ''}
 ${S.custom.length ? `<h2 class="ckh2">Custom</h2><ul class="cklist" role="radiogroup" aria-label="Custom time controls">${S.custom.map((c) => row(c, true)).join('')}</ul>` : ''}
 <h2 class="ckh2">Presets</h2>${pre.length ? `<ul class="cklist" role="radiogroup" aria-label="Preset time controls">${pre.map((c) => row(c, false)).join('')}</ul>` : '<p class="ckempty">All presets are hidden. Restore them in the clock settings (Play → Clock).</p>'}
-<div class="ckfoot"><button type="button" class="ckgo" id="ckstart">${I('play')} ${esc(o.startLabel || 'Start')}</button></div></div>`;
+<div class="ckfoot"><button type="button" class="ckgo" id="ckstart">${o.startLabel === 'Done' ? '' : I('play') + ' '}${esc(o.startLabel || 'Start')}</button></div></div>`;
     }
 
     function stageHtml(st, i, n) {

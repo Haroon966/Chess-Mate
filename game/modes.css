@@ -1,0 +1,46 @@
+/* modes.css: the other game modes (modes.js, modes-game.js): the "How it works" dialog, and what these modes add to the board screen. */
+.mhow{ margin:14px 0 0; }
+.howbody{ font-size:16px; line-height:1.45; }
+.howbody ul{ margin:12px 0 4px; padding-left:20px; } .howbody li{ margin:0 0 8px; }
+.howpic{ display:block; width:min(240px,100%); height:auto; border-radius:8px; }
+.howpic .ml{ fill:var(--lightsq); } .howpic .md{ fill:var(--darksq); }
+.howpic .mm{ fill:none; stroke:#fff; stroke-width:2; } .howpic .mh{ fill:#3b3936; }
+.howpic .ma{ fill:none; stroke:var(--accent); stroke-width:6; stroke-linecap:round; }
+
+/* ---------- board screen of a mode (body[data-variant]) ---------- */
+body[data-variant] #coachBox, body[data-variant] #eval{ display:none !important; } /* the coach and the evaluation bar know standard chess only */
+body[data-variant] #hintBtn, body[data-variant] #reviewBtn, body[data-variant] #gBar [hidden]{ display:none !important; }
+body[data-variant]{ --coach-h:0px; }
+/* king of the hill: a thin frame around the four middle squares, under the pieces */
+.hillm{ position:absolute; inset:0; pointer-events:none; border:0 solid rgba(255,255,255,.85); }
+.hillm.t{ border-top-width:2px; } .hillm.b{ border-bottom-width:2px; } .hillm.l{ border-left-width:2px; } .hillm.r{ border-right-width:2px; }
+/* a finished game opened from My Games: three buttons, as there is no review */
+body[data-variant].gb-rv #gBar{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+body[data-variant] #abTitle.end{ font-size:14px; padding:6px 4px; }
+/* crazyhouse: both hands are in the player bars; the bar is as tall as a touch target needs */
+body[data-variant="zh"]{ --bar-h:48px; } body[data-variant="zh"] .bar{ height:48px; gap:6px; touch-action:none; }
+.hand{ display:flex; flex:none; margin-left:4px; }
+.hp{ position:relative; display:inline-flex; align-items:center; justify-content:center; width:44px; height:46px; padding:0; border:0; border-radius:8px; background:none; color:var(--fg); }
+button.hp{ cursor:pointer; touch-action:none; -webkit-tap-highlight-color:transparent; } button.hp:disabled{ cursor:default; }
+.hp img{ height:34px; pointer-events:none; user-select:none; -webkit-user-select:none; } .hp.none img{ opacity:.22; }
+.hp b{ position:absolute; right:2px; bottom:0; min-width:16px; font-size:13px; line-height:16px; text-align:center; border-radius:4px; background:var(--surface-4); } .hp b:empty{ display:none; }
+.hp.on{ background:var(--accent); } .hp:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.hand.small{ flex:0 1 auto; min-width:0; } .hand.small .hp{ width:32px; height:36px; } .hand.small .hp img{ height:26px; }
+body[data-variant="zh"] .bar .clock{ min-width:0; padding:6px 8px; font-size:18px; }
+@media (max-width:480px), (orientation:landscape) and (max-height:700px) and (max-width:1000px){
+  body[data-variant="zh"] .bar.pad{ padding:0 6px; }
+  body[data-variant="zh"] .bar:has(.hand:not(.small)) .avatar{ display:none; }
+  body[data-variant="zh"] .bar:has(.hand:not(.small)):has(.clock) .pname{ display:none; }
+  body[data-variant="zh"] .bar .plevel{ display:none; }
+}
+@media (max-width:340px){ body[data-variant="zh"] .bar .clock{ padding:6px 4px; font-size:16px; } body[data-variant="zh"] .hand.small .hp{ width:26px; } }
+body[data-variant="zh"] .bar .clock::before{ display:none; } /* no room for the small dial next to a hand */
+@media (orientation:landscape) and (max-height:700px) and (max-width:1000px){
+  body[data-variant="zh"] .bar.pad{ padding:0 2px; } body[data-variant="zh"] .hand{ margin-left:0; } body[data-variant="zh"] .bar .clock{ padding:6px 4px; font-size:16px; }
+}
+/* fog of war: hidden squares are dark, so they are not mistaken for empty ones; the cover between two players hides the whole page */
+.sq.fogsq::before{ content:""; position:absolute; inset:0; background:#33312f; opacity:.86; pointer-events:none; } .sq.fogsq .co{ color:#c9c5bf; z-index:1; }
+#fogCover{ position:fixed; inset:0; z-index:9999; display:flex; overflow:auto; background:var(--surface-1,#262421); color:var(--fg); text-align:center; }
+#fogCover > div{ margin:auto; padding:24px 20px; max-width:360px; } #fogCover img{ height:72px; } #fogCover h2{ margin:12px 0 8px; font-size:24px; } #fogCover p{ margin:0 0 20px; font-size:16px; line-height:1.45; }
+#fogShow{ display:block; width:100%; min-height:52px; padding:12px 16px; border:0; border-radius:10px; background:var(--accent); color:var(--on-accent); font:inherit; font-size:17px; font-weight:700; cursor:pointer; }
+#fogLeave{ display:inline-block; margin-top:14px; padding:12px; min-height:44px; color:var(--fg); } #fogCover :focus-visible{ outline:3px solid var(--fg); outline-offset:2px; }

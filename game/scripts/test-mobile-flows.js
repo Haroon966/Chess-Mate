@@ -17,7 +17,7 @@ const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? proces
 const [W, H] = arg('--size', '360x640').split('x').map(Number), ONLY = arg('--only', '').split(',').filter(Boolean), JOBS = +arg('--jobs', 2), SHOTS = arg('--shots', ''), TEXT = arg('--text', '');
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const LAND = W > H, PHONE = W <= 700 && !LAND; // PHONE = the one bottom bar (#gBar)
+const LAND = W > H, PHONE = W <= 700 && !LAND, BAR = W <= 700; // PHONE = the one bottom bar (#gBar), BAR = the trainers' bar (also on a small phone on its side)
 const fx = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, '../tests', n + '-fixture.json'), 'utf8'));
 const FX = { cc: fx('chesscom'), li: fx('lichess'), ex: fx('explorer') };
 const PGN = '[White "me"]\n[Black "you"]\n[Result "0-1"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1';
@@ -71,12 +71,12 @@ async function open(name, url, o) {
       const at = await loc.evaluate((e) => {
         const lab = (e.labels && e.labels[0]) || e.closest('label');
         const f = () => {
-          const b = e.getBoundingClientRect(), r = b.width < 4 && lab ? lab.getBoundingClientRect() : b, x = r.left + r.width / 2, y = r.top + r.height / 2, q = document.elementFromPoint(x, y);
-          return { x, y, ok: !!q && (q === e || e.contains(q) || !!(lab && lab.contains(q))), by: q && (q.id || String(q.className)) };
+          const b = e.getBoundingClientRect(), r = b.width < 4 && lab ? lab.getBoundingClientRect() : b, x = r.left + r.width / 2, y = r.top + r.height / 2, q = document.elementFromPoint(x, y), on = (t) => !!t && (t === e || e.contains(t) || !!(lab && lab.contains(t))), d = Math.min(12, r.height / 2 - 2); // a finger is wide: not on the edge of the bar
+          return { x, y, ok: on(q) && (r.height < 30 || r.width < 30 || (on(document.elementFromPoint(x, y - d)) && on(document.elementFromPoint(x, y + d)))), mid: on(q), by: q && (q.id || String(q.className)) };
         };
         let a = f(); if (!a.ok) { e.scrollIntoView({ block: 'center', inline: 'center' }); a = f(); } return a;
       });
-      if (!at.ok) T.ok('can touch ' + sel, false, 'covered by ' + at.by);
+      if (!at.mid) T.ok('can touch ' + sel, false, 'covered by ' + at.by);
       await p.touchscreen.tap(at.x, at.y); await sleep(wait || 250);
     },
     see: (sel) => p.locator(sel).filter({ visible: true }).count().then((c) => c > 0),
@@ -113,9 +113,17 @@ async function open(name, url, o) {
 const bot = (fen) => `game.html?new=bot&bot=sam&color=w&tc=none${fen ? '&fen=' + encodeURIComponent(fen) : ''}`;
 
 const FLOWS = {
+  async home() { // the next step of a new player, the daily goal, then the lists on Practice
+    const T = await open('home', 'index.html'); await T.shot('new'); T.ok('one next step', await T.p.locator('.nx').count() === 1); await T.tap('#nxGo', 900); T.ok('the button starts a game', await T.ready() && T.file().startsWith('game.html')); await T.mv('e2e4'); await T.idle();
+    await T.go('index.html'); T.ok('then the game can be continued', await T.p.getAttribute('#nextStep', 'data-step') === 'resume'); await T.tap('#nxGo', 900); T.ok('and it is still there', await T.ready() && (await T.st()).n >= 1);
+    await T.go('index.html'); await T.tap('#dgGear'); await T.type('#dgTp', '5'); await T.tap('#dgSave'); await T.p.reload(); await sleep(400); await T.tap('#dgGear'); T.ok('daily goal is kept', await T.p.inputValue('#dgTp') === '5');
+    for (const h of ['history.html', 'puzzles.html', 'play.html']) { await T.go('index.html'); await T.tap(`.dg-ring a[href="${h}"]`, 700); T.ok('goal ring opens ' + h, T.file().startsWith(h)); }
+    await T.go('index.html'); await T.tap('#tabbar [data-s=practice]', 700); T.ok('Practice tab', T.file().startsWith('practice.html')); await T.tap('#prThemes summary', 700); await T.shot('practice'); await T.tap('#prChips a[href$="=fork"]', 900); T.ok('a theme opens its puzzles', T.file() === 'puzzles.html?tag=fork' && await T.see('#pzBoard'));
+    await T.back(); T.ok('Back returns to Practice', T.file().startsWith('practice.html')); await T.tap('a[href="mistakes.html"]', 700); T.ok('My mistakes opens', T.file() === 'mistakes.html'); await T.tap('.uihead a', 700); T.ok('its back button leads to Practice', T.file().startsWith('practice.html')); return T;
+  },
   async pages() { // every page: width, target size, errors
     const T = await open('pages', 'index.html', { ls: await analysed() });
-    for (const f of ['index', 'play', 'two-player', 'clock', 'puzzles', 'train', 'openings', 'endgames', 'learn', 'coach', 'history', 'mistakes', 'insights', 'import', 'analyze', 'settings', 'about', 'game', '404', 'offline']) {
+    for (const f of ['index', 'play', 'two-player', 'clock', 'practice', 'puzzles', 'openings', 'endgames', 'learn', 'history', 'mistakes', 'insights', 'import', 'analyze', 'settings', 'about', 'game', '404', 'offline']) {
       T.errs.length = 0; await T.go(f + '.html');
       const a = await T.p.evaluate(() => {
         const vis = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && +c.opacity > 0; }, bad = [];
@@ -135,14 +143,6 @@ const FLOWS = {
     }
     return T;
   },
-  async home() {
-    const T = await open('home', 'index.html'), hrefs = await T.p.evaluate(() => [...document.querySelectorAll('#hdPlay, .hd-tile')].map((a) => a.getAttribute('href')));
-    T.ok('has its tiles', hrefs.length >= 10, hrefs.length);
-    for (const h of hrefs) { await T.tap(`a[href="${h}"]:is(#hdPlay,.hd-tile)`, 0); await T.p.waitForURL('**/' + h.split(/[?#]/)[0] + '*', { timeout: 5000 }).catch(() => {}); await T.p.waitForLoadState(); const at = T.file(); T.ok('tile opens ' + h, at.startsWith(h.split(/[?#]/)[0]), at); await T.go('index.html'); }
-    await T.tap('#dgGear'); await T.type('#dgTp', '5'); await T.tap('#dgSave'); await T.p.reload(); await sleep(400); await T.tap('#dgGear'); T.ok('daily goal is kept', await T.p.inputValue('#dgTp') === '5');
-    await T.go(bot('')); await T.mv('e2e4'); await T.idle(); await T.go('index.html'); await T.shot('resume');
-    await T.tap('.hd-resume, a[href*="game.html"]', 700); T.ok('unfinished game resumes', (await T.st()).n >= 2); return T;
-  },
   async play() {
     const T = await open('play', 'play.html');
     await T.tap('#bkTc'); T.ok('time list opens', !(await T.see('#goBtn'))); await T.back(); T.ok('Back closes the time list', T.file() === 'play.html' && await T.see('#goBtn'));
@@ -155,7 +155,11 @@ const FLOWS = {
     return T;
   },
   async game() {
-    const T = await open('game', 'play.html'); await T.tap('#goBtn', 400); await T.ready();
+    const T = await open('game', 'play.html');
+    for (const f of ['two-player', 'clock', 'play']) { // the Start button is on the screen as soon as the page shows, also while the page fades in
+      await T.p.goto(BASE + f + '.html', { waitUntil: 'load' }); T.ok(f + ': Start is on the screen at once', await T.p.evaluate(() => { document.documentElement.classList.add('mo-in'); const r = document.querySelector('.ckfoot .ckgo').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+    }
+    await T.tap('#goBtn', 400); T.ok('Play opens the game', await T.ready());
     await T.mv('e2e4'); await T.idle(); T.ok('tap move', (await T.st()).n === 2);
     await T.drag('d2d4', 48, () => T.shot('drag')); await T.idle(); const s = await T.st(); T.ok('drag move, page stays still', s.n >= 3 && s.y === 0, s);
     const c = await T.sq('h5'), z0 = await T.p.evaluate(() => visualViewport.scale); await T.p.touchscreen.tap(...c); await T.p.touchscreen.tap(...c); await sleep(300); T.ok('double tap does not zoom', await T.p.evaluate(() => visualViewport.scale) === z0);
@@ -213,7 +217,7 @@ const FLOWS = {
     await T.tap('.op-more'); await T.tap('[data-tr=del]'); await T.tap('[data-tr=del]', 400); T.ok('own line deleted', !(await T.see('text=My line'))); return T;
   },
   async endgames() {
-    const T = await open('endgames', 'endgames.html'); if (PHONE) T.ok('Learn section is highlighted', await T.see('#tabbar .tab.cur[data-s=learn]')); await T.tap('text=Two-rook ladder', 500); await T.shot('explain'); if (await T.see('[data-tr=ok]')) await T.tap('[data-tr=ok]', 400); // phones on their side show the text beside the board
+    const T = await open('endgames', 'endgames.html'); if (PHONE) T.ok('Practice section is highlighted', await T.see('#tabbar .tab.cur[data-s=practice]')); await T.tap('text=Two-rook ladder', 500); await T.shot('explain'); if (await T.see('[data-tr=ok]')) await T.tap('[data-tr=ok]', 400); // phones on their side show the text beside the board
     const hint = PHONE ? '#egBar button:has-text("Hint")' : '.eg-acts button:has-text("Hint")', over = () => T.see('.tr-res');
     for (let i = 0; i < 24 && !(await over()); i++) { // follow the engine's hints until mate
       const m = await T.until(() => {
@@ -224,21 +228,22 @@ const FLOWS = {
       if (m === 'end') break; if (!m) { T.ok('hint shows a move', false); break; } await T.mv(m); await sleep(700);
     }
     T.ok('hint button is there', await over() || await T.see(hint)); T.ok('drill can be finished', await T.until(() => document.querySelector('.tr-res'), 4000)); await T.shot('result');
-    await T.go('about.html'); await T.go('endgames.html#kqk'); if (PHONE) { await T.back(); T.ok('Back closes the explanation', !(await T.see('.tr-scrim'))); } await T.back(); T.ok('then returns to the list', await T.see('text=Two-rook ladder')); return T;
+    await T.go('about.html'); await T.go('endgames.html#kqk'); if (BAR) { await T.back(); T.ok('Back closes the explanation', !(await T.see('.tr-scrim'))); } await T.back(); T.ok('then returns to the list', await T.see('text=Two-rook ladder')); return T;
   },
   async lessons() {
-    const T = await open('lessons', 'learn.html'); await T.shot('home'); await T.go('learn.html?lesson=fork'); await T.shot('lesson'); const N = PHONE ? '#lpBNext' : 'button:has-text("Skip step"):not(:disabled), #lpNext:not(:disabled)', run = () => T.p.evaluate(() => document.body.classList.contains('lesson-run'));
+    const T = await open('lessons', 'learn.html'); await T.shot('home'); await T.go('learn.html?lesson=fork'); await T.shot('lesson'); const N = BAR ? '#lpBNext' : 'button:has-text("Skip step"):not(:disabled), #lpNext:not(:disabled)', run = () => T.p.evaluate(() => document.body.classList.contains('lesson-run'));
     let i = 0; for (; i < 40 && await run() && !(await T.see('.tr-res, .lp-done')); i++) await T.tap(N, 450); T.ok('lesson runs to the end', i > 2 && i < 40, i); await sleep(500); await T.shot('done');
     await T.go('learn.html'); await T.tap('#lpPlace', 900); T.ok('level test starts', await run()); await T.shot('level'); if (PHONE) { await T.tap('#lpOpt'); await T.back(); T.ok('Back closes the options', await run() && !(await T.see('.tr-scrim'))); }
     await T.back(); T.ok('Back leaves the lesson for the list', T.file().startsWith('learn.html') && !(await run())); return T;
   },
   async coach() {
     const T = await open('coach', 'learn.html', { coach: false }); T.ok('first visit asks for a coach', await T.see('#cmodal .cc')); await T.shot('first'); await T.tap('#cmodal .cc >> nth=1'); await T.tap('#cmDone', 400); T.ok('picker closes', !(await T.see('#cmodal.open')));
-    await T.go('coach.html'); const saved = () => T.p.evaluate(() => localStorage.chessCoach); let prev = await saved();
+    await T.go('coach.html'); T.ok('the old coach page opens the Coach part of Settings', T.file() === 'settings.html#coach', T.file()); const saved = () => T.p.evaluate(() => localStorage.chessCoach); let prev = await saved();
     for (const i of [0, 2, 3, 1]) { await T.tap(`.cc-name >> nth=${i}`); const s = await saved(); T.ok('coach ' + (i + 1) + ' can be chosen', s !== prev); prev = s; }
-    for (const id of ['cmMute', 'cmCap', 'cmOff']) { const f = (x) => { const e = document.getElementById(x); return e.checked + e.getAttribute('aria-checked') + e.value; }, a = await T.p.evaluate(f, id); await T.tap('#' + id); T.ok(id + ' switches', await T.p.evaluate(f, id) !== a); }
-    await T.shot('page'); await T.go(bot('')); T.ok('game works with the coach off', await T.see('#board'));
-    await T.p.evaluate(() => { const c = JSON.parse(localStorage.chessCoach); Object.assign(c, { off: false, cap: 'ur', voice: 'ur' }); localStorage.chessCoach = JSON.stringify(c); });
+    for (const id of ['cmMute', 'cmCap']) { const f = (x) => { const e = document.getElementById(x); return e.checked + e.getAttribute('aria-checked') + e.value; }, a = await T.p.evaluate(f, id); await T.tap('#' + id); T.ok(id + ' switches', await T.p.evaluate(f, id) !== a); }
+    for (const c of ['more', 'mistakes', 'none']) { await T.tap(`#cmodal .lv[data-lv=${c}]`); T.ok('Coach comments: ' + c + ' can be chosen', JSON.parse(await saved()).comments === c); }
+    await T.shot('page'); await T.go(bot('')); T.ok('game works with the coach comments off', await T.see('#board'));
+    await T.p.evaluate(() => { const c = JSON.parse(localStorage.chessCoach); Object.assign(c, { cap: 'ur', voice: 'ur' }); localStorage.chessCoach = JSON.stringify(c); });
     await T.go('learn.html?lesson=fork'); T.ok('saved Urdu settings fall back to English', !/[\u0600-\u06ff]/.test(await T.p.evaluate(() => document.body.innerText))); return T;
   },
   async analysis() {
@@ -266,7 +271,7 @@ const FLOWS = {
   },
   async games() {
     const T = await open('games', 'history.html', { ls: await analysed() }); await T.tap('[data-gr=menu]'); await T.shot('menu'); await T.back(); T.ok('Back closes the row menu', !(await T.see('#grSheet'))); await T.tap('.gr-main', 1500); T.ok('a game opens for review', T.file().startsWith('game.html'), T.file());
-    await T.go('mistakes.html'); await T.tap('#mkStart', 600); const B = PHONE ? '#mkBar button' : '.mk-acts button'; await T.tap(B + ':has-text("Hint")'); await T.tap(B + ':has-text("Solution")', 2500); T.ok('a mistake shows its solution', await T.see('.tr-res')); await T.shot('mistake');
+    await T.go('mistakes.html'); await T.tap('#mkStart', 600); const B = BAR ? '#mkBar button' : '.mk-acts button'; await T.tap(B + ':has-text("Hint")'); await T.tap(B + ':has-text("Solution")', 2500); T.ok('a mistake shows its solution', await T.see('.tr-res')); await T.shot('mistake');
     await T.tap('[data-tr=next]', 500); T.ok('next position', /Position 2/.test(await T.p.getAttribute('.mk-prog', 'aria-label'))); await T.back(); T.ok('Back returns to the mistakes page', await T.see('#mkStart'));
     await T.go('insights.html'); T.ok('insights page works', !T.errs.length); await T.go('history.html'); await T.tap('[data-gr=menu]'); await T.tap('.uirow:has-text("Delete")', 600); T.ok('a game can be deleted', !(await T.see('.gr-main'))); return T;
   },
@@ -280,6 +285,49 @@ const FLOWS = {
     await T.tap('#appearance [data-m=light]'); const [ch] = await Promise.all([P.waitForEvent('filechooser'), T.tap('#importBtn')]); await ch.setFiles({ name: 'b.json', mimeType: 'application/json', buffer: fs.readFileSync(f) }); await sleep(1800);
     T.ok('backup restores', await P.evaluate(() => localStorage.chessTheme !== 'light')); await T.shot('restored'); await T.go(bot('')); await T.mv('e2e4'); T.ok('a game works with every switch flipped', (await T.st()).n >= 1); await T.shot('simple'); await T.go('about.html'); await T.shot('about'); return T;
   },
+  async premove() { // the bot is slowed down so there is time for a finger
+    const T = await open('premove', bot('')), P = T.p, slow = () => P.evaluate(() => { const a = ask; ask = (o) => a(o).then((d) => new Promise((r) => setTimeout(() => r(d), 2500))); }), set = () => P.evaluate(() => (thinking && premove ? premove.from + '-' + premove.to : ''));
+    await slow(); await T.mv('e2e4'); await T.mv('d2d3'); T.ok('a tapped move waits for the bot', await set() === '51-43', await set());
+    T.ok('the title says so and is not cut', await P.evaluate(() => { const e = document.getElementById('abTitle'); return !e || !e.offsetWidth || (/next move is set/.test(e.textContent) && e.scrollWidth <= e.clientWidth + 1); }));
+    T.ok('and is played after its move', await T.until(() => sans.length >= 3 && sans[2] === 'd3', 9000), await T.st()); await T.idle();
+    await T.mv('g1f3'); await T.drag('c1e3', 48); T.ok('a dragged move waits too', await set() === '58-44', await set()); await P.touchscreen.tap(...await T.sq('h5')); await sleep(150); T.ok('a tap on an empty square takes it back', await set() === ''); return T;
+  },
+  async fit() { // nothing cut off, covered or in the wrong place (each one was)
+    const T = await open('fit', 'practice.html', { ls: await analysed() }), P = T.p, narrow = LAND && W <= 1000 && H <= 520;
+    const cut = (sel) => P.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 3)).map((e) => e.textContent.trim().slice(0, 24)), sel);
+    const inView = (sel) => P.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length).every((e) => { const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; }), sel);
+    const boardFree = () => P.evaluate(() => { const b = document.querySelector('.pz-board,.op-board,.eg-board,.mk-board'); return [...b.querySelectorAll('[data-sq]')].filter((e) => { const r = e.getBoundingClientRect(), q = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !q || !b.contains(q); }).length; });
+    await T.go('history.html'); T.ok('all four tabs are in view', W < 360 || await inView('.subnav .subt'));
+    await T.go('endgames.html'); T.ok('drill names are whole', !(await cut('.uirow-t')).length, await cut('.uirow-t'));
+    await T.tap('text=Queen mate', 500); if (await T.see('[data-tr=ok]')) await T.tap('[data-tr=ok]', 400); T.ok('drill: every square can be touched', await boardFree() === 0, await boardFree());
+    await T.go('mistakes.html'); await T.tap('#mkStart', 600); T.ok('mistakes: every square can be touched', await boardFree() === 0, await boardFree()); T.ok('mistakes: the players are named once', !/vs .* vs /.test(await P.evaluate(() => document.querySelector('.mk-side').textContent)));
+    await T.go('openings.html'); await T.tap('#opAddH', 400); T.ok('own line: every square can be touched', await boardFree() === 0, await boardFree());
+    for (const m of ['e2e4', 'c7c5']) await T.mv(m); await P.fill('#opEdN', 'My line'); await T.tap('#opBSave, #opSave', 500); await T.tap('.op-more'); await T.tap('[data-tr=edit]', 300); T.ok('own line: Save and Cancel are 44 px', await P.evaluate(() => [...document.querySelectorAll('#opMetaF button')].every((e) => e.offsetHeight >= 44)));
+    await P.fill('#opMetaN', 'My other line'); await T.tap('#opMetaF button[type=submit]', 500); T.ok('own line can be renamed', await T.see('text=My other line'));
+    await T.go('puzzles.html'); if (narrow) T.ok('puzzles: the links stay above the tabs', await P.evaluate(() => { const a = [...document.querySelectorAll('.pz-links a')].map((e) => e.getBoundingClientRect()), t = document.getElementById('pzTabDaily').getBoundingClientRect(); return a.every((r) => r.right <= innerWidth && (r.top + r.height / 2) < t.top); }));
+    await T.tap('#pzOpt'); T.ok('puzzles: difficulty names are whole', !(await cut('.tr-seg')).length, await cut('.tr-seg'));
+    await T.go('play.html'); T.ok('play: nothing is wider than the screen', await inView('#goBtn, .bkseg, .bkrow')); T.ok('play: Simple mode is in the list, not over it', await P.evaluate(() => !document.querySelector('.ckfoot .bksimple') && !!document.querySelector('.cklist .bksimple'))); T.ok('play: the chosen bot shows its whole text', !(await cut('.bkrow.on small')).length);
+    await T.go('game.html?new=two&variant=fog&tc=none'); await T.until(() => { const m = document.getElementById('modal'); return m && m.offsetHeight > 0; }, 5000); T.ok('rules sheet opens at its title', await P.evaluate(() => { const c = document.querySelector('#modal .mcard'); return !!c && c.offsetHeight > 0 && c.scrollTop === 0; })); await T.shot('rules');
+    if (H >= 500) T.ok('its button is in view', await P.evaluate(() => { const b = [...document.querySelectorAll('#modal .mbtns button')].filter((e) => e.offsetHeight).pop(), r = b.getBoundingClientRect(), q = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b.contains(q); }));
+    await T.go('settings.html'); T.ok('settings: offline coach voices are offered', await T.until(() => { const e = document.getElementById('voiceSec'); return e && e.offsetHeight > 0 && document.querySelectorAll('#vCoach option').length > 0; }, 5000)); await T.go('about.html'); T.ok('about: app version is filled in', await P.evaluate(() => typeof PWA === 'object'));
+    await T.go('learn.html'); T.ok('learn: the six buttons do not run into each other', await P.evaluate(() => { const b = [...document.querySelectorAll('.cb-tools .cbb')].filter((e) => e.offsetWidth).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }); return b.length === 6 && b.every((r, i) => !i || r.left >= b[i - 1].right); })); T.ok('learn: Free play is on the screen', await inView('.lp-head button, .lp-head a'));
+    await T.go('analyze.html'); T.ok('analysis: no ring around the start list', await P.evaluate(() => !document.activeElement.matches('.ah-card'))); await T.tap('[data-h=new]', 400);
+    if (narrow) { await T.until(() => document.querySelector('#anaBox .aline'), 15000); T.ok('analysis on its side: the best move is in view', await P.evaluate(() => { const r = document.querySelector('#anaBox .aline').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; })); T.ok('analysis: no Resign or Draw', !(await T.see('#resignBtn')) && !(await T.see('#drawBtn'))); }
+    return T;
+  },
+  async ownreview() { // a finished bot game, reviewed and opened again from My Games
+    const T = await open('ownreview', bot('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1')), P = T.p; await P.evaluate(() => localStorage.setItem('chessReviewDepth', 'quick')); await T.mv('a1b1'); await T.idle(); await T.mv('b1b8'); await sleep(1500);
+    if (!(await T.st()).over) { await T.act('resignBtn'); await T.tap('#modal button.danger', 1500); }
+    await T.tap('#modal button:has-text("Review")'); T.ok('review opens the summary', await T.until(() => document.getElementById('modal').dataset.kind === 'summary', 60000)); await T.shot('summary');
+    await T.go('history.html'); await T.tap('.gr-main', 900); await T.ready(); if (await T.see('#modal')) await T.back(); await sleep(300); await T.shot('again');
+    if (!LAND) T.ok('the players keep their names', await P.evaluate(() => /You/.test(document.getElementById('botBar').textContent) && !/White|Black/.test(document.querySelector('#topBar .pname').textContent)), await P.evaluate(() => document.getElementById('topBar').textContent));
+    T.ok('the picture to share names the players', await P.evaluate(() => { const d = rvShareData(); return [d.white, d.black].includes('You') && !/White|Black/.test(d.white + d.black); }));
+    T.ok('its back button leads to My Games', await P.evaluate(() => /history\.html$/.test(document.getElementById('abBack').href)));
+    T.ok('keyboard tips are not shown', await P.evaluate(() => [...document.querySelectorAll('.kbd')].every((e) => !e.offsetWidth)));
+    if (LAND && H <= 700) T.ok('the board uses the height of the phone', await P.evaluate(() => { const r = document.getElementById('board').getBoundingClientRect(); return r.width >= Math.min(innerHeight - 24, innerWidth - 310) && r.bottom <= innerHeight + 1; }), await P.evaluate(() => document.getElementById('board').offsetWidth));
+    if (PHONE && H <= 760) { await T.tap('#gbNext, #gBar button:has-text("Forward")', 400); T.ok('the words come before the graph', await P.evaluate(() => [...document.querySelectorAll('#revLine .rvbar, #revLine .rvg')].every((e) => !e.offsetHeight))); }
+    return T;
+  },
 };
 
 // one analysed game: paste a PGN, run the engine review, return the storage (made once, shared by the flows)
@@ -287,9 +335,7 @@ let made = null;
 function analysed(T0) {
   if (made && !T0) return made;
   const run = (async () => {
-    const T = T0 || await open('seed', 'import.html'); if (T0) await T.go('import.html'); await T.tap('#impTabPaste'); await T.type('#impPgn', PGN); await T.tap('#impPasteGo', 1200);
-    await T.until(() => { const m = document.getElementById('modal'); return m && (m.dataset.kind === 'summary' || m.querySelector('[data-lvl=quick]')); }, 15000); // the depth question can open late on a busy machine
-    if (await T.see('#modal [data-lvl=quick]')) { await T.tap('#modal [data-lvl=quick]'); await T.tap('#modal .mbtns .primary'); }
+    const T = T0 || await open('seed', 'import.html'); if (T0) await T.go('import.html'); await T.tap('#impTabPaste'); await T.type('#impPgn', PGN); await T.p.evaluate(() => localStorage.setItem('chessReviewDepth', 'quick')); await T.tap('#impPasteGo', 1200); // the review starts by itself; the depth is in Settings, Advanced
     await T.until(() => { const m = document.getElementById('modal'); return m && m.dataset.kind === 'summary'; }, 40000).then((v) => { if (!v) throw new Error('the analysis summary did not open'); }); await sleep(400);
     const ls = await T.p.evaluate(() => { const o = {}; for (const k of Object.keys(localStorage)) if (!/^__t$|chessCoach|chessTheme/.test(k)) o[k] = localStorage[k]; return o; });
     if (!T0) await T.ctx.close(); return ls;

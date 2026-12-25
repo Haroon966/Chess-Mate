@@ -1,7 +1,7 @@
 // review-history.js - last ~20 game-review summaries kept in storage (key 'chessReviews') + the accuracy-trend view.
 // UMD: global `ReviewHistory` (browser) or require('./review-history.js') (node tests; falls back to an in-memory store).
 //   ReviewHistory.add(entry)   entry = {id, t(ms), opp, mode:'bot'|'two'|'import', you:'w'|'b'|null, gid (history game id, optional), res:'1-0'|'0-1'|'1/2-1/2'|'*',
-//                                       acc (your accuracy, or the mean of both sides in two-player), accOpp, perf, n(moves), lvl}
+//                                       acc (your accuracy, or the mean of both sides in two-player), accOpp, n(moves), lvl}
 //                              upsert by id, newest first, capped at ReviewHistory.MAX (20)
 //   ReviewHistory.list() / clear() / sparkline(values, w, h) -> svg string / html() -> list + sparkline markup for a modal
 (function (root) {
@@ -60,11 +60,11 @@
     const rows = l.map((e) => {
       const d = new Date(e.t || 0), o = outcome(e);
       return `<div class="hrow"><span class="hd">${esc(d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</span><span class="ho">${esc(e.opp || 'Game')}<small>, ${e.n | 0} moves</small></span>` +
-        `<span class="hr r${esc(o)}">${esc(o)}</span><span class="ha">${typeof e.acc === 'number' ? Math.round(e.acc) + '%' : '–'}</span><span class="hp">${e.perf ? '≈' + e.perf : ''}</span></div>`;
+        `<span class="hr r${esc(o)}">${esc(o)}</span><span class="ha">${typeof e.acc === 'number' ? Math.round(e.acc) + '%' : '–'}</span></div>`;
     }).join('');
     return `<div class="trendtop"><div><b>${avg == null ? '–' : Math.round(avg) + '%'}</b><span>average accuracy (last ${l.length})</span></div>` +
       (delta == null ? '' : `<div><b class="${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '+' : ''}${delta.toFixed(1)}</b><span>recent vs earlier</span></div>`) + `</div>` +
-      sparkline(accs) + `<div class="hlist"><div class="hrow hh"><span class="hd">Date</span><span class="ho">Opponent</span><span class="hr"></span><span class="ha">Acc.</span><span class="hp">Perf.</span></div>${rows}</div>`;
+      sparkline(accs) + `<div class="hlist"><div class="hrow hh"><span class="hd">Date</span><span class="ho">Opponent</span><span class="hr"></span><span class="ha">Acc.</span></div>${rows}</div>`;
   }
   // summary numbers for compact cards: {n, avg, delta, last}
   function stats() {

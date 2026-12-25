@@ -1,5 +1,5 @@
 // Runs the bot / review search off the UI thread.
-importScripts('engine.js', 'bot.js');
+importScripts('engine.js', 'bot.js', 'variants.js', 'variant-bot.js');
 // message types:
 //  {type:'review', states, time, depth, multipv, indices?}  -> {review: [...]} aligned with indices (default all); progress messages {progress: 0..1}
 //  {type:'deep', state, depth=8, time=4000, multipv=3}       -> {deep: result}

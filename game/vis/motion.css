@@ -36,8 +36,10 @@
   html.mo-in #pgRoot > :nth-child(5), html.mo-in .homepg > :nth-child(5), html.mo-in .hdash > :nth-child(5){ animation-delay:120ms; }
   html.mo-in #pgRoot > :nth-child(6), html.mo-in .homepg > :nth-child(6), html.mo-in .hdash > :nth-child(6){ animation-delay:150ms; }
   html.mo-in #pgRoot > :nth-child(n+7), html.mo-in .homepg > :nth-child(n+7), html.mo-in .hdash > :nth-child(n+7){ animation-delay:170ms; }
-  /* the coach page renders its modal inline: keep it steady */
+  /* the Coach part of Settings renders the coach dialog inline: keep it steady */
   html.mo-in #pgRoot > #cmodal{ animation:moFade var(--dur) ease both; }
+  /* Play, Friend and Clock: fade only. A transform here would hold the fixed Start button inside the page, off the screen, until mo-in ends */
+  html.mo-in #pgRoot > :has(.ckfoot){ animation-name:moFade; }
 
   /* ---- dialogs ---- */
   /* backdrop fades in each time #modal goes from display:none to flex */

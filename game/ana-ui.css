@@ -12,6 +12,7 @@
 #anaHead .ah-title .ah-pen{ flex:none; display:flex; margin-left:auto; color:var(--dim); font-size:18px; font-style:normal; }
 #anaHead .ah-b{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:var(--tap); height:var(--tap); border:0; border-radius:50%; background:none; color:var(--fg); font-size:21px; cursor:pointer; }
 #anaHead .ah-b[aria-pressed="true"]{ background:var(--surface-3); color:var(--accent); }
+#anaHead .ah-scan{ flex:none; display:inline-flex; align-items:center; gap:6px; min-height:var(--tap); padding:0 10px; border:0; border-radius:var(--r-md); background:var(--surface-3); color:var(--fg); font:inherit; font-size:14px; font-weight:800; white-space:nowrap; cursor:pointer; } #anaHead .ah-scan .lc{ font-size:18px; } @media (max-width:389px){ #anaHead .ah-long{ display:none; } } @media (orientation:landscape) and (max-width:700px){ #anaHead .ah-scan{ padding:0; min-width:var(--tap); justify-content:center; background:none; } #anaHead .ah-scan .lc{ font-size:21px; } #anaHead .ah-scan span, #anaHead .ah-title .ah-pen{ display:none; } }
 @media (hover:hover){ #anaHead .ah-title:hover, #anaHead .ah-b:hover{ background:var(--surface-2); } }
 #anaEvalH{ display:none; }
 #anaBox .adepth{ margin-bottom:-2px; } #anaBox .adepth small{ margin:0; font-size:12px; letter-spacing:.01em; }
@@ -177,3 +178,11 @@ body.au-hub-open #gBar, body.au-ed-open #gBar{ visibility:hidden; }
 .se-side > *{ flex-shrink:0; } /* desktop: the side column scrolls instead of squeezing the hint */
 /* desktop / landscape: the panel (title row, controls, lines, explorer) scrolls when it is taller than the board column */
 @media (min-width:701px), (orientation:landscape){ body[data-page="analyze"] #panel{ overflow-y:auto; overscroll-behavior:contain; } }
+/* landscape phone: the engine lines and the step buttons come first, the settings after them; the buttons of a played game are left out */
+@media (orientation:landscape) and (max-height:700px) and (max-width:1000px){
+  body[data-page="analyze"] #panel{ display:flex; flex-direction:column; } body[data-page="analyze"] #panel > *{ order:3 !important; flex-shrink:0; }
+  body[data-page="analyze"] #panel > #anaHead{ order:0 !important; position:sticky; top:0; z-index:2; background:var(--panel); }
+  body[data-page="analyze"] #panel > #anaBox, body[data-page="analyze"] #panel > #anaExp, body[data-page="analyze"] #panel > #revLine{ order:1 !important; }
+  body[data-page="analyze"] #panel > #moves, body[data-page="analyze"] #panel > #navrow{ order:2 !important; } body[data-page="analyze"] #panel > #moves{ flex:none; }
+  body[data-page="analyze"] :is(#newBtn, #undoBtn, #resignBtn, #drawBtn, #gameInfo, #status){ display:none; }
+}
