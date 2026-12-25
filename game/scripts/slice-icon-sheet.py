@@ -26,6 +26,12 @@ SHEETS = {
     'icon-sheet-v2.png': (2, 1, ['home/import', 'home/clock']),
 }
 
+# pictures changed after the sheet was made: file -> (sheet, left, top). They are laid over the sheet before slicing.
+EDITED = {
+    'coach-ayesha.png': ('icon-sheet-v1.png', 1022, 440),
+    'coach-sana.png': ('icon-sheet-v1.png', 1266, 440),
+}
+
 def runs(a, th=3, minlen=40):
     out, s = [], None
     for i, v in enumerate(list(a) + [0]):
@@ -37,6 +43,8 @@ def runs(a, th=3, minlen=40):
 
 def slice_sheet(sheet, ncols, nrows, names):
     img = Image.open(sheet).convert('RGB')
+    for f, (on, x, y) in EDITED.items():
+        if on == os.path.basename(sheet): img.paste(Image.open(os.path.join(DESIGN, f)).convert('RGB'), (x, y))
     a = np.asarray(img).astype(int)
     bg = a[5, 5]
     diff = np.abs(a - bg).max(axis=2)

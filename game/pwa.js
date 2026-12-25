@@ -15,7 +15,7 @@
 (function () {
   'use strict';
   if (window.PWA) return;
-  var AUDIO_CACHE = 'chess-audio-v1'; // keep in sync with sw.js
+  var AUDIO_CACHE = 'chess-audio-v2'; // keep in sync with sw.js
   var script = document.currentScript;
   var BASE = new URL('./', (script && script.src) || location.href);
   var SW_URL = new URL('sw.js', BASE).href;

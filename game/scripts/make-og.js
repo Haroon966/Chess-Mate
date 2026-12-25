@@ -14,7 +14,7 @@ const OUT = path.join(GAME, 'icons/og-image.png');
 // A position from the Italian Game after 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 (rank 8 first)
 const FEN = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2BPP3/2P2N2/PP3PPP/RNBQK2R';
 const NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
-const H = { k: 399, q: 387, r: 331, b: 360, n: 330, p: 266 };   // piece art heights (as in home-page.js), so pieces stand on one baseline
+const H = { k: 399, q: 387, r: 331, b: 360, n: 330, p: 266 };   // piece art heights (the ratios of the piece PNGs), so pieces stand on one baseline
 const board = FEN.split('/').map((row) => row.replace(/\d/g, (d) => '.'.repeat(+d)).split(''));
 let squares = '';
 board.forEach((row, r) => row.forEach((c, f) => {

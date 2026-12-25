@@ -30,6 +30,8 @@
     text = String(text == null ? '' : text).trim();
     if (!text) return { ok: false, error: 'Paste a FEN or PGN first.' };
     if (text.length > MAX_INPUT) return { ok: false, error: 'That text is too long.' };
+    const vt = /^\s*\[Variant\s+"\s*(king of the hill|crazyhouse|fog of war|dark ?chess)\s*"\]/im.exec(text); // other game modes: the engine here only knows standard chess
+    if (vt) return { ok: false, error: `This is a ${vt[1]} game. The analysis board is for standard chess.` };
     let g; try { g = PGN.parse(text); } catch (e) { return { ok: false, error: 'Could not read that text.' }; }
     if (!g || (g.error && !(g.moves && g.moves.length))) return { ok: false, error: (g && g.error) || 'Could not read that text.' };
     const start = g.start;
@@ -38,7 +40,7 @@
     const kind = g.fen && !g.moves.length && !Object.keys(g.tags || {}).length ? 'fen' : 'pgn';
     const last = g.moves.reduce((s, m) => Chess.apply(s, m), start);
     const other = Object.assign({}, last, { turn: last.turn === 'w' ? 'b' : 'w', ep: -1 });
-    if (Chess.inCheck(other)) return { ok: false, error: 'Illegal position: the side that just moved is still in check.' };
+    if (Chess.inCheck(other) && !(g.moves.length && g.moves[g.moves.length - 1].illegal)) return { ok: false, error: 'Illegal position: the side that just moved is still in check.' };
     return { ok: true, kind, game: g, warn: g.error || null };
   }
   // analyze.html query string -> { kind:'hist'|'pgn'|'fen', text } | null  (hist = id of a saved finished game: robust for long PGNs)

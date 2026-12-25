@@ -126,9 +126,17 @@
   const inCheck = (s) => attacked(s.board, kingSq(s.board, s.turn), opp(s.turn));
   function legal(s) {
     return pseudo(s).filter((m) => {
+      const t = s.board[m.to]; if (t && t[1] === 'K') return false; // only after a played-on illegal move that left a king in check
       const ns = apply(s, m);
       return !attacked(ns.board, kingSq(ns.board, s.turn), ns.turn);
     });
+  }
+
+  // Can an engine judge this position? Not when a king is missing or could be taken, which happens after an illegal move
+  // that both players carried on from (see illegalMove in pgn.js).
+  function sound(s) {
+    const n = (k) => s.board.reduce((a, p) => a + (p === k ? 1 : 0), 0);
+    return n('wK') === 1 && n('bK') === 1 && !attacked(s.board, kingSq(s.board, opp(s.turn)), s.turn);
   }
 
   function status(s) {
@@ -367,6 +375,6 @@
 
   const api = { fromFEN, newGame, legal, apply, status, inCheck, bestMove, perft, kingSq, score,
     pseudo, attacked, opp, evaluate, order, VAL, attackersOf, squaresAttackedBy, see, pinnerSq, isPinned,
-    mateInOneMoves, hasMateInOne, search, rankMoves, posKey, insufficient, toFEN };
+    mateInOneMoves, hasMateInOne, search, rankMoves, posKey, insufficient, toFEN, sound };
   if (typeof module !== 'undefined') module.exports = api; else root.Chess = api;
 })(this);

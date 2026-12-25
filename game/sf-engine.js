@@ -82,6 +82,7 @@
   // positions the engine must not be asked about (no legal move / dead draws): same answers as bot.js
   function terminal(state) {
     const Ch = getChess();
+    if (!Ch.sound(state)) return { move: null, score: 0, depth: 0, mate: null, pv: [], alts: [], engine: 'stockfish' }; // a king could be taken: Stockfish must not see it
     if (!Ch.legal(state).length) { const mated = Ch.inCheck(state); return { move: null, score: mated ? -MATE : 0, depth: 0, mate: mated ? 0 : null, pv: [], alts: [], engine: 'stockfish' }; }
     if (Ch.insufficient(state.board) || (state.half || 0) >= 100) return { move: null, score: 0, depth: 0, mate: null, pv: [], alts: [], engine: 'stockfish' };
     return null;

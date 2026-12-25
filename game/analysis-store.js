@@ -6,11 +6,14 @@
    AnalysisStore.remove(gid)                   clear()
    AnalysisStore.packRes(res) / unpackRes(p)   compact engine result <-> {score, mate, move, depth, pv, alts}
    AnalysisStore.build({ gid, rec, states, mv, res, rc, you, lvl, engine, deep }) -> entry   (pure; rc = ReviewCore.build(...) result)
+   AnalysisStore.causesMissing(since) -> [gid] of saved games that have no causes yet (saved by an older version); causeSteps(gid) -> fn, one mistake per call, false when done
+   Each of your own mistakes, blunders and misses in `mist` has a `cause`: a code of review-explain.js, or null when no cause was proved. No `cause` at all = not known.
+   'chessWeekly' keeps small totals per reviewed game (weekly-core.js reads them), also after the analysis itself made room for a newer one.
    save() dispatches window 'chess:analysis' {detail:{gid}} after a successful write (browser only).
 */
 (function (root) {
   'use strict';
-  const PFX = 'chessAna:', IDX = 'chessAnaIdx', MAX = 40, V = 1;
+  const PFX = 'chessAna:', IDX = 'chessAnaIdx', MAX = 40, V = 1, WK = 'chessWeekly', WK_DAYS = 70, WK_MAX = 400;
   const mem = new Map();
   const req = (n) => { try { return typeof require === 'function' ? require(n) : null; } catch (e) { return null; } };
   const ChessM = () => root.Chess || req('./engine.js');
@@ -45,6 +48,20 @@
     return Array.isArray(l) ? l.filter((x) => x && typeof x.gid === 'string').sort((a, b) => (b.t || 0) - (a.t || 0)) : [];
   }
 
+  // ---------------------------------------------------------------- weekly totals: { gid: { d (played), m (your moves), c: {cause: n}, u (no proven cause), o (causes not known) } }
+  const HARD = ['mistake', 'blunder', 'miss'];
+  const readWk = (B) => { const w = parse(B.get(WK)); return w && typeof w === 'object' && !Array.isArray(w) ? w : {}; };
+  function tally(B, e, gid) { // e = null: forget the game
+    const w = readWk(B), had = gid in w; delete w[gid];
+    if (e && e.you) {
+      const cnt = e.counts && e.counts[e.you] ? Object.values(e.counts[e.you]).reduce((a, x) => a + (x | 0), 0) : 0, x = { d: e.date || e.t, m: cnt || Math.ceil((e.n || 0) / 2), c: {} };
+      (e.mist || []).forEach((q) => { if (!HARD.includes(q.kind) || q.side !== e.you) return; if (q.cause === undefined) x.o = 1; else if (q.cause) x.c[q.cause] = (x.c[q.cause] || 0) + 1; else x.u = (x.u || 0) + 1; });
+      w[gid] = x;
+    } else if (!had) return;
+    const old = Date.now() - WK_DAYS * 86400000, ids = Object.keys(w).filter((k) => w[k] && w[k].d >= old).sort((a, b) => w[b].d - w[a].d).slice(0, WK_MAX), out = {};
+    ids.forEach((k) => { out[k] = w[k]; }); B.set(WK, JSON.stringify(out));
+  }
+
   // ---------------------------------------------------------------- public API
   function save(entry) {
     try {
@@ -73,6 +90,7 @@
         if (j < 0) break;
         B.remove(PFX + idx[j].gid); idx.splice(j, 1); iok = B.set(IDX, JSON.stringify(idx));
       }
+      tally(B, entry, gid);
       try { if (root.dispatchEvent && typeof root.CustomEvent === 'function') root.dispatchEvent(new root.CustomEvent('chess:analysis', { detail: { gid } })); } catch (e) {}
       return true;
     } catch (e) { return false; }
@@ -91,10 +109,31 @@
     } catch (e) { return []; }
   }
   function remove(gid) {
-    try { const B = backend(); B.remove(PFX + gid); B.set(IDX, JSON.stringify(readIdx(B).filter((x) => x.gid !== String(gid)))); } catch (e) {}
+    try { const B = backend(); B.remove(PFX + gid); B.set(IDX, JSON.stringify(readIdx(B).filter((x) => x.gid !== String(gid)))); tally(B, null, String(gid)); } catch (e) {}
   }
   function clear() {
-    try { const B = backend(); readIdx(B).forEach((x) => B.remove(PFX + x.gid)); B.remove(IDX); } catch (e) {}
+    try { const B = backend(); readIdx(B).forEach((x) => B.remove(PFX + x.gid)); B.remove(IDX); B.remove(WK); } catch (e) {}
+  }
+
+  // causes for analyses saved before they were stored: worked out from the positions and the saved engine lines
+  const needs = (e) => !!e && e.v === V && !!e.you && (e.mist || []).some((q) => HARD.includes(q.kind) && q.side === e.you && q.cause === undefined);
+  function causesMissing(since) {
+    try { const B = backend(), w = readWk(B); return readIdx(B).map((x) => parse(B.get(PFX + x.gid))).filter((e) => e && e.v === V && e.you && (e.date || e.t) >= since && (needs(e) ? !e.noCause : !w[e.gid])).map((e) => e.gid); } catch (e) { return []; }
+  }
+  function lateCause(e, q) { // undefined: the saved lines are not enough
+    const C = ChessM(), P = PGNM(), X = root.ReviewExplain, r = e.pack && e.pack.r; if (!C || !P || !X || !r || !r[q.i] || !r[q.i + 1] || !q.fen || !q.played) return undefined;
+    const S = C.fromFEN(q.fen), m = P.parseSAN(S, q.played); if (!m) return undefined;
+    const states = [], mv = [], res = []; states[0] = S; states[q.i] = S; states[q.i + 1] = C.apply(S, m); mv[q.i] = m; res[q.i] = unpackRes(r[q.i]); res[q.i + 1] = unpackRes(r[q.i + 1]);
+    const x = X.explain({ states, mv, res, k: q.i, sanFull: P.sanFull, Chess: C }); return x ? x.cause : null;
+  }
+  function causeSteps(gid) {
+    const B = backend(), e = parse(B.get(PFX + gid)), todo = e && e.mist ? e.mist.filter((q) => HARD.includes(q.kind) && q.side === e.you && q.cause === undefined) : [];
+    return () => {
+      const q = todo.shift(); if (q) { let c; try { c = lateCause(e, q); } catch (x) { c = undefined; } if (c !== undefined) q.cause = c; }
+      if (todo.length) return true;
+      if (e) { if (needs(e)) e.noCause = 1; if (B.get(PFX + gid) != null) { B.set(PFX + gid, JSON.stringify(e)); tally(B, e, gid); } } // t stays: the order of the saved games does not change
+      return false;
+    };
   }
 
   // ---------------------------------------------------------------- compact engine results
@@ -105,7 +144,7 @@
     if (!r) return 0;
     const lines = r.alts && r.alts.length ? r.alts : r.move ? [{ move: r.move, score: r.score, mate: r.mate, pv: r.pv }] : [];
     return [r.depth | 0, Math.round(r.score || 0), r.mate == null ? null : r.mate,
-      lines.slice(0, 3).map((a) => [pk(a.move), Math.round(a.score || 0), a.mate == null ? null : a.mate].concat((a.pv || []).slice(0, 5).map(pk)))];
+      lines.slice(0, 3).map((a, i) => [pk(a.move), Math.round(a.score || 0), a.mate == null ? null : a.mate].concat((a.pv || []).slice(0, i ? 5 : 13).map(pk)))]; // the best line is kept longer: review-explain.js reads it
   }
   function unpackRes(a) {
     if (!a || !Array.isArray(a)) return { score: 0, mate: null, move: null, depth: 0, pv: [], alts: [] };
@@ -173,7 +212,8 @@
     }
     const cls = Array.isArray(rc.cls) ? rc.cls.slice(0, n) : [];
     const off = states[0] && states[0].turn === 'b' ? 1 : 0;
-    const mist = [];
+    const mist = [], X = root.ReviewExplain;
+    const causeAt = o.causeOf || ((k) => { if (!X || !Ch || !P) return undefined; try { const x = X.explain({ states, mv, res, k, sanFull: P.sanFull, Chess: Ch }); return x ? x.cause : null; } catch (e) { return undefined; } });
     for (let k = 0; k < n; k++) {
       const kind = cls[k], st = states[k]; if (!BAD.includes(kind) || !st) continue;
       const side = st.turn; if (you && side !== you) continue;
@@ -182,7 +222,9 @@
       try { fen = Ch ? Ch.toFEN(st, 1 + Math.floor((k + off) / 2)) : null; } catch (e) { fen = null; }
       try { played = P ? P.sanFull(mv[k], st) : null; } catch (e) { played = null; }
       if (!best && r.move && P && Ch) { try { const lm = Ch.legal(st).find((x) => x.from === r.move.from && x.to === r.move.to && (x.promo || null) === (r.move.promo || null)); best = lm ? P.sanFull(lm, st) : null; } catch (e) { best = null; } }
-      mist.push({ i: k, fen, side, played, best, bestUci: uci(r.move), kind, loss: r1(rc.wpLoss ? rc.wpLoss[k] : null) || 0, phase: phaseOf(k, st) });
+      const item = { i: k, fen, side, played, best, bestUci: uci(r.move), kind, loss: r1(rc.wpLoss ? rc.wpLoss[k] : null) || 0, phase: phaseOf(k, st) };
+      if (you && HARD.includes(kind)) { const c = causeAt(k); if (c !== undefined) item.cause = c; }
+      mist.push(item);
     }
     const lvl = o.lvl || 'standard', engine = o.engine === 'stockfish' ? 'stockfish' : 'builtin';
     return {
@@ -191,13 +233,13 @@
       timeClass: rec ? str(rec.timeClass) || tcClass(rec.tc) : null, tcText: rec ? str(rec.tcText) || (rec.tc && rec.tc !== 'none' ? String(rec.tc).replace('+', ' | ') : null) : null,
       opening: openingOf(rec, tags),
       lvl, engine, deep: !!o.deep, n,
-      acc, accYou: you ? acc[you] : null, accOpp: you ? acc[oth] : null, perfYou: you && rc.perf ? num(rc.perf[you]) : null,
+      acc, accYou: you ? acc[you] : null, accOpp: you ? acc[oth] : null,
       phase, counts, cls, mist,
       pack: { l: lvl, d: o.deep ? 1 : 0, e: engine === 'stockfish' ? 'sf' : 'bi', n, r: res.slice(0, states.length || res.length).map(packRes) },
     };
   }
 
-  const api = { save, get, list, remove, clear, packRes, unpackRes, build, KEY_PREFIX: PFX, INDEX_KEY: IDX, MAX };
+  const api = { causesMissing, causeSteps, WEEKLY_KEY: WK, save, get, list, remove, clear, packRes, unpackRes, build, KEY_PREFIX: PFX, INDEX_KEY: IDX, MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AnalysisStore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

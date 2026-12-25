@@ -14,8 +14,9 @@
   'use strict';
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ic = (n, c, l) => (root.Icon ? root.Icon(n, c, l) : '');
-  const SRC = { 'chess.com': 'chess.com', lichess: 'Lichess', pgn: 'PGN' };
+  const SRC = { 'chess.com': 'chess.com', lichess: 'Lichess', pgn: 'PGN', camera: 'Camera' };
   const RES = { win: 'Win', loss: 'Loss', draw: 'Draw' };
+  const MODE = { koth: 'King of the hill', zh: 'Crazyhouse', fog: 'Fog of war' }; // other game modes (modes.js)
   const TC_ICON = { bullet: 'zap', blitz: 'flame', rapid: 'timer', daily: 'sun', classical: 'hourglass', correspondence: 'sun' };
   const safeColor = (c) => (typeof c === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : '');
   const safeUrl = (u) => (typeof u === 'string' && /^https:\/\/(?:www\.)?(?:chess\.com|lichess\.org)\//i.test(u) ? u : null);
@@ -51,6 +52,7 @@
     else if (r.bot) m.opp = 'Bot';
     const tc = !imp && r.tc && ctx.tcOf ? ctx.tcOf(r.tc) : null;
     m.tc = imp ? r.tcText || null : tc ? tc.label : null;
+    if (r.variant) m.mode = MODE[r.variant] || 'Another game mode';
     m.outcome = outcomeOf(r.result, m.you);
     m.resText = m.outcome ? RES[m.outcome] : r.result === '1/2-1/2' ? 'Draw' : two && r.result === '1-0' ? 'White won' : two && r.result === '0-1' ? 'Black won' : r.result || '*';
     if (ctx.acc && ctx.acc.has(r.id)) { m.analysed = true; m.acc = ctx.acc.get(r.id); }
@@ -109,6 +111,7 @@
     const main = opts.main || { tag: 'div' }, out = m.outcome || 'neutral';
     const side = m.you === 'w' ? 'You played White' : m.you === 'b' ? 'You played Black' : '';
     const meta = [(opts.srcTag && SRC[m.src] ? `<span class="gr-src">${esc(SRC[m.src])}</span>` : '') + esc(fmtDate(m.date, opts.full))];
+    if (m.mode) meta.unshift(`<b class="gr-mode">${esc(m.mode)}</b>`);
     if (m.tc) meta.push((TC_ICON[m.timeClass] ? ic(TC_ICON[m.timeClass], 'gr-tci') : '') + esc(m.tc));
     if (m.moves) meta.push(esc(m.moves + (m.moves === 1 ? ' move' : ' moves')));
     if (m.reason) meta.push(esc(m.reason));
@@ -117,7 +120,7 @@
       `<span class="gr-s">${meta.filter(Boolean).join(', ')}</span>` +
       (m.opening ? `<span class="gr-s gr-op" title="${esc(m.opening)}">${esc(m.opening)}</span>` : '') +
       (m.note ? `<span class="gr-s gr-note">${esc(m.note)}</span>` : '') + (side ? `<span class="sr-only"> ${side}.</span>` : '') + `</span>` +
-      `<span class="gr-r"><span class="gr-res ${out}">${esc(m.resText || '*')}</span>${ana || (opts.cta ? `<span class="gr-cta" aria-hidden="true">${esc(opts.cta)}</span>` : '')}</span>`;
+      `<span class="gr-r"><span class="gr-res ${out}">${esc(m.resText || '*')}</span>${ana || (opts.cta && !m.mode ? `<span class="gr-cta" aria-hidden="true">${esc(opts.cta)}</span>` : '')}</span>`;
     const lab = main.label ? ` aria-label="${esc(main.label)}"` : '';
     let mainHtml;
     if (main.tag === 'a' && main.href) mainHtml = `<a class="gr-main" href="${esc(main.href)}"${lab}>${inner}</a>`;

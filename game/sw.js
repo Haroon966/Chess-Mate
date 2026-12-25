@@ -3,14 +3,16 @@
 'use strict';
 const CACHE_VERSION = '__BUILD__';
 const STATIC_CACHE = 'chess-static-' + CACHE_VERSION;
-const AUDIO_CACHE = 'chess-audio-v1';       // keep in sync with pwa.js
+const AUDIO_CACHE = 'chess-audio-v2';       // keep in sync with pwa.js. v1 held the first set of voices and is deleted on activate
+const CLIP_INDEX = 'coach/audio/clips.json'; // hash of every English clip, written by tts/kokoro_coach.py
 const FONT_CACHE = 'chess-fonts-v1';
 const RUNTIME_CACHE = 'chess-runtime-v1';   // big, rarely-changing files fetched on first use (never precached)
 // Paths (relative to this folder) that are cached on first use, cache-first, NOT precached. Keep in sync with PRECACHE_SKIP in scripts/build.js.
 // Add new large assets here (Stockfish WASM + its worker/glue live in sf/). Bounded by RUNTIME_MAX_ENTRIES, oldest evicted first.
 const RUNTIME_PATHS = [/(^|\/)sf\//, /\.wasm$/i];
+const SCAN_CACHE = 'chess-scan-v1';         // "Scan a board": filled by scan-ui.js when the user agrees to the download; kept across updates
 const RUNTIME_MAX_ENTRIES = 24;
-const AUDIO_MAX_ENTRIES = 6000;             // 4 coaches x 2 langs x ~658 clips = 5264 mp3 (~180 MB) or opus (~64 MB); oldest-inserted evicted
+const AUDIO_MAX_ENTRIES = 6000;             // more than all clips of all coaches; oldest-inserted evicted
 const NAV_TIMEOUT_MS = 4000;
 const BASE = new URL('./', self.location.href);   // directory containing sw.js
 const OFFLINE_URL = new URL('offline.html', BASE).href;
@@ -39,12 +41,31 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const keep = new Set(CACHE_VERSION === '__BUILD__' ? [AUDIO_CACHE, FONT_CACHE] : [STATIC_CACHE, AUDIO_CACHE, FONT_CACHE, RUNTIME_CACHE]); // dev: drop cached app files
+    const keep = new Set(CACHE_VERSION === '__BUILD__' ? [AUDIO_CACHE, FONT_CACHE, SCAN_CACHE] : [STATIC_CACHE, AUDIO_CACHE, FONT_CACHE, RUNTIME_CACHE, SCAN_CACHE]); // dev: drop cached app files
     for (const k of await caches.keys()) if (k.startsWith('chess-') && !keep.has(k)) await caches.delete(k);
+    await dropOldClips();
     if (self.registration.navigationPreload) { try { await self.registration.navigationPreload.disable(); } catch (e) {} }
     await self.clients.claim();
   })());
 });
+
+// Clips are served cache-first, so a clip that was recorded again or removed must leave the cache when a new version arrives.
+// The index the cached clips belong to is kept in the same cache; everything that is not the same in the new one is deleted.
+async function dropOldClips() {
+  if (CACHE_VERSION === '__BUILD__') return;
+  try {
+    const url = new URL(CLIP_INDEX, BASE).href, cache = await caches.open(AUDIO_CACHE);
+    const res = await fetch(new Request(url, { cache: 'no-cache' })); if (!res.ok) return;
+    const next = (await res.clone().json()).audio || {}, old = await cache.match(url), prev = old ? (await old.json()).audio || {} : {};
+    const byFile = (idx) => { const o = {}; for (const c in idx) for (const id in idx[c]) o[c + '/en/' + id.replace(/#/g, '_')] = idx[c][id]; return o; };
+    const a = byFile(prev), b = byFile(next);
+    for (const req of await cache.keys()) {
+      const m = /\/coach\/audio\/([^/]+\/en\/[^/]+)\.(?:mp3|opus)$/.exec(new URL(req.url).pathname);
+      if (m && (!b[m[1]] || a[m[1]] !== b[m[1]])) await cache.delete(req);
+    }
+    await cache.put(url, res);
+  } catch (e) { /* offline: tried again with the next version */ }
+}
 
 self.addEventListener('message', (event) => {
   const d = event.data || {};
@@ -79,6 +100,7 @@ self.addEventListener('fetch', (event) => {
   if (isFont(url)) return event.respondWith(staleWhileRevalidate(req, FONT_CACHE));
   if (url.origin !== self.location.origin) return;
   if (url.pathname === new URL('sw.js', BASE).pathname) return;   // let the browser handle SW updates
+  if (/^scan\/(model|ort)/.test(url.pathname.slice(BASE_PATH.length))) return;   // big files that scan-ui.js keeps itself
   if (isAudio(url)) return event.respondWith(audioResponse(req, url));
   if (isRuntime(url)) return event.respondWith(runtimeResponse(req, url));
   if (req.mode === 'navigate') return event.respondWith(navigate(req, url));

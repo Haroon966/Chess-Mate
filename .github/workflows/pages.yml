@@ -71,6 +71,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Get the board reader's model (Scan a board, not kept in the repository, see NOTICE.md)
+        run: bash game/scripts/fetch-scan-model.sh
       - name: Build deployable tree (stamps sw.js, writes precache manifest)
         run: node game/scripts/build.js --out dist
       - uses: actions/configure-pages@v5

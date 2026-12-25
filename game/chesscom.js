@@ -225,11 +225,13 @@
       const all = splitPgn(text);
       if (!all.length) return { ok: false, error: 'Paste a PGN first' };
       const clean = cleanPgn(all[0]);
+      const vt = /^\s*\[Variant\s+"\s*(king of the hill|crazyhouse|fog of war|dark ?chess)\s*"\]/im.exec(all[0]); // other game modes: the review is for standard chess
+      if (vt) return { ok: false, error: `This is a ${vt[1]} game. Only standard chess games can be imported.` };
       let g; try { g = PGN.parse(clean); } catch (e) { g = { error: 'Could not read that text' }; }
       const moves = (g && g.moves) || [];
       if (!moves.length) return { ok: false, error: 'No moves found in this PGN' };
       const tags = g.tags || {}, warn = [];
-      if (g.error) warn.push(`Loaded up to move ${Math.ceil(moves.length / 2)}: ${g.error}`);
+      if (g.error && !g.cut) warn.push(`Loaded up to move ${Math.ceil(moves.length / 2)}: ${g.error}`);
       if (all.length > 1) warn.push(`${all.length} games found; loaded the first`);
       const white = tags.White || 'White', black = tags.Black || 'Black';
       let you = null;
@@ -254,7 +256,10 @@
         moves: moves.length, mode: 'import', tc: null, reason, src, url, white, black, wElo, bElo,
         opp: you ? (you === 'w' ? black : white) : null, oppElo: you ? (you === 'w' ? bElo : wElo) : null,
         tcText: formatTc(tags.TimeControl), timeClass: null };
-      return warn.length ? { ok: true, record, warning: warn.join('. ') } : { ok: true, record };
+      const out = { ok: true, record };
+      if (warn.length) out.warning = warn.join('. ');
+      if (g.cut) out.cut = `This game goes on in a comment that could not be read. Only the first ${moves.length} half-moves can be opened.`; // the rest after a played-on illegal move (pgn.js)
+      return out;
     } catch (e) { return { ok: false, error: 'Could not read that PGN' }; }
   }
 

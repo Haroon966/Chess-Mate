@@ -35,62 +35,6 @@
     }
    ]
   },
-  "session.level.friendly": {
-   "variants": [
-    {
-     "en": "Friendly match. I'll comment, warn you, and let you retry.",
-     "ur": "Friendly میچ۔ آپ کی چالوں پر بات ہو گی، خبردار بھی کیا جائے گا اور دوبارہ کوشش کا موقع ملے گا۔",
-     "say_ur": "فرینڈلی میچ۔ آپ کی چالوں پر بات ہو گی، خبردار بھی کیا جائے گا اور دوبارہ کوشش کا موقع ملے گا۔"
-    },
-    {
-     "en": "Friendly game it is! I'll help whenever you need.",
-     "ur": "Friendly گیم شروع! جب بھی ضرورت ہو، مدد حاضر ہے۔",
-     "say_ur": "فرینڈلی گیم شروع! جب بھی ضرورت ہو، مدد حاضر ہے۔"
-    }
-   ]
-  },
-  "session.level.serious": {
-   "variants": [
-    {
-     "en": "Serious game. I'll stay quiet unless you ask for a hint.",
-     "ur": "Serious گیم۔ جب تک آپ Hint نہ مانگیں، خاموشی رہے گی۔",
-     "say_ur": "سیریس گیم۔ جب تک آپ ہنٹ نہ مانگیں، خاموشی رہے گی۔"
-    },
-    {
-     "en": "Serious mode. Good luck, and ask if you need help.",
-     "ur": "Serious موڈ۔ بہت اچھی قسمت، مدد چاہیے ہو تو بتا دیں۔",
-     "say_ur": "سیریس موڈ۔ بہت اچھی قسمت، مدد چاہیے ہو تو بتا دیں۔"
-    }
-   ]
-  },
-  "session.you_white": {
-   "variants": [
-    {
-     "en": "You play White, so you move first.",
-     "ur": "آپ سفید مہروں سے کھیل رہے ہیں، یعنی پہلی Move آپ کی ہے۔",
-     "say_ur": "آپ سفید مہروں سے کھیل رہے ہیں، یعنی پہلی موو آپ کی ہے۔"
-    },
-    {
-     "en": "You're White. Go ahead and make the first move!",
-     "ur": "آپ کے پاس سفید مہرے ہیں۔ پہلی Move چلیں!",
-     "say_ur": "آپ کے پاس سفید مہرے ہیں۔ پہلی موو چلیں!"
-    }
-   ]
-  },
-  "session.you_black": {
-   "variants": [
-    {
-     "en": "You play Black, so the bot moves first.",
-     "ur": "آپ کالے مہروں سے کھیل رہے ہیں، پہلی Move بوٹ چلے گا۔",
-     "say_ur": "آپ کالے مہروں سے کھیل رہے ہیں، پہلی موو بوٹ چلے گا۔"
-    },
-    {
-     "en": "You're Black. Watch the first move, then reply.",
-     "ur": "آپ کے پاس کالے مہرے ہیں۔ پہلی Move دیکھیں، پھر جواب دیں۔",
-     "say_ur": "آپ کے پاس کالے مہرے ہیں۔ پہلی موو دیکھیں، پھر جواب دیں۔"
-    }
-   ]
-  },
   "session.coach_changed": {
    "variants": [
     {
@@ -483,25 +427,6 @@
     }
    ]
   },
-  "illegal.repeat_offender": {
-   "variants": [
-    {
-     "en": "Not to worry! Want a hint? Just press the hint button.",
-     "ur": "کوئی بات نہیں! کیا Hint چاہیے؟ Hint کا بٹن دبائیں۔",
-     "say_ur": "کوئی بات نہیں! کیا ہنٹ چاہیے؟ ہنٹ کا بٹن دبائیں۔"
-    },
-    {
-     "en": "A few tries in a row. Let me give you a hint?",
-     "ur": "کئی بار کوشش ہو چکی ہے۔ آئیں، ایک Hint لیتے ہیں؟",
-     "say_ur": "کئی بار کوشش ہو چکی ہے۔ آئیں، ایک ہنٹ لیتے ہیں؟"
-    },
-    {
-     "en": "Chess rules take practice. A hint can show you the way.",
-     "ur": "Chess کے اصول مشق سے آتے ہیں۔ Hint آپ کو راستہ دکھا سکتا ہے۔",
-     "say_ur": "چیس کے اصول مشق سے آتے ہیں۔ ہنٹ آپ کو راستہ دکھا سکتا ہے۔"
-    }
-   ]
-  },
   "move.brilliant": {
    "variants": [
     {
@@ -510,7 +435,7 @@
      "say_ur": "شاندار! بہت دلیرانہ قربانی جو واقعی کام کر گئی۔ واہ!"
     },
     {
-     "en": "Brilliant move! You gave something up to win more. That's real chess.",
+     "en": "Brilliant move! You gave something up to win more. That takes courage.",
      "ur": "کمال کی چال! کچھ دے کر زیادہ حاصل کیا۔ یہ ہوتی ہے اصل Chess۔",
      "say_ur": "کمال کی چال! کچھ دے کر زیادہ حاصل کیا۔ یہ ہوتی ہے اصل چیس۔"
     },
@@ -638,11 +563,6 @@
      "en": "Hmm, that costs you something. Everyone makes these. Stay calm.",
      "ur": "ہمم، اس سے کچھ نقصان ہو گیا۔ سب سے ایسا ہوتا ہے۔ پرسکون رہیں۔",
      "say_ur": "ہمم، اس سے کچھ نقصان ہو گیا۔ سب سے ایسا ہوتا ہے۔ پرسکون رہیں۔"
-    },
-    {
-     "en": "A mistake, yes, but the game isn't over. Look carefully now.",
-     "ur": "غلطی ہوئی، مگر گیم ختم نہیں ہوا۔ اب غور سے دیکھیں۔",
-     "say_ur": "غلطی ہوئی، مگر گیم ختم نہیں ہوا۔ اب غور سے دیکھیں۔"
     }
    ]
   },
@@ -657,18 +577,69 @@
      "en": "That's a blunder, but you learn from these. Take a deep breath.",
      "ur": "یہ بڑی چوک تھی، مگر انہی سے سیکھا جاتا ہے۔ گہری سانس لیں۔",
      "say_ur": "یہ بڑی چوک تھی، مگر انہی سے سیکھا جاتا ہے۔ گہری سانس لیں۔"
+    }
+   ]
+  },
+  "move.hung.queen": {
+   "variants": [
+    {
+     "en": "That move left your Queen open to capture. You can take it back or play on.",
+     "ur": "اس چال سے آپ کی Queen خطرے میں آ گئی۔ چاہیں تو چال واپس لیں، یا کھیل جاری رکھیں۔",
+     "say_ur": "اس چال سے آپ کی کوئین خطرے میں آ گئی۔ چاہیں تو چال واپس لیں، یا کھیل جاری رکھیں۔"
     },
     {
-     "en": "Ouch. A serious slip. Stay calm and look for counterplay.",
-     "ur": "افسوس، بڑی لغزش ہو گئی۔ پرسکون رہیں اور جوابی موقع ڈھونڈیں۔",
-     "say_ur": "افسوس، بڑی لغزش ہو گئی۔ پرسکون رہیں اور جوابی موقع ڈھونڈیں۔"
+     "en": "Your Queen was at risk after that move. Take the move back if you like, or play on.",
+     "ur": "اس چال کے بعد آپ کی Queen مخالف کی زد میں آ گئی۔ چال واپس لی جا سکتی ہے، یا کھیل جاری رکھیں۔",
+     "say_ur": "اس چال کے بعد آپ کی کوئین مخالف کی زد میں آ گئی۔ چال واپس لی جا سکتی ہے، یا کھیل جاری رکھیں۔"
+    }
+   ]
+  },
+  "move.hung.rook": {
+   "variants": [
+    {
+     "en": "That move left your Rook open to capture. You can take it back or play on.",
+     "ur": "اس چال سے آپ کا Rook خطرے میں آ گیا۔ چاہیں تو چال واپس لیں، یا کھیل جاری رکھیں۔",
+     "say_ur": "اس چال سے آپ کا رُک خطرے میں آ گیا۔ چاہیں تو چال واپس لیں، یا کھیل جاری رکھیں۔"
+    },
+    {
+     "en": "Your Rook was at risk after that move. Take the move back if you like, or play on.",
+     "ur": "اس چال کے بعد آپ کا Rook مخالف کی زد میں آ گیا۔ چال واپس لی جا سکتی ہے، یا کھیل جاری رکھیں۔",
+     "say_ur": "اس چال کے بعد آپ کا رُک مخالف کی زد میں آ گیا۔ چال واپس لی جا سکتی ہے، یا کھیل جاری رکھیں۔"
+    }
+   ]
+  },
+  "move.hung.bishop": {
+   "variants": [
+    {
+     "en": "That move left your Bishop open to capture. You can take it back or play on.",
+     "ur": "اس چال سے آپ کا Bishop خطرے میں آ گیا۔ چاہیں تو چال واپس لیں، یا کھیل جاری رکھیں۔",
+     "say_ur": "اس چال سے آپ کا بشپ خطرے میں آ گیا۔ چاہیں تو چال واپس لیں، یا کھیل جاری رکھیں۔"
+    },
+    {
+     "en": "Your Bishop was at risk after that move. Take the move back if you like, or play on.",
+     "ur": "اس چال کے بعد آپ کا Bishop مخالف کی زد میں آ گیا۔ چال واپس لی جا سکتی ہے، یا کھیل جاری رکھیں۔",
+     "say_ur": "اس چال کے بعد آپ کا بشپ مخالف کی زد میں آ گیا۔ چال واپس لی جا سکتی ہے، یا کھیل جاری رکھیں۔"
+    }
+   ]
+  },
+  "move.hung.knight": {
+   "variants": [
+    {
+     "en": "That move left your Knight open to capture. You can take it back or play on.",
+     "ur": "اس چال سے آپ کا Knight خطرے میں آ گیا۔ چاہیں تو چال واپس لیں، یا کھیل جاری رکھیں۔",
+     "say_ur": "اس چال سے آپ کا نائٹ خطرے میں آ گیا۔ چاہیں تو چال واپس لیں، یا کھیل جاری رکھیں۔"
+    },
+    {
+     "en": "Your Knight was at risk after that move. Take the move back if you like, or play on.",
+     "ur": "اس چال کے بعد آپ کا Knight مخالف کی زد میں آ گیا۔ چال واپس لی جا سکتی ہے، یا کھیل جاری رکھیں۔",
+     "say_ur": "اس چال کے بعد آپ کا نائٹ مخالف کی زد میں آ گیا۔ چال واپس لی جا سکتی ہے، یا کھیل جاری رکھیں۔"
     }
    ]
   },
   "move.capture": {
    "variants": [
     {
-     "en": "Nice capture! Your {piece} takes on {square}.",
+     "en": "Nice capture!",
      "ur": "اچھا Capture! آپ کا {piece} اب {square} پر ہے۔",
      "say_ur": "اچھا کیپچر!",
      "say_en": "Nice capture!"
@@ -808,20 +779,6 @@
     }
    ]
   },
-  "move.promotion_choice": {
-   "variants": [
-    {
-     "en": "Choose your new piece. A Queen is usually the strongest.",
-     "ur": "نیا مہرہ چنیں۔ عام طور پر Queen سب سے طاقتور ہوتی ہے۔",
-     "say_ur": "نیا مہرہ چنیں۔ عام طور پر کوئین سب سے طاقتور ہوتی ہے۔"
-    },
-    {
-     "en": "Pick what your Pawn becomes: Queen, Rook, Bishop or Knight.",
-     "ur": "چنیں کہ Pawn کیا بنے: Queen، Rook، Bishop یا Knight۔",
-     "say_ur": "چنیں کہ پان کیا بنے: کوئین، رُک، بشپ یا نائٹ۔"
-    }
-   ]
-  },
   "move.center": {
    "variants": [
     {
@@ -860,48 +817,6 @@
     }
    ]
   },
-  "move.early_queen": {
-   "variants": [
-    {
-     "en": "Careful, bringing the Queen out early can get her chased. Develop minor pieces first.",
-     "ur": "احتیاط، Queen کو جلدی نکالیں گے تو مخالف اسے بھگا سکتا ہے۔ پہلے چھوٹے مہرے Develop کریں۔",
-     "say_ur": "احتیاط، کوئین کو جلدی نکالیں گے تو مخالف اسے بھگا سکتا ہے۔ پہلے چھوٹے مہرے ڈویلپ کریں۔"
-    },
-    {
-     "en": "An early Queen can become a target. Knights and Bishops first.",
-     "ur": "جلدی نکلی ہوئی Queen نشانہ بن سکتی ہے۔ پہلے Knight اور Bishop نکالیں۔",
-     "say_ur": "جلدی نکلی ہوئی کوئین نشانہ بن سکتی ہے۔ پہلے نائٹ اور بشپ نکالیں۔"
-    }
-   ]
-  },
-  "move.repeat_shuffle": {
-   "variants": [
-    {
-     "en": "You're moving the same piece back and forth. Try bringing out a new one.",
-     "ur": "آپ ایک ہی مہرے کو آگے پیچھے کر رہے ہیں۔ کوئی نیا مہرہ نکال کر دیکھیں۔",
-     "say_ur": "آپ ایک ہی مہرے کو آگے پیچھے کر رہے ہیں۔ کوئی نیا مہرہ نکال کر دیکھیں۔"
-    },
-    {
-     "en": "Shuffling won't make progress. Let's find a plan together.",
-     "ur": "ایک ہی چال دہرانے سے بات نہیں بنتی۔ آئیں، مل کر کوئی منصوبہ بناتے ہیں۔",
-     "say_ur": "ایک ہی چال دہرانے سے بات نہیں بنتی۔ آئیں، مل کر کوئی منصوبہ بناتے ہیں۔"
-    }
-   ]
-  },
-  "move.missed_capture": {
-   "variants": [
-    {
-     "en": "You could have captured something there. Look for free pieces!",
-     "ur": "وہاں آپ کوئی مہرہ Capture کر سکتے تھے۔ مفت مہرے ڈھونڈا کریں!",
-     "say_ur": "وہاں آپ کوئی مہرہ کیپچر کر سکتے تھے۔ مفت مہرے ڈھونڈا کریں!"
-    },
-    {
-     "en": "A capture was available. Always check what's hanging.",
-     "ur": "Capture کا موقع تھا۔ ہمیشہ دیکھیں کہ کون سا مہرہ غیر محفوظ ہے۔",
-     "say_ur": "کیپچر کا موقع تھا۔ ہمیشہ دیکھیں کہ کون سا مہرہ غیر محفوظ ہے۔"
-    }
-   ]
-  },
   "move.missed_mate": {
    "variants": [
     {
@@ -913,237 +828,6 @@
      "en": "You missed a quick Checkmate. Don't worry, it happens to everyone.",
      "ur": "فوری Checkmate ہاتھ سے نکل گیا۔ فکر نہ کریں، سب سے ایسا ہوتا ہے۔",
      "say_ur": "فوری چیک میٹ ہاتھ سے نکل گیا۔ فکر نہ کریں، سب سے ایسا ہوتا ہے۔"
-    }
-   ]
-  },
-  "move.mate_in_one_available": {
-   "variants": [
-    {
-     "en": "Checkmate is available in one move! Can you find it?",
-     "ur": "ایک ہی چال میں Checkmate ممکن ہے! کیا آپ ڈھونڈ سکتے ہیں؟",
-     "say_ur": "ایک ہی چال میں چیک میٹ ممکن ہے! کیا آپ ڈھونڈ سکتے ہیں؟"
-    },
-    {
-     "en": "There's a mate in one here. Look at every Check.",
-     "ur": "یہاں ایک چال میں Checkmate ہے۔ ہر Check کو غور سے دیکھیں۔",
-     "say_ur": "یہاں ایک چال میں چیک میٹ ہے۔ ہر چیک کو غور سے دیکھیں۔"
-    },
-    {
-     "en": "Look closely: one move ends the game with Checkmate!",
-     "ur": "غور سے دیکھیں، ایک چال سے Checkmate ہو کر گیم ختم ہو سکتا ہے!",
-     "say_ur": "غور سے دیکھیں، ایک چال سے چیک میٹ ہو کر گیم ختم ہو سکتا ہے!"
-    }
-   ]
-  },
-  "warn.hangs_piece": {
-   "variants": [
-    {
-     "en": "Wait! That move leaves a piece hanging. Want to try something else?",
-     "ur": "ذرا رکیں! اس چال سے ایک مہرہ بغیر حفاظت کے رہ جائے گا۔ کیا کوئی اور چال دیکھیں؟",
-     "say_ur": "ذرا رکیں! اس چال سے ایک مہرہ بغیر حفاظت کے رہ جائے گا۔ کیا کوئی اور چال دیکھیں؟"
-    },
-    {
-     "en": "Careful, your {piece} could be captured on {square}. Want to rethink?",
-     "ur": "احتیاط، آپ کا {piece} {square} پر Capture ہو سکتا ہے۔ کیا دوبارہ سوچیں؟",
-     "say_ur": "احتیاط، اس چال میں ایک مہرہ ہاتھ سے جا سکتا ہے۔ کیا دوبارہ سوچیں؟",
-     "say_en": "Careful, that move could lose a piece. Want to rethink?"
-    },
-    {
-     "en": "Hold on. The opponent can simply take that piece. Take it back?",
-     "ur": "ایک منٹ۔ مخالف وہ مہرہ آسانی سے لے سکتا ہے۔ چال واپس لے لیں؟",
-     "say_ur": "ایک منٹ۔ مخالف وہ مہرہ آسانی سے لے سکتا ہے۔ چال واپس لے لیں؟"
-    }
-   ]
-  },
-  "warn.hangs.king": {
-   "variants": [
-    {
-     "en": "Wait! That leaves your King in danger. Try another move.",
-     "ur": "رکیں! اس سے آپ کا King خطرے میں پڑ جائے گا۔ کوئی اور چال دیکھیں۔",
-     "say_ur": "رکیں! اس سے آپ کا کنگ خطرے میں پڑ جائے گا۔ کوئی اور چال دیکھیں۔"
-    },
-    {
-     "en": "Careful, your King would be unsafe there. Want to retry?",
-     "ur": "احتیاط، وہاں آپ کا King محفوظ نہیں ہو گا۔ دوبارہ کوشش کریں؟",
-     "say_ur": "احتیاط، وہاں آپ کا کنگ محفوظ نہیں ہو گا۔ دوبارہ کوشش کریں؟"
-    }
-   ]
-  },
-  "warn.hangs.queen": {
-   "variants": [
-    {
-     "en": "Careful! Your Queen could be captured. She's your strongest piece.",
-     "ur": "احتیاط! آپ کی Queen Capture ہو سکتی ہے۔ وہ آپ کا سب سے طاقتور مہرہ ہے۔",
-     "say_ur": "احتیاط! آپ کی کوئین کیپچر ہو سکتی ہے۔ وہ آپ کا سب سے طاقتور مہرہ ہے۔"
-    },
-    {
-     "en": "Wait, the Queen would be hanging there. Want a safer square?",
-     "ur": "رکیں، Queen وہاں بغیر حفاظت کے رہ جائے گی۔ کیا کوئی محفوظ Square دیکھیں؟",
-     "say_ur": "رکیں، کوئین وہاں بغیر حفاظت کے رہ جائے گی۔ کیا کوئی محفوظ اسکوئر دیکھیں؟"
-    },
-    {
-     "en": "Hold on, you'd lose your Queen. Let's rethink.",
-     "ur": "ایک منٹ، Queen ہاتھ سے جا سکتی ہے۔ آئیں دوبارہ سوچتے ہیں۔",
-     "say_ur": "ایک منٹ، کوئین ہاتھ سے جا سکتی ہے۔ آئیں دوبارہ سوچتے ہیں۔"
-    }
-   ]
-  },
-  "warn.hangs.rook": {
-   "variants": [
-    {
-     "en": "Careful, your Rook could be captured there. Try again?",
-     "ur": "احتیاط، وہاں آپ کا Rook Capture ہو سکتا ہے۔ دوبارہ کوشش کریں؟",
-     "say_ur": "احتیاط، وہاں آپ کا رُک کیپچر ہو سکتا ہے۔ دوبارہ کوشش کریں؟"
-    },
-    {
-     "en": "Wait, that leaves your Rook hanging. Want another move?",
-     "ur": "رکیں، اس سے Rook بغیر حفاظت کے رہ جائے گا۔ کوئی اور چال دیکھیں؟",
-     "say_ur": "رکیں، اس سے رُک بغیر حفاظت کے رہ جائے گا۔ کوئی اور چال دیکھیں؟"
-    }
-   ]
-  },
-  "warn.hangs.bishop": {
-   "variants": [
-    {
-     "en": "Careful, your Bishop would be captured there. Shall we retry?",
-     "ur": "احتیاط، وہاں آپ کا Bishop Capture ہو جائے گا۔ دوبارہ کوشش کریں؟",
-     "say_ur": "احتیاط، وہاں آپ کا بشپ کیپچر ہو جائے گا۔ دوبارہ کوشش کریں؟"
-    },
-    {
-     "en": "Wait, the Bishop would hang on that square. Another move?",
-     "ur": "رکیں، اس Square پر Bishop غیر محفوظ ہے۔ کوئی اور چال؟",
-     "say_ur": "رکیں، اس اسکوئر پر بشپ غیر محفوظ ہے۔ کوئی اور چال؟"
-    }
-   ]
-  },
-  "warn.hangs.knight": {
-   "variants": [
-    {
-     "en": "Careful, your Knight could be taken there. Want to rethink?",
-     "ur": "احتیاط، وہاں آپ کا Knight لیا جا سکتا ہے۔ دوبارہ سوچیں؟",
-     "say_ur": "احتیاط، وہاں آپ کا نائٹ لیا جا سکتا ہے۔ دوبارہ سوچیں؟"
-    },
-    {
-     "en": "Wait, that leaves your Knight hanging. Try another square?",
-     "ur": "رکیں، اس سے Knight بغیر حفاظت کے رہ جائے گا۔ کوئی اور Square آزمائیں؟",
-     "say_ur": "رکیں، اس سے نائٹ بغیر حفاظت کے رہ جائے گا۔ کوئی اور اسکوئر آزمائیں؟"
-    }
-   ]
-  },
-  "warn.hangs.pawn": {
-   "variants": [
-    {
-     "en": "Heads up, that Pawn would be lost. Still want to play it?",
-     "ur": "خیال رہے، وہ Pawn ہاتھ سے جا سکتا ہے۔ پھر بھی یہ چال چلنی ہے؟",
-     "say_ur": "خیال رہے، وہ پان ہاتھ سے جا سکتا ہے۔ پھر بھی یہ چال چلنی ہے؟"
-    },
-    {
-     "en": "That Pawn can be captured for free. Want another move?",
-     "ur": "اس Pawn کو مفت میں لیا جا سکتا ہے۔ کوئی اور چال دیکھیں؟",
-     "say_ur": "اس پان کو مفت میں لیا جا سکتا ہے۔ کوئی اور چال دیکھیں؟"
-    }
-   ]
-  },
-  "warn.blunder_queen": {
-   "variants": [
-    {
-     "en": "Wait! That move loses your Queen for very little. Rethink?",
-     "ur": "رکیں! اس چال میں آپ کی Queen بہت کم کے بدلے چلی جائے گی۔ دوبارہ سوچیں؟",
-     "say_ur": "رکیں! اس چال میں آپ کی کوئین بہت کم کے بدلے چلی جائے گی۔ دوبارہ سوچیں؟"
-    },
-    {
-     "en": "Hold on, your Queen would be lost. Let's find a safer way.",
-     "ur": "ایک منٹ، Queen ہاتھ سے جا رہی ہے۔ آئیں کوئی محفوظ راستہ ڈھونڈیں۔",
-     "say_ur": "ایک منٹ، کوئین ہاتھ سے جا رہی ہے۔ آئیں کوئی محفوظ راستہ ڈھونڈیں۔"
-    }
-   ]
-  },
-  "warn.walks_into_mate": {
-   "variants": [
-    {
-     "en": "Danger! After that move, your opponent has Checkmate. Want another move?",
-     "ur": "خطرہ! اس چال کے بعد مخالف Checkmate کر دے گا۔ کیا کوئی اور چال دیکھیں؟",
-     "say_ur": "خطرہ! اس چال کے بعد مخالف چیک میٹ کر دے گا۔ کیا کوئی اور چال دیکھیں؟"
-    },
-    {
-     "en": "Wait, that allows Checkmate in one. Let's retry.",
-     "ur": "رکیں، اس سے ایک ہی چال میں Checkmate ہو سکتا ہے۔ دوبارہ کوشش کرتے ہیں۔",
-     "say_ur": "رکیں، اس سے ایک ہی چال میں چیک میٹ ہو سکتا ہے۔ دوبارہ کوشش کرتے ہیں۔"
-    }
-   ]
-  },
-  "warn.stalemate_trap": {
-   "variants": [
-    {
-     "en": "Careful! This move gives Stalemate, a draw, even though you're winning. Try again?",
-     "ur": "احتیاط! یہ چال Stalemate بنا کر گیم Draw کر دے گی، حالانکہ آپ جیت رہے ہیں۔ دوبارہ کوشش کریں؟",
-     "say_ur": "احتیاط! یہ چال اسٹیل میٹ بنا کر گیم ڈرا کر دے گی، حالانکہ آپ جیت رہے ہیں۔ دوبارہ کوشش کریں؟"
-    },
-    {
-     "en": "Wait, this move ends in a draw by Stalemate even though you're ahead. Want to try again?",
-     "ur": "رکیں، اس چال سے Stalemate بن جائے گا اور گیم ڈرا ہو جائے گا، حالانکہ آپ آگے ہیں۔ دوبارہ کوشش کریں؟",
-     "say_ur": "رکیں، اس چال سے اسٹیل میٹ بن جائے گا اور گیم ڈرا ہو جائے گا، حالانکہ آپ آگے ہیں۔ دوبارہ کوشش کریں؟"
-    },
-    {
-     "en": "Stop! Stalemate means no legal move and no Check, so a draw. Pick another move?",
-     "ur": "رکیں! Stalemate یعنی legal move نہ ہو اور Check بھی نہ ہو، تو Draw۔ کوئی اور چال چنیں؟",
-     "say_ur": "رکیں! اسٹیل میٹ یعنی لیگل موو نہ ہو اور چیک بھی نہ ہو، تو ڈرا۔ کوئی اور چال چنیں؟"
-    }
-   ]
-  },
-  "warn.stalemate_trap_retry": {
-   "variants": [
-    {
-     "en": "Good thinking! Find a move that keeps the opponent with a legal move.",
-     "ur": "اچھا فیصلہ! ایسی چال ڈھونڈیں جس کے بعد مخالف کے پاس کوئی legal move رہے۔",
-     "say_ur": "اچھا فیصلہ! ایسی چال ڈھونڈیں جس کے بعد مخالف کے پاس کوئی لیگل موو رہے۔"
-    },
-    {
-     "en": "Let's try again. Leave the opponent's King a square to move to, or give Check.",
-     "ur": "دوبارہ کوشش کرتے ہیں۔ مخالف کے King کے لیے کوئی Square چھوڑیں، یا پھر Check دیں۔",
-     "say_ur": "دوبارہ کوشش کرتے ہیں۔ مخالف کے کنگ کے لیے کوئی اسکوئر چھوڑیں، یا پھر چیک دیں۔"
-    }
-   ]
-  },
-  "warn.missed_mate_confirm": {
-   "variants": [
-    {
-     "en": "There's a Checkmate in one available. Want to look for it first?",
-     "ur": "ایک چال میں Checkmate موجود ہے۔ کیا پہلے اسے ڈھونڈیں؟",
-     "say_ur": "ایک چال میں چیک میٹ موجود ہے۔ کیا پہلے اسے ڈھونڈیں؟"
-    },
-    {
-     "en": "You could win right now with Checkmate. Are you sure about this move?",
-     "ur": "آپ ابھی Checkmate کر کے جیت سکتے ہیں۔ کیا آپ کو اس چال پر یقین ہے؟",
-     "say_ur": "آپ ابھی چیک میٹ کر کے جیت سکتے ہیں۔ کیا آپ کو اس چال پر یقین ہے؟"
-    }
-   ]
-  },
-  "warn.repetition_draw": {
-   "variants": [
-    {
-     "en": "This repeats the position again and could end the game as a Draw. Continue?",
-     "ur": "یہ پوزیشن پھر دہرائی جا رہی ہے اور گیم Draw ہو سکتا ہے۔ جاری رکھیں؟",
-     "say_ur": "یہ پوزیشن پھر دہرائی جا رہی ہے اور گیم ڈرا ہو سکتا ہے۔ جاری رکھیں؟"
-    },
-    {
-     "en": "Careful, a third repetition means a Draw. Try a different move?",
-     "ur": "احتیاط، تیسری بار پوزیشن دہرانے سے Draw ہو جاتا ہے۔ کوئی اور چال آزمائیں؟",
-     "say_ur": "احتیاط، تیسری بار پوزیشن دہرانے سے ڈرا ہو جاتا ہے۔ کوئی اور چال آزمائیں؟"
-    }
-   ]
-  },
-  "warn.fifty_move": {
-   "variants": [
-    {
-     "en": "Fifty moves without a capture or Pawn move means a Draw. Make progress soon.",
-     "ur": "پچاس چالیں بغیر Capture یا Pawn کی حرکت کے Draw کر دیتی ہیں۔ جلد کوئی پیش رفت کریں۔",
-     "say_ur": "پچاس چالیں بغیر کیپچر یا پان کی حرکت کے ڈرا کر دیتی ہیں۔ جلد کوئی پیش رفت کریں۔"
-    },
-    {
-     "en": "The fifty move rule is close: push a Pawn or capture to keep playing for the win.",
-     "ur": "پچاس چالوں کا اصول قریب ہے۔ جیت کے لیے کوئی Pawn بڑھائیں یا Capture کریں۔",
-     "say_ur": "پچاس چالوں کا اصول قریب ہے۔ جیت کے لیے کوئی پان بڑھائیں یا کیپچر کریں۔"
     }
    ]
   },
@@ -1172,34 +856,6 @@
      "en": "Shall I show you a stronger move?",
      "ur": "کیا ایک مضبوط چال دکھائیں؟",
      "say_ur": "کیا ایک مضبوط چال دکھائیں؟"
-    }
-   ]
-  },
-  "offer.continue_anyway": {
-   "variants": [
-    {
-     "en": "Or continue anyway, it's your choice.",
-     "ur": "یا پھر یہی چال چل دیں، فیصلہ آپ کا ہے۔",
-     "say_ur": "یا پھر یہی چال چل دیں، فیصلہ آپ کا ہے۔"
-    },
-    {
-     "en": "You can still play it if you like.",
-     "ur": "چاہیں تو یہی چال چل سکتے ہیں۔",
-     "say_ur": "چاہیں تو یہی چال چل سکتے ہیں۔"
-    }
-   ]
-  },
-  "offer.retry": {
-   "variants": [
-    {
-     "en": "Want to try again?",
-     "ur": "کیا دوبارہ کوشش کرنی ہے؟",
-     "say_ur": "کیا دوبارہ کوشش کرنی ہے؟"
-    },
-    {
-     "en": "Give it another go?",
-     "ur": "ایک بار پھر کوشش کریں؟",
-     "say_ur": "ایک بار پھر کوشش کریں؟"
     }
    ]
   },
@@ -1400,209 +1056,6 @@
     }
    ]
   },
-  "status.you_in_check": {
-   "variants": [
-    {
-     "en": "Your King is in Check! Move it, block, or capture the attacker.",
-     "ur": "آپ کے King پر Check ہے! اسے ہٹائیں، راستہ روکیں یا حملہ آور کو Capture کریں۔",
-     "say_ur": "آپ کے کنگ پر چیک ہے! اسے ہٹائیں، راستہ روکیں یا حملہ آور کو کیپچر کریں۔"
-    },
-    {
-     "en": "Check! Your King is under attack. Deal with it right now.",
-     "ur": "Check! آپ کا King حملے میں ہے۔ اسی وقت اس کا حل نکالیں۔",
-     "say_ur": "چیک! آپ کا کنگ حملے میں ہے۔ اسی وقت اس کا حل نکالیں۔"
-    },
-    {
-     "en": "You're in Check. Don't worry, there's a way out.",
-     "ur": "آپ پر Check ہے۔ فکر نہ کریں، بچنے کا راستہ موجود ہے۔",
-     "say_ur": "آپ پر چیک ہے۔ فکر نہ کریں، بچنے کا راستہ موجود ہے۔"
-    }
-   ]
-  },
-  "status.opp_in_check": {
-   "variants": [
-    {
-     "en": "The opponent is in Check. Nicely done!",
-     "ur": "مخالف Check میں ہے۔ بہت خوب!",
-     "say_ur": "مخالف چیک میں ہے۔ بہت خوب!"
-    },
-    {
-     "en": "Their King is under attack. Keep up the pressure.",
-     "ur": "ان کے King پر حملہ ہے۔ دباؤ برقرار رکھیں۔",
-     "say_ur": "ان کے کنگ پر حملہ ہے۔ دباؤ برقرار رکھیں۔"
-    }
-   ]
-  },
-  "status.opp_threatens_mate": {
-   "variants": [
-    {
-     "en": "Watch out! Your opponent threatens Checkmate next move.",
-     "ur": "خبردار! مخالف اگلی چال میں Checkmate کی دھمکی دے رہا ہے۔",
-     "say_ur": "خبردار! مخالف اگلی چال میں چیک میٹ کی دھمکی دے رہا ہے۔"
-    },
-    {
-     "en": "Danger ahead: they're threatening Checkmate. Defend your King!",
-     "ur": "خطرہ سامنے ہے، Checkmate کی دھمکی ہے۔ اپنے King کا دفاع کریں!",
-     "say_ur": "خطرہ سامنے ہے، چیک میٹ کی دھمکی ہے۔ اپنے کنگ کا دفاع کریں!"
-    }
-   ]
-  },
-  "status.piece_attacked": {
-   "variants": [
-    {
-     "en": "One of your pieces is under attack. Protect it or move it.",
-     "ur": "آپ کے ایک مہرے پر حملہ ہے۔ اسے بچائیں یا ہٹا دیں۔",
-     "say_ur": "آپ کے ایک مہرے پر حملہ ہے۔ اسے بچائیں یا ہٹا دیں۔"
-    },
-    {
-     "en": "Heads up, a piece of yours can be captured. Take a look.",
-     "ur": "خیال رہے، آپ کا ایک مہرہ Capture ہو سکتا ہے۔ ذرا دیکھ لیں۔",
-     "say_ur": "خیال رہے، آپ کا ایک مہرہ کیپچر ہو سکتا ہے۔ ذرا دیکھ لیں۔"
-    }
-   ]
-  },
-  "status.pinned_warning": {
-   "variants": [
-    {
-     "en": "One of your pieces is Pinned. If it moves, your King is exposed to Check.",
-     "ur": "آپ کا ایک مہرہ Pin ہے۔ وہ ہلا تو King پر Check آ جائے گا۔",
-     "say_ur": "آپ کا ایک مہرہ پن ہے۔ وہ ہلا تو کنگ پر چیک آ جائے گا۔"
-    },
-    {
-     "en": "Careful of the Pin. That piece is stuck in front of your King.",
-     "ur": "Pin سے ہوشیار رہیں۔ وہ مہرہ آپ کے King کے سامنے پھنسا ہوا ہے۔",
-     "say_ur": "پن سے ہوشیار رہیں۔ وہ مہرہ آپ کے کنگ کے سامنے پھنسا ہوا ہے۔"
-    }
-   ]
-  },
-  "opp.captured_your_piece": {
-   "variants": [
-    {
-     "en": "The bot captured one of your pieces. Let's look for a way to win it back.",
-     "ur": "بوٹ نے آپ کا ایک مہرہ Capture کر لیا۔ آئیں اسے واپس جیتنے کا راستہ ڈھونڈیں۔",
-     "say_ur": "بوٹ نے آپ کا ایک مہرہ کیپچر کر لیا۔ آئیں اسے واپس جیتنے کا راستہ ڈھونڈیں۔"
-    },
-    {
-     "en": "They took a piece. Can you recapture?",
-     "ur": "انہوں نے ایک مہرہ لے لیا۔ کیا آپ جوابی Capture کر سکتے ہیں؟",
-     "say_ur": "انہوں نے ایک مہرہ لے لیا۔ کیا آپ جوابی کیپچر کر سکتے ہیں؟"
-    },
-    {
-     "en": "Your piece was captured. Stay calm, check if you can take back.",
-     "ur": "آپ کا مہرہ Capture ہو گیا۔ پرسکون رہیں اور دیکھیں کہ بدلہ لے سکتے ہیں یا نہیں۔",
-     "say_ur": "آپ کا مہرہ کیپچر ہو گیا۔ پرسکون رہیں اور دیکھیں کہ بدلہ لے سکتے ہیں یا نہیں۔"
-    },
-    {
-     "en": "A piece is gone, but the game goes on. Look at the board.",
-     "ur": "ایک مہرہ چلا گیا، مگر گیم جاری ہے۔ بورڈ پر نظر ڈالیں۔",
-     "say_ur": "ایک مہرہ چلا گیا، مگر گیم جاری ہے۔ بورڈ پر نظر ڈالیں۔"
-    }
-   ]
-  },
-  "opp.captured_pawn": {
-   "variants": [
-    {
-     "en": "The bot took a Pawn. Not a big deal, keep your pieces active.",
-     "ur": "بوٹ نے ایک Pawn لے لیا۔ کوئی بڑی بات نہیں، اپنے مہرے متحرک رکھیں۔",
-     "say_ur": "بوٹ نے ایک پان لے لیا۔ کوئی بڑی بات نہیں، اپنے مہرے متحرک رکھیں۔"
-    },
-    {
-     "en": "A Pawn was captured. Look for something in return.",
-     "ur": "ایک Pawn Capture ہو گیا۔ بدلے میں کچھ ڈھونڈیں۔",
-     "say_ur": "ایک پان کیپچر ہو گیا۔ بدلے میں کچھ ڈھونڈیں۔"
-    },
-    {
-     "en": "They won a Pawn. Stay focused.",
-     "ur": "انہوں نے ایک Pawn جیت لیا۔ دھیان رکھیں۔",
-     "say_ur": "انہوں نے ایک پان جیت لیا۔ دھیان رکھیں۔"
-    }
-   ]
-  },
-  "opp.check": {
-   "variants": [
-    {
-     "en": "The bot gave Check. Handle it carefully.",
-     "ur": "بوٹ نے Check دیا ہے۔ احتیاط سے اس کا حل نکالیں۔",
-     "say_ur": "بوٹ نے چیک دیا ہے۔ احتیاط سے اس کا حل نکالیں۔"
-    },
-    {
-     "en": "Check! Move your King, block, or capture the attacker.",
-     "ur": "Check! King کو ہٹائیں، راستہ روکیں یا حملہ آور کو Capture کریں۔",
-     "say_ur": "چیک! کنگ کو ہٹائیں، راستہ روکیں یا حملہ آور کو کیپچر کریں۔"
-    },
-    {
-     "en": "You're in Check. Take a breath and look at your options.",
-     "ur": "آپ پر Check ہے۔ سانس لیں اور اپنے راستے دیکھیں۔",
-     "say_ur": "آپ پر چیک ہے۔ سانس لیں اور اپنے راستے دیکھیں۔"
-    }
-   ]
-  },
-  "opp.threat": {
-   "variants": [
-    {
-     "en": "The bot is threatening something. Check what it attacks.",
-     "ur": "بوٹ کسی چیز کو نشانہ بنا رہا ہے۔ دیکھیں اس کا حملہ کس پر ہے۔",
-     "say_ur": "بوٹ کسی چیز کو نشانہ بنا رہا ہے۔ دیکھیں اس کا حملہ کس پر ہے۔"
-    },
-    {
-     "en": "There's a threat on the board. Can you defend?",
-     "ur": "بورڈ پر ایک خطرہ ہے۔ کیا آپ دفاع کر سکتے ہیں؟",
-     "say_ur": "بورڈ پر ایک خطرہ ہے۔ کیا آپ دفاع کر سکتے ہیں؟"
-    },
-    {
-     "en": "Be careful, the bot is up to something. Look at its last move.",
-     "ur": "ہوشیار رہیں، بوٹ کچھ منصوبہ بنا رہا ہے۔ اس کی آخری چال دیکھیں۔",
-     "say_ur": "ہوشیار رہیں، بوٹ کچھ منصوبہ بنا رہا ہے۔ اس کی آخری چال دیکھیں۔"
-    }
-   ]
-  },
-  "opp.blunder_chance": {
-   "variants": [
-    {
-     "en": "The bot slipped! There's a chance to take advantage. Look closely.",
-     "ur": "بوٹ سے غلطی ہو گئی! فائدہ اٹھانے کا موقع ہے۔ غور سے دیکھیں۔",
-     "say_ur": "بوٹ سے غلطی ہو گئی! فائدہ اٹھانے کا موقع ہے۔ غور سے دیکھیں۔"
-    },
-    {
-     "en": "Opportunity! That last move gave you a chance. Can you find it?",
-     "ur": "موقع! اس آخری چال نے آپ کو موقع دیا ہے۔ کیا آپ اسے ڈھونڈ سکتے ہیں؟",
-     "say_ur": "موقع! اس آخری چال نے آپ کو موقع دیا ہے۔ کیا آپ اسے ڈھونڈ سکتے ہیں؟"
-    },
-    {
-     "en": "The bot made a mistake. Is anything hanging?",
-     "ur": "بوٹ نے غلطی کی ہے۔ کیا کوئی مہرہ غیر محفوظ ہے؟",
-     "say_ur": "بوٹ نے غلطی کی ہے۔ کیا کوئی مہرہ غیر محفوظ ہے؟"
-    }
-   ]
-  },
-  "opp.castled": {
-   "variants": [
-    {
-     "en": "The bot castled. Its King is now tucked away safely.",
-     "ur": "بوٹ نے Castling کر لی۔ اس کا King اب محفوظ جگہ پر ہے۔",
-     "say_ur": "بوٹ نے کاسلنگ کر لی۔ اس کا کنگ اب محفوظ جگہ پر ہے۔"
-    },
-    {
-     "en": "Castling by the bot. Its Rook has joined the game too.",
-     "ur": "بوٹ کی Castling۔ اس کا Rook بھی کھیل میں آ گیا۔",
-     "say_ur": "بوٹ کی کاسلنگ۔ اس کا رُک بھی کھیل میں آ گیا۔"
-    }
-   ]
-  },
-  "opp.promoted": {
-   "variants": [
-    {
-     "en": "Uh oh, the bot promoted a Pawn. Watch out for the new piece!",
-     "ur": "اوہو، بوٹ کا Pawn Promote ہو گیا۔ نئے مہرے سے ہوشیار رہیں!",
-     "say_ur": "اوہو، بوٹ کا پان پروموٹ ہو گیا۔ نئے مہرے سے ہوشیار رہیں!"
-    },
-    {
-     "en": "Promotion for the bot. Stay careful and look for a plan.",
-     "ur": "بوٹ کی Promotion ہو گئی۔ احتیاط رکھیں اور کوئی منصوبہ ڈھونڈیں۔",
-     "say_ur": "بوٹ کی پروموشن ہو گئی۔ احتیاط رکھیں اور کوئی منصوبہ ڈھونڈیں۔"
-    }
-   ]
-  },
   "end.win": {
    "variants": [
     {
@@ -1739,138 +1192,6 @@
     }
    ]
   },
-  "end.post_game_tip": {
-   "variants": [
-    {
-     "en": "Tip: before every move, check what's attacked, then pick your best idea.",
-     "ur": "مشورہ: ہر چال سے پہلے دیکھیں کہ کس پر حملہ ہے، پھر بہترین خیال چنیں۔",
-     "say_ur": "مشورہ: ہر چال سے پہلے دیکھیں کہ کس پر حملہ ہے، پھر بہترین خیال چنیں۔"
-    },
-    {
-     "en": "Tip: develop pieces, control the Center, and castle early.",
-     "ur": "مشورہ: مہرے Develop کریں، Center پر کنٹرول رکھیں اور جلد Castling کریں۔",
-     "say_ur": "مشورہ: مہرے ڈویلپ کریں، سینٹر پر کنٹرول رکھیں اور جلد کاسلنگ کریں۔"
-    },
-    {
-     "en": "Tip: always ask what your opponent's last move threatens.",
-     "ur": "مشورہ: ہمیشہ سوچیں کہ مخالف کی آخری چال کس چیز کی دھمکی دے رہی ہے۔",
-     "say_ur": "مشورہ: ہمیشہ سوچیں کہ مخالف کی آخری چال کس چیز کی دھمکی دے رہی ہے۔"
-    }
-   ]
-  },
-  "end.many_takebacks": {
-   "variants": [
-    {
-     "en": "Lots of takebacks! That's fine, but try to think a little before moving.",
-     "ur": "کافی Takeback ہو گئے! کوئی بات نہیں، مگر چلنے سے پہلے ذرا سوچ لیں۔",
-     "say_ur": "کافی ٹیک بیک ہو گئے! کوئی بات نہیں، مگر چلنے سے پہلے ذرا سوچ لیں۔"
-    },
-    {
-     "en": "Takebacks are free, but a quick check before each move saves them.",
-     "ur": "Takeback مفت ہیں، مگر ہر چال سے پہلے ایک جھلک ڈال لیں تو ضرورت ہی نہ پڑے۔",
-     "say_ur": "ٹیک بیک مفت ہیں، مگر ہر چال سے پہلے ایک جھلک ڈال لیں تو ضرورت ہی نہ پڑے۔"
-    }
-   ]
-  },
-  "end.lost_encourage": {
-   "variants": [
-    {
-     "en": "Don't be discouraged! Every strong player has lost many games.",
-     "ur": "حوصلہ نہ ہاریں! ہر اچھے کھلاڑی نے بہت سے گیم ہارے ہیں۔",
-     "say_ur": "حوصلہ نہ ہاریں! ہر اچھے کھلاڑی نے بہت سے گیم ہارے ہیں۔"
-    },
-    {
-     "en": "You're improving with every game. One more try?",
-     "ur": "ہر گیم کے ساتھ آپ بہتر ہو رہے ہیں۔ ایک اور بار کھیلیں؟",
-     "say_ur": "ہر گیم کے ساتھ آپ بہتر ہو رہے ہیں۔ ایک اور بار کھیلیں؟"
-    }
-   ]
-  },
-  "teach.king_and_queen_mate": {
-   "variants": [
-    {
-     "en": "With King and Queen, drive their King to the edge, bring your King close, then give Checkmate.",
-     "ur": "King اور Queen سے مخالف کے King کو کنارے کی طرف دھکیلیں، اپنا King قریب لائیں، پھر Checkmate کریں۔",
-     "say_ur": "کنگ اور کوئین سے مخالف کے کنگ کو کنارے کی طرف دھکیلیں، اپنا کنگ قریب لائیں، پھر چیک میٹ کریں۔"
-    },
-    {
-     "en": "Use the Queen to shrink the box around their King. Then bring your King to help.",
-     "ur": "Queen سے مخالف کے King کا گھیرا تنگ کریں، پھر اپنا King مدد کے لیے لائیں۔",
-     "say_ur": "کوئین سے مخالف کے کنگ کا گھیرا تنگ کریں، پھر اپنا کنگ مدد کے لیے لائیں۔"
-    }
-   ]
-  },
-  "teach.avoid_stalemate_when_ahead": {
-   "variants": [
-    {
-     "en": "When far ahead, beware of Stalemate: no legal move and no Check means a Draw.",
-     "ur": "آگے ہوں تو Stalemate سے بچیں، یعنی ان کے پاس legal move نہ ہو اور Check بھی نہ ہو، تو Draw۔",
-     "say_ur": "آگے ہوں تو اسٹیل میٹ سے بچیں، یعنی ان کے پاس لیگل موو نہ ہو اور چیک بھی نہ ہو، تو ڈرا۔"
-    },
-    {
-     "en": "Before every move, check that your opponent still has a legal move or is in Check.",
-     "ur": "ہر چال سے پہلے دیکھیں کہ مخالف کے پاس legal move ہے یا وہ Check میں ہے۔",
-     "say_ur": "ہر چال سے پہلے دیکھیں کہ مخالف کے پاس لیگل موو ہے یا وہ چیک میں ہے۔"
-    }
-   ]
-  },
-  "teach.only_king_left": {
-   "variants": [
-    {
-     "en": "Only a King is left. Keep the King boxed in and aim for Checkmate, but avoid Stalemate!",
-     "ur": "اب صرف King باقی ہے۔ اسے گھیرے میں رکھیں اور Checkmate کی طرف بڑھیں، مگر Stalemate سے بچیں!",
-     "say_ur": "اب صرف کنگ باقی ہے۔ اسے گھیرے میں رکھیں اور چیک میٹ کی طرف بڑھیں، مگر اسٹیل میٹ سے بچیں!"
-    },
-    {
-     "en": "Their lone King can't win, so be patient. Careful: no Check and no moves is Stalemate.",
-     "ur": "ان کا اکیلا King جیت نہیں سکتا، صبر رکھیں۔ دھیان رہے، Check نہ ہو اور چال بھی نہ ہو تو Stalemate بنتا ہے۔",
-     "say_ur": "ان کا اکیلا کنگ جیت نہیں سکتا، صبر رکھیں۔ دھیان رہے، چیک نہ ہو اور چال بھی نہ ہو تو اسٹیل میٹ بنتا ہے۔"
-    }
-   ]
-  },
-  "idle.nudge": {
-   "variants": [
-    {
-     "en": "Still thinking? Take your time. A hint is there if you want it.",
-     "ur": "سوچ رہے ہیں؟ آرام سے سوچیں۔ چاہیں تو Hint موجود ہے۔",
-     "say_ur": "سوچ رہے ہیں؟ آرام سے سوچیں۔ چاہیں تو ہنٹ موجود ہے۔"
-    },
-    {
-     "en": "Whenever you're ready, it's your move.",
-     "ur": "جب بھی تیار ہوں، آپ کی باری ہے۔",
-     "say_ur": "جب بھی تیار ہوں، آپ کی باری ہے۔"
-    },
-    {
-     "en": "No rush. Look at your pieces one by one.",
-     "ur": "کوئی جلدی نہیں۔ اپنے مہروں کو ایک ایک کر کے دیکھیں۔",
-     "say_ur": "کوئی جلدی نہیں۔ اپنے مہروں کو ایک ایک کر کے دیکھیں۔"
-    },
-    {
-     "en": "Stuck? Try asking for a hint.",
-     "ur": "اٹکے ہوئے ہیں؟ Hint مانگ کر دیکھیں۔",
-     "say_ur": "اٹکے ہوئے ہیں؟ ہنٹ مانگ کر دیکھیں۔"
-    },
-    {
-     "en": "It's still your turn. What would be a good idea here?",
-     "ur": "اب بھی آپ کی باری ہے۔ یہاں کیا اچھا خیال ہو سکتا ہے؟",
-     "say_ur": "اب بھی آپ کی باری ہے۔ یہاں کیا اچھا خیال ہو سکتا ہے؟"
-    }
-   ]
-  },
-  "idle.long": {
-   "variants": [
-    {
-     "en": "Are you still there? The game is waiting whenever you come back.",
-     "ur": "کیا آپ موجود ہیں؟ جب بھی واپس آئیں، گیم انتظار میں ہے۔",
-     "say_ur": "کیا آپ موجود ہیں؟ جب بھی واپس آئیں، گیم انتظار میں ہے۔"
-    },
-    {
-     "en": "Taking a long break? No problem, I'll wait.",
-     "ur": "لمبا وقفہ ہو گیا؟ کوئی مسئلہ نہیں، انتظار رہے گا۔",
-     "say_ur": "لمبا وقفہ ہو گیا؟ کوئی مسئلہ نہیں، انتظار رہے گا۔"
-    }
-   ]
-  },
   "encourage.after_mistake": {
    "variants": [
     {
@@ -1920,25 +1241,6 @@
      "en": "Let's see what the bot plays.",
      "ur": "دیکھتے ہیں بوٹ کیا چلتا ہے۔",
      "say_ur": "دیکھتے ہیں بوٹ کیا چلتا ہے۔"
-    }
-   ]
-  },
-  "undo.done": {
-   "variants": [
-    {
-     "en": "Move taken back. Try a different idea.",
-     "ur": "چال واپس لے لی گئی۔ کوئی اور خیال آزمائیں۔",
-     "say_ur": "چال واپس لے لی گئی۔ کوئی اور خیال آزمائیں۔"
-    },
-    {
-     "en": "Undone! Take another look at the board.",
-     "ur": "Undo ہو گیا! بورڈ پر دوبارہ نظر ڈالیں۔",
-     "say_ur": "ان ڈو ہو گیا! بورڈ پر دوبارہ نظر ڈالیں۔"
-    },
-    {
-     "en": "No problem, you have a fresh chance.",
-     "ur": "کوئی بات نہیں، آپ کو نیا موقع مل گیا۔",
-     "say_ur": "کوئی بات نہیں، آپ کو نیا موقع مل گیا۔"
     }
    ]
   },

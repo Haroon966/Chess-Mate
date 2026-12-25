@@ -11,7 +11,7 @@ const read = (p) => fs.readFileSync(path.join(GAME, p), 'utf8');
 const BASE_L = JSON.parse(read('coach/lessons.json')).lessons, EXTRA_J = JSON.parse(read('coach/lessons-extra.json'));
 const BY_ID = Object.fromEntries(BASE_L.concat(EXTRA_J.lessons).map((l) => [l.id, l]));
 const LESSONS = EXTRA_J.units.flatMap((u) => u.lessons).map((id) => BY_ID[id]);
-const HTML_IDS = [...new Set([...read('legacy.html').matchAll(/id="([\w-]+)"/g)].map((m) => m[1]))];
+const HTML_IDS = [...new Set([...read('shell.js').matchAll(/id="([\w-]+)"|'(nav[A-Z]\w*)'/g)].map((m) => m[1] || m[2]))];
 const sqIdx = (n) => (8 - +n[1]) * 8 + (n.charCodeAt(0) - 97);
 let curEnv = null;
 process.on('unhandledRejection', (e) => { if (curEnv) curEnv.errors.push('unhandledRejection: ' + (e && e.message || e)); });
@@ -260,9 +260,9 @@ test('g.stale_promo', 'stale promotion pick after leaving step does nothing', as
   E.press('lpBack'); await E.adv(10); let th2 = null; try { E.ui.attempt(mv[0]); } catch (x) { th2 = x; } t(!th2, 'threw at menu ' + th2); t(E.get('positions.length') === 1, 'menu board changed'); return t.f;
 });
 
-test('h.takeback_promo', 'onTakeback/onPromoOpen during lesson keep lesson caption', async () => {
+test('h.takeback_promo', 'onTakeback during lesson keep lesson caption', async () => {
   const t = mk(), E = await moveStepEnv(), c0 = E.cap(), h0 = E.st().ST.hist.length;
-  E.ui.onTakeback(); E.ui.onPromoOpen(); await E.adv(10);
+  E.ui.onTakeback(); await E.adv(10);
   t(E.cap() === c0, 'caption replaced: ' + JSON.stringify(E.cap())); t(E.st().ST.hist.length === h0, 'history grew'); return t.f;
 });
 

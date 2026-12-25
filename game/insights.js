@@ -1,4 +1,5 @@
 // insights.js: the "Insights" page (insights.html, <body data-page="insights">).
+// 0. The week: your most common mistake, whether it is getting rarer, and those positions to practise (weekly-core.js, weekly.js).
 // 1. Weakness report from saved analyses (AnalysisStore, Contract A): accuracy + trend, results, phases, colours, time classes,
 //    openings, the biggest leak and three tips. All maths lives in insights-core.js (pure, node-tested by test_insights.js).
 // 2. Charts (inline SVG, no libraries): accuracy over time (tap a dot to open the game), results by time class, phase accuracy,
@@ -33,7 +34,8 @@
   const date = (ms) => { try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
   const tcName = (t) => IC.TC_NAME[t] || cap(t || 'other');
   const hint = (t) => `<p class="ins-hint">${ic('info')} ${esc(t)}</p>`;
-  const srTable = (caption, head, rows) => `<table class="sr-only"><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  // in a box: a table itself cannot be made 1 px wide and would make the page wider than the phone
+  const srTable = (caption, head, rows) => `<div class="sr-only"><table><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
   let entries = [], batch = null; // batch = {queue, i, cancel, pool, notes, done, wake}
 
@@ -49,14 +51,22 @@
   function render() {
     load();
     const S = IC.summary(entries);
-    let h = HEAD;
+    let h = HEAD + weekly();
     if (!S.n) h += empty(S);
     else h += overview(S) + leakCard(S) + accChart() + phaseCard(S) + timeCard(S) + colourCard(S) + openingsCard(S);
     h += myRatingCard() + ratingCard();
     h += `<section class="card ins-batch" id="insBatch" aria-labelledby="insBatchH"></section>`;
     root.innerHTML = h;
     renderBatch();
+    const rest = D.getElementById('wkRest'); if (rest) rest.onclick = () => { const ids = new Set(week.open); start(pendingGames().filter((r) => ids.has(r.id))); };
+    if (!(batch && !batch.done) && W.WeeklyView) WeeklyView.fill(render); // older analyses: work out the causes, then draw again
     D.documentElement.dataset.ready = 'insights';
+  }
+
+  let week = null;
+  function weekly() { // the week on top (weekly-core.js, weekly.js)
+    if (!W.WeeklyCore || !W.WeeklyView) return '';
+    try { week = WeeklyCore.report({ totals: W.Store.getJSON(WeeklyCore.KEY, {}), records: history(), now: Date.now() }); return WeeklyView.html(week, week.top ? WeeklyCore.positions(entries, week.top.code, week.from, week.to).map((x) => Object.assign(x, { gone: !W.Store.history.get(x.gid) })) : []); } catch (e) { return ''; }
   }
 
   function empty(S) { // shared empty state (ui-kit .uiempty): icon, one line, the explanation, the two ways to get analysed games
@@ -95,7 +105,7 @@
     return `<section class="card ins-leak" aria-labelledby="insLeakH"><h2 id="insLeakH">${ic('target')} Biggest leak</h2>
 ${lk ? `<p class="ins-big">${esc(lk.text)}</p>` : '<p>Not enough data yet.</p>'}
 <h3>${ic('lightbulb')} What to work on</h3><ol class="ins-tips">${S.tips.map((t) => `<li>${esc(t.text)}</li>`).join('')}</ol>
-<div class="btnrow"><a class="btn sm" href="mistakes.html">${ic('repeat')} Train your mistakes</a><a class="btn sm" href="puzzles.html">${ic('puzzle')} Puzzles</a></div></section>`;
+<div class="btnrow"><a class="btn sm" href="mistakes.html">${ic('repeat')} Practise your mistakes</a><a class="btn sm" href="puzzles.html${lk ? '?tag=' + lk.phase : ''}">${ic('puzzle')} ${lk ? cap(lk.phase) + ' puzzles' : 'Puzzles'}</a></div></section>`;
   }
 
   function accChart() {
@@ -192,7 +202,7 @@ ${o.best.length ? `<h3 class="good">${ic('trending-up')} Your best</h3><ul class
     let opp = r.opp || (you === 'w' ? r.black : you === 'b' ? r.white : null);
     if (!opp && r.mode === 'bot' && r.bot && (W.BOTS || W.botById)) { const b = W.botById ? W.botById(r.bot) : W.BOTS.find((x) => x.id === r.bot); if (b) opp = b.name; }
     if (!opp) opp = r.mode === 'two' ? 'Two players' : r.white && r.black ? `${r.white} vs ${r.black}` : 'Opponent';
-    const src = r.mode === 'import' ? (r.src === 'chess.com' ? 'chess.com' : r.src === 'lichess' ? 'Lichess' : 'PGN') : r.mode === 'bot' ? 'vs bot' : 'local';
+    const src = r.mode === 'import' ? (r.src === 'chess.com' ? 'chess.com' : r.src === 'lichess' ? 'Lichess' : r.src === 'camera' ? 'Camera' : 'PGN') : r.mode === 'bot' ? 'vs bot' : 'local';
     return { opp, sub: [date(r.date), r.timeClass ? tcName(r.timeClass) : '', r.result || '', src].filter(Boolean).join(', ') };
   }
 
@@ -270,7 +280,7 @@ ${P.length > L.length ? `<p class="sub">Showing the newest ${L.length}.</p>` : '
     W.addEventListener('beforeunload', onLeave);
     D.addEventListener('visibilitychange', onVis);
     wakeOn();
-    const box = D.getElementById('insBatch'); if (box) { box.innerHTML = ''; paintRun(box); box.scrollIntoView({ block: 'nearest' }); const c = D.getElementById('insCancel'); if (c) c.focus(); }
+    const box = D.getElementById('insBatch'); if (box) { box.innerHTML = ''; paintRun(box); box.scrollIntoView({ block: 'center' }); const c = D.getElementById('insCancel'); if (c) c.focus(); }
     next();
   }
   function cancel() {

@@ -13,7 +13,6 @@ body.lesson #eval, body.lesson #topBar, body.lesson #botBar{ visibility:hidden; 
 .cb-av{ width:44px; height:44px; flex:none; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:26px; box-shadow:0 0 0 0 transparent; transition:box-shadow .2s; }
 .cb-av.speaking{ box-shadow:0 0 0 3px rgba(255,255,255,.22); } /* steady ring; the speaking bars carry the motion */
 .cb-name{ font-weight:700; font-size:15px; }
-.cb-sub{ color:var(--dim); font-size:12px; }
 .cb-ttl{ flex:1; min-width:0; display:flex; flex-direction:column; }
 .cb-bars{ display:none; align-items:flex-end; gap:2px; height:16px; }
 .speaking .cb-bars, .cb-bars.on{ display:flex; }
@@ -27,7 +26,7 @@ body.lesson #eval, body.lesson #topBar, body.lesson #botBar{ visibility:hidden; 
 .cb-cap.dim{ color:var(--dim); font-style:italic; }
 .cb-offers{ display:flex; flex-wrap:wrap; gap:6px; }
 #panel button.cbb{ padding:6px 11px; font-size:13px; border-radius:7px; }
-#panel button.cbb.off-takeback, #panel button.cbb.off-retry{ background:#484135; } #panel button.cbb.off-continue_anyway{ background:#4e3734; }
+#panel button.cbb.off-takeback{ background:#484135; }
 #panel button.cbb.off-better_move, #panel button.cbb.off-show_move{ background:#3d4e32; }
 .cb-tools{ display:flex; gap:6px; flex-wrap:wrap; }
 #panel button.cbb{ position:relative; }
@@ -36,6 +35,21 @@ body.lesson #eval, body.lesson #topBar, body.lesson #botBar{ visibility:hidden; 
 .cb-tools.icons button.cbb{ display:flex; flex-direction:column; align-items:center; justify-content:center; }
 .cb-x{ align-items:center; justify-content:center; width:var(--tap); height:var(--tap); border:0; border-radius:var(--r-md); background:none; color:var(--fg); font-size:20px; cursor:pointer; }
 .cb-tools button{ flex:1; white-space:nowrap; }
+.cb-talk{ display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:13px; } .cb-talk select{ min-height:var(--tap); min-width:0; }
+.cm-sub{ display:block; color:var(--dim); font-size:13px; font-weight:400; }
+/* nothing to say: phones show no coach strip at all (Hint is in the bottom bar, Options > Coach opens the sheet); tablets and landscape keep a slim one to tap */
+.cb-cap[hidden]{ display:none; }
+@media (max-width:820px), (orientation:landscape) and (max-height:700px) and (max-width:1000px){
+  body[data-page="game"]:not(.coach-sheet) #coachBox .cb-talk{ display:none; }
+  body[data-page="game"]:not(.coach-sheet) #coachBox.idle .cb-head .cb-ttl{ display:flex; }
+  body[data-page="game"]:not(.coach-sheet) #coachBox.idle .cb-head{ flex:1; gap:10px; }
+}
+@media (max-width:700px) and (orientation:portrait){ body[data-page="game"]:not(.coach-sheet) #coachBox.idle{ display:none !important; } }
+/* the message about a mistake is the one thing the coach says: show all of it where there is room (two lines), and keep the tool labels off the button edges on narrow phones */
+@media (max-width:700px) and (min-height:700px) and (orientation:portrait){ body[data-page="game"]:not(.coach-sheet) #coachBox:has(.cb-offers){ max-height:calc(var(--coach-h) + 20px); } body[data-page="game"]:not(.coach-sheet) #coachBox:has(.cb-offers) .cb-cap{ max-height:calc(1.35em * 2 + 4px); white-space:normal; } }
+@media (max-width:400px){ body[data-page="game"].coach-sheet #coachBox .cb-tools button{ padding-left:4px; padding-right:4px; font-size:12px; } }
+@media (max-width:340px){ body[data-page="game"].coach-sheet #coachBox .cb-tools button svg{ display:none; } }
+body[data-page="game"].coach-sheet #coachBox .cb-offers{ flex:none; } /* the sheet is a column: a 100% basis would stretch the buttons over its height */
 .cb-hist{ display:none; max-height:96px; overflow:auto; font-size:13px; color:var(--dim); border-top:1px solid var(--line); padding-top:6px; }
 .cb-hist.open{ display:block; }
 .cb-hist div{ padding:3px 2px; border-bottom:1px dashed var(--surface-3); }
@@ -246,8 +260,7 @@ body.learn-mode #gameInfo, body.learn-mode #revLine, body.learn-mode #botPage{ d
 
 /* ==================== Light appearance (agent T): colour overrides only ==================== */
 :root[data-theme="light"]{ --cap-bg:var(--surface-2); --cap-line:var(--surface-4); }
-:root[data-theme="light"] #panel button.cbb.off-takeback, :root[data-theme="light"] #panel button.cbb.off-retry{ background:#efe5cf; }
-:root[data-theme="light"] #panel button.cbb.off-continue_anyway{ background:#f4dcd7; }
+:root[data-theme="light"] #panel button.cbb.off-takeback{ background:#efe5cf; }
 :root[data-theme="light"] #panel button.cbb.off-better_move, :root[data-theme="light"] #panel button.cbb.off-show_move{ background:#dcefd0; }
 :root[data-theme="light"] #cmodal{ background:rgba(30,28,25,.5); }
 :root[data-theme="light"] #cmodal:not(.inline) .cm-foot{ background:linear-gradient(to bottom, rgba(248,246,242,0), var(--panel2) 38%); background:linear-gradient(to bottom, rgba(248,246,242,0) 0%, color-mix(in oklab, var(--panel2) 4.3%, rgba(248,246,242,0)) 4.8%, color-mix(in oklab, var(--panel2) 15.6%, rgba(248,246,242,0)) 9.5%, color-mix(in oklab, var(--panel2) 31.6%, rgba(248,246,242,0)) 14.2%, color-mix(in oklab, var(--panel2) 50.0%, rgba(248,246,242,0)) 19.0%, color-mix(in oklab, var(--panel2) 68.4%, rgba(248,246,242,0)) 23.8%, color-mix(in oklab, var(--panel2) 84.4%, rgba(248,246,242,0)) 28.5%, color-mix(in oklab, var(--panel2) 95.7%, rgba(248,246,242,0)) 33.2%, var(--panel2) 38%); }

@@ -25,8 +25,6 @@ ok(Math.abs(RC.winPct(0) - 50) < 1e-9, 'winPct(0)=50');
 ok(RC.winPct(300) > 70 && RC.winPct(300) < 80, 'winPct(300) ~75');
 eq(RC.MARK.blunder, '??', 'MARK blunder'); eq(RC.MARK.miss, '✕', 'MARK miss'); eq(RC.MARK.brilliant, '!!', 'MARK brilliant');
 ok(RC.LABELS.great && RC.LABELS.inacc, 'LABELS');
-ok(RC.perfFromAcc(50) < RC.perfFromAcc(80) && RC.perfFromAcc(80) < RC.perfFromAcc(99), 'perf monotone');
-ok(RC.perfFromAcc(100) <= 3000 && RC.perfFromAcc(0) >= 400, 'perf clamp');
 
 // ---- scholar's mate: 3...Nf6?? allows Qxf7# ----
 const S = game('1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#');
@@ -48,7 +46,6 @@ eq(R.mateE[0], null, 'mateE null when no mate');
 ok(R.loss[5] > 1000, 'blunder loss large: ' + R.loss[5]);
 ok(R.acc.b < 75 && R.acc.w > 90, `acc ranges w=${R.acc.w} b=${R.acc.b}`);
 eq(R.accYou, R.acc.b, 'accYou black'); eq(R.accOpp, R.acc.w, 'accOpp white');
-ok(R.perf.w > R.perf.b, 'perf ordering');
 eq(R.mistakeIdx, [5], 'mistakeIdx limited to you (black)');
 const R2 = RC.build(S.states, S.mv, resS, opts);
 eq(R2.mistakeIdx, [5], 'mistakeIdx both colours (only one error)'); eq(R2.accYou, undefined, 'no accYou without youColor');
@@ -93,6 +90,33 @@ eq(RG.cls[10], 'great', 'only move => great'); eq(RG.altSan[10].length, 2, 'two 
 const GT2 = mkRes(G6, { 10: { score: 0, alts: [{ move: mvOf(G6.states[10], 'd2', 'd3'), score: -30, mate: null, pv: [] }] }, 11: { score: 0 } });
 eq(RC.build(G6.states, G6.mv, GT2, opts).cls[10], 'best', 'close 2nd best => plain best');
 
+// ---- never Great: moves anybody would find, even when they are the only good one ----
+{
+  const T = game('1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. d3 c6 5. Bd2 Nf6 6. Nf3 Bg4 7. Be2 Nbd7 8. h3 Bh5 9. g4 Bg6 10. O-O O-O-O 11. g5 Nh5 12. Re1 f6 13. gxf6 exf6 14. Nd4 Re8 15. Ne4 Qc7 16. Bxh5 Bxh5 17. Qxh5');
+  // every move is the engine's choice and the 2nd best is 6 pawns worse
+  const far = mkRes(T); far.forEach((r, i) => { const o = Chess.legal(T.states[i]).find((m) => T.mv[i] && !(m.from === T.mv[i].from && m.to === T.mv[i].to)); r.alts = o ? [{ move: o, score: -600, mate: null, pv: [] }] : []; });
+  const c = RC.build(T.states, T.mv, far, opts).cls;
+  eq([c[17], c[30], c[32]], ['best', 'best', 'best'], '9...Bg6 (retreat), 16.Bxh5 (free knight), 17.Qxh5 (recapture) are not Great');
+  eq(c[21], 'best', '11...Nh5 moves an attacked knight: not Great'); eq(c[26], 'great', 'a move with none of those excuses still is');
+  const ob = (fen, from, to, o) => { const s = Chess.fromFEN(fen), m = mvOf(s, from, to, o && o.promo); return RC.obviousMove(Chess, s, m, o && o.prev, o && o.was, o && o.r); };
+  ok(ob('4k3/8/8/8/8/8/4r3/4K3 w - - 0 1', 'e1', 'e2'), 'answer to a check'); ok(ob('7k/8/8/8/8/8/5PPP/R5K1 w - - 0 1', 'a1', 'a8', { r: { mate: 1 } }), 'mate in one');
+  ok(ob('7k/P7/8/8/8/8/8/6K1 w - - 0 1', 'a7', 'a8', { promo: 'Q' }), 'safe promotion'); ok(!ob('4k3/8/8/8/8/5N2/8/4K3 w - - 0 1', 'f3', 'd4'), 'an ordinary knight move is not obvious');
+  // losing the thread of a mate the engine saw is not the player's miss when the engine's own move was played
+  const nm = mkRes(T, { 26: { score: 90000, mate: 6 }, 27: { score: -700 } }); const RN = RC.build(T.states, T.mv, nm, opts); ok(RN.cls[26] !== 'miss' && RN.mateMissed[26] === '', 'best move is never a miss');
+
+  // ---- deeper pass: which positions ----
+  const near = RC.build(T.states, T.mv, mkRes(T, { 20: { score: 0, move: mvOf(T.states[20], 'f1', 'e1') }, 21: { score: 105 } }), opts); // 11.g5 loses about 9.6 win-%: an inaccuracy, close to a mistake
+  eq(near.cls[20], 'inacc', 'inaccuracy set up'); eq(RC.deepPlan(near, []).slice(0, 2), [20, 21], 'an inaccuracy goes first, both sides of the move');
+  const plan = RC.deepPlan(near, []); eq(new Set(plan).size, plan.length, 'no position twice'); ok(!plan.includes(0), 'book moves are left alone');
+  eq(RC.deepPlan(near, plan), [], 'nothing left once everything is done'); eq(RC.deepPlan(near, new Set([20]))[0], 21, 'a half-checked move gets its other side');
+  const won = RC.build(T.states, T.mv, T.states.map((s) => ({ score: s.turn === 'w' ? 1400 : -1400, mate: null, move: null, alts: [], pv: [] })), opts); eq(RC.deepPlan(won, []), [], 'a decided game is not searched again');
+
+  // ---- the moves that decided the game: a lasting swing beats a bigger one that was handed back ----
+  // 11.g5 throws away 35 and Black hands it back at once (a miss); 15...Qc7 costs 32 for good
+  const wp = T.states.map((_, i) => (i === 21 ? 15 : i < 30 ? 50 : 82)), cls = T.mv.map((_, k) => (k === 20 || k === 29 ? 'blunder' : k === 21 ? 'miss' : 'good')), wpLoss = T.mv.map((_, k) => Math.abs(wp[k + 1] - wp[k]));
+  const fake = { wp, cls, wpLoss }; eq(RC.decisive(fake, T.states, 2), [21, 29], 'decisive: the swing that was handed back comes last'); eq(RC.decisive(fake, T.states), [20, 21, 29], 'in game order, at most three');
+}
+
 // ---- Brilliant: Fried-Liver style knight sacrifice ----
 const B = game('1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 Kxf7');
 const resB = mkRes(B, { 10: { score: 100 }, 11: { score: -90 } });
@@ -124,7 +148,6 @@ eq(P.mv.length, 24, 'shuffle game length');
 const RP = RC.build(P.states, P.mv, mkRes(P), opts);
 eq(RP.phaseN.w.opening, 10, 'white opening plies'); eq(RP.phaseN.w.endgame, 2, 'white endgame plies (ply>=20)'); eq(RP.phaseN.w.middlegame, 0, 'no middlegame');
 ok(RP.phase.w.endgame > 99, 'endgame acc ~100'); ok(RP.acc.w > 99 && RP.acc.w <= 100, 'perfect acc ~100');
-ok(RP.perf.w >= 2790, 'perfect perf rating high');
 const middle = game('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 11. Nbd2 Bb7');
 const RMid = RC.build(middle.states, middle.mv, mkRes(middle), opts);
 eq(RMid.phaseN.w.opening + RMid.phaseN.b.opening, 20, '20 opening plies'); eq(RMid.phaseN.w.middlegame, 1, 'middlegame ply after 20');

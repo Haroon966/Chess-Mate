@@ -43,7 +43,7 @@ ${o.above ? o.above() : ''}<button type="button" class="ckpill" id="cknew">${I('
 ${o.noClock ? `<ul class="cklist ckone" role="radiogroup" aria-label="No clock"><li class="ckrow${cur === 'none' ? ' on' : ''}">${radio('none', 'No clock', 'Untimed game')}</li></ul>` : ''}
 ${S.custom.length ? `<h2 class="ckh2">Custom</h2><ul class="cklist" role="radiogroup" aria-label="Custom time controls">${S.custom.map((c) => row(c, true)).join('')}</ul>` : ''}
 <h2 class="ckh2">Presets</h2>${pre.length ? `<ul class="cklist" role="radiogroup" aria-label="Preset time controls">${pre.map((c) => row(c, false)).join('')}</ul>` : '<p class="ckempty">All presets are hidden. Restore them in the clock settings (Play → Clock).</p>'}
-<div class="ckfoot"><button type="button" class="ckgo" id="ckstart">${I('play')} ${esc(o.startLabel || 'Start')}</button></div></div>`;
+<div class="ckfoot"><button type="button" class="ckgo" id="ckstart">${o.startLabel === 'Done' ? '' : I('play') + ' '}${esc(o.startLabel || 'Start')}</button></div></div>`;
     }
 
     function stageHtml(st, i, n) {
@@ -67,12 +67,15 @@ ${draft.adv ? `<button type="button" class="ckpill" id="ckaddst">${I('plus')} Ad
 <div class="ckfoot"><button type="button" class="ckgo" id="cksave">${I('check')} Save</button></div></div>`;
     }
 
+    let first = true; // on page load the browser owns the focus
     function show(v) {
       view = v;
       if (o.onShow && o.onShow(v) === false) return; // the caller took over (e.g. the full-screen clock)
       if (v === 'list') renderList(); else if (v === 'edit') renderEdit(); else if (o.views && o.views[v]) o.views[v]();
       scrollTo(0, 0);
-      const h = $('.ckhead h1', el); if (h) { h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {} }
+      const pick = v === 'list' && $('.cklist input:checked', el), foot = $('.ckfoot', el), li = pick && pick.closest('li'); // the chosen time must not hide behind the Start button
+      const under = li && foot ? li.getBoundingClientRect().bottom - foot.getBoundingClientRect().top : 0; if (under > 0) scrollTo(0, under + 8);
+      const h = first ? null : $('.ckhead h1', el); first = false; if (h) { h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {} }
     }
 
     el.addEventListener('click', (e) => {

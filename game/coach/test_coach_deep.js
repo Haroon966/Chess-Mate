@@ -36,13 +36,10 @@ const IN = ['best', 'good', 'ok', 'inaccuracy', 'mistake', 'blunder', 'brilliant
     const ev = await Coach.afterMoveDeep(pre.s, m, after, { level: 'friendly', moveNumber: 2, humanColor: 'w', history: pre.hist.concat([{ move: m }]) });
     ok(!ev || !['move.blunder', 'move.mistake', 'move.inaccuracy'].includes(ev.id), '2.Nf3 not criticised', ev && ev.id);
   }
-  // hung queen -> blunder (after the fact) and flagged before the move (fast, synchronous)
+  // hung queen -> blunder (after the fact)
   {
     const s = Chess.fromFEN('4k3/8/2p5/8/8/8/3Q4/4K3 w - -');
     const m = play(s, 'd2', 'd5'), after = Chess.apply(s, m);
-    const t0 = Date.now();
-    const pre = Coach.preMove(s, m, { level: 'friendly' });
-    ok(pre && /^warn\./.test(pre.id) && Date.now() - t0 < 800, 'hung queen warned before the move, fast', pre && pre.id + ' ' + (Date.now() - t0) + 'ms');
     const ev = await Coach.afterMoveDeep(s, m, after, { level: 'friendly', moveNumber: 20, humanColor: 'w' });
     ok(ev && ev.id === 'move.blunder' && ev.data.quality === 'blunder', 'hung queen is a blunder', ev && ev.id);
   }

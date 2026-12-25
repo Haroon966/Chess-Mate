@@ -48,6 +48,7 @@
     if (l === 'chess.com') return 'chess.com game';
     if (l === 'lichess') return 'Lichess game';
     if (l === 'pgn') return 'PGN import';
+    if (l === 'camera') return 'Played on a chess board';
     return s;
   }
   function headline(d) {

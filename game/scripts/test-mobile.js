@@ -21,12 +21,12 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const VPS = [['360x640', 360, 640], ['390x844', 390, 844], ['430x932', 430, 932], ['landscape', 844, 390]].filter((v) => !ONLY.length || ONLY.includes(v[0]));
 const PAGES = [['index', 'index.html', 'home'], ['play', 'play.html', 'play'], ['two', 'two-player.html', 'two'], ['clock', 'clock.html', 'clock'], ['learn', 'learn.html', 'learn'], ['analyze', 'analyze.html', 'analyze'],
-  ['history', 'history.html', 'history'], ['settings', 'settings.html', 'settings'], ['about', 'about.html', 'about'], ['coach', 'coach.html', 'coach'], ['puzzles', 'puzzles.html', 'puzzles'],
-  ['import', 'import.html', 'import'], ['train', 'train.html', 'train'], ['mistakes', 'mistakes.html', 'mistakes'], ['insights', 'insights.html', 'insights']];
+  ['history', 'history.html', 'history'], ['settings', 'settings.html', 'settings'], ['about', 'about.html', 'about'], ['practice', 'practice.html', 'practice'], ['puzzles', 'puzzles.html', 'puzzles'],
+  ['import', 'import.html', 'import'], ['openings', 'openings.html', 'openings'], ['endgames', 'endgames.html', 'endgames'], ['mistakes', 'mistakes.html', 'mistakes'], ['insights', 'insights.html', 'insights']];
 const BOARD_SEL = { game: '#board', learn: '#board', analyze: '#board', puzzles: '#pzBoard' };
 // page key -> its section tab in the 5-tab bar (shell.js SECTIONS); null = section not in the tab bar (Settings/About: no tab highlighted)
-const SECTION = { home: 'home', play: 'play', two: 'play', clock: 'play', game: 'play', puzzles: 'puzzles', train: 'puzzles', learn: 'learn', coach: 'learn',
-  history: 'review', mistakes: 'review', insights: 'review', import: 'review', analyze: 'review', settings: null, about: null };
+const SECTION = { home: 'home', play: 'play', two: 'play', clock: 'play', game: 'play', practice: 'practice', puzzles: 'practice', openings: 'practice', endgames: 'practice', mistakes: 'practice', learn: 'learn',
+  history: 'review', insights: 'review', import: 'review', analyze: 'review', settings: null, about: null };
 let pass = 0, fail = 0; const failures = [];
 const log = (n, ok, d) => { if (ok) pass++; else { fail++; failures.push(n); } console.log((ok ? 'PASS ' : 'FAIL ') + n + (d ? '  ' + d : '')); };
 
@@ -165,10 +165,11 @@ function exe() { if (process.env.PW_BUNDLED_CHROMIUM) return undefined; for (con
       const idxOf = (s) => (8 - +s[1]) * 8 + (s.charCodeAt(0) - 97);
       for (const m of pgn) { for (const sq of [m.slice(0, 2), m.slice(2, 4)]) { const p = await pos(idxOf(sq)); await page.touchscreen.tap(p[0], p[1]); await sleep(90); } }
       await sleep(300);
-      await menuTap('reviewBtn'); await sleep(600);
-      const quick = await page.$('#modal [data-lvl="quick"]'); if (quick) await quick.tap();
-      await shot(page, `${vp[0]}-review-dialog`);
-      const go = await page.$('#modal .mbtns button.primary'); if (go) await go.tap();
+      await page.evaluate(() => localStorage.setItem('chessReviewDepth', 'quick')); // Settings, Advanced
+      await menuTap('reviewBtn'); await sleep(400); // starts at once: progress with Cancel, or already the summary
+      const pr = await page.evaluate(() => { const m = document.getElementById('modal'); return { on: m.style.display === 'flex', kind: m.dataset.kind || '', bs: [...m.querySelectorAll('.mbtns button')].map((b) => b.textContent.trim()), pick: !!m.querySelector('[data-lvl], [role="radiogroup"]') }; });
+      log(T + 'review: starts at once, without choices first', pr.on && !pr.pick && (pr.kind === 'summary' || pr.bs.join() === 'Cancel'), JSON.stringify(pr));
+      await shot(page, `${vp[0]}-review-progress`);
       let rv = false; for (let i = 0; i < 120; i++) { rv = await page.evaluate(() => document.body.classList.contains('reviewing') && document.getElementById('modal').dataset.kind === 'summary'); if (rv) break; await sleep(500); }
       if (rv) { await sleep(300); await shot(page, `${vp[0]}-review-summary`); await page.keyboard.press('Escape'); await sleep(400); rv = await page.evaluate(() => document.body.classList.contains('reviewing') && getComputedStyle(document.getElementById('modal')).display === 'none'); }
       log(T + 'review: review mode starts', rv);
@@ -244,12 +245,12 @@ function exe() { if (process.env.PW_BUNDLED_CHROMIUM) return undefined; for (con
       await ctx.close();
     }
 
-    // ------------------------------------------------ coach page modal: focus trap
+    // ------------------------------------------------ Coach part of Settings: no focus trap
     {
-      const { ctx, page } = await open(vp, 'coach.html');
+      const { ctx, page } = await open(vp, 'settings.html');
       await sleep(400);
       const n = await page.evaluate(() => { const m = document.getElementById('cmodal'); return m ? [...m.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((e) => e.offsetParent !== null).length : -1; });
-      // the coach page shows the setup INLINE (it is the page, not a dialog): it must not claim aria-modal and must not trap Tab
+      // Settings shows the coach setup INLINE (part of the page, not a dialog): it must not claim aria-modal and must not trap Tab
       const dlg = await page.evaluate(() => { const c = document.querySelector('#cmodal .cm-card'); return c ? c.getAttribute('aria-modal') : 'missing'; });
       log(T + 'coach: inline setup is not an aria-modal dialog', dlg !== 'true', String(dlg));
       let left = false; for (let i = 0; i < n + 40 && !left; i++) { await page.keyboard.press('Tab'); left = await page.evaluate(() => !document.getElementById('cmodal').contains(document.activeElement)); }

@@ -71,7 +71,7 @@ const portP = new Promise((res) => { const on = (d) => { const m = /port (\d+)/.
   const prog = await page.evaluate(async () => { let last; const r = await PWA.downloadVoice('ayesha', 'en', (p) => (last = p), { limit: 3 }); return { r, last }; });
   log('downloadVoice (3 clips)', prog.r.done === 3 && prog.r.failed === 0 && prog.last.total === 3, JSON.stringify(prog.r));
   const cv = await page.evaluate(() => PWA.cachedVoices());
-  log('cachedVoices counts', cv.ayesha.en.count === 3 && cv.ayesha.en.total === 658 && !cv.ayesha.en.complete, JSON.stringify(cv.ayesha.en));
+  log('cachedVoices counts', cv.ayesha.en.count === 3 && cv.ayesha.en.total === man.ayesha.en.length && !cv.ayesha.en.complete, JSON.stringify(cv.ayesha.en));
   const est = await page.evaluate(() => PWA.cacheSize()); log('cacheSize', est && est.usage > 0, JSON.stringify(est));
 
   // offline
@@ -81,6 +81,10 @@ const portP = new Promise((res) => { const on = (d) => { const m = /port (\d+)/.
     log('offline nav ' + f, r.ok() && !/You're offline/.test(body), r.status());
   }
   const r1 = await page.goto(BASEURL + '?source=pwa'); log('offline nav ./?source=pwa (dir + query)', r1.ok() && !/You're offline/.test(await page.content()));
+  for (const [f, to, see] of [['practice.html', 'practice.html', '#nextStep'], ['train.html', 'practice.html', '#nextStep'], ['coach.html', 'settings.html#coach', '#cmodal .cc'], ['puzzles.html?tag=fork', 'puzzles.html?tag=fork', '#pzBoard'], ['mistakes.html', 'mistakes.html', '#pgRoot h1']]) {
+    await page.goto(BASEURL + f).catch(() => {}); const seen = await page.waitForSelector(see, { timeout: 8000 }).then(() => true, () => false);
+    log('offline ' + f + ' opens ' + to, seen && page.url() === BASEURL + to, page.url());
+  }
   const r2 = await page.goto(BASEURL + 'index.html?source=pwa'); log('offline nav start_url', r2.ok());
   const assets = await page.evaluate(async () => { const o = {}; for (const u of ['pieces/white_knight.png', 'coach/lines.json', 'coach/lessons.json', 'coach/coaches.json', 'coach/audio/manifest.json', 'pwa.js', 'icons/icon-192.png']) { try { const r = await fetch(u); o[u] = r.status; } catch (e) { o[u] = 'ERR'; } } return o; });
   log('offline assets/json', Object.values(assets).every((s) => s === 200), JSON.stringify(assets));
@@ -99,13 +103,17 @@ const portP = new Promise((res) => { const on = (d) => { const m = /port (\d+)/.
   // update flow: bump version in served sw.js
   await page.goto(BASEURL + 'index.html'); await sleep(500);
   const swp = path.join(DIST, 'sw.js'); fs.writeFileSync(swp, fs.readFileSync(swp, 'utf8').replace(/const CACHE_VERSION = '[^']*'/, "const CACHE_VERSION = 'bumped-v2'"));
+  // one clip was recorded again: the new version drops its cached copy and keeps the others
+  const cidx = path.join(DIST, 'coach/audio/clips.json'), cj = JSON.parse(fs.readFileSync(cidx)); cj.audio.ayesha[CLIPS[0]] = 'new'; fs.writeFileSync(cidx, JSON.stringify(cj));
   await page.evaluate(() => PWA.update());
   const toast = await page.waitForSelector('text=Update available', { timeout: 8000 }).then(() => true, () => false);
   log('update toast shown after version bump', toast);
   await sleep(500);
   const v2 = await page.evaluate(() => PWA.swVersion()); log('new SW active', v2 === 'bumped-v2', v2);
   const ks = await page.evaluate(() => caches.keys());
-  log('old static cache deleted, audio cache kept', !ks.some((k) => k.startsWith('chess-static-') && k !== 'chess-static-bumped-v2') && ks.includes('chess-audio-v1'), ks.join(','));
+  log('old static cache deleted, audio cache kept', !ks.some((k) => k.startsWith('chess-static-') && k !== 'chess-static-bumped-v2') && ks.includes('chess-audio-v2'), ks.join(','));
+  const left = await page.evaluate(async (us) => { const c = await caches.open('chess-audio-v2'); return Promise.all(us.map(async (u) => !!(await c.match(u)))); }, CLIPS.map((c) => 'coach/audio/ayesha/en/' + c.replace(/#/g, '_') + '.mp3'));
+  log('re-recorded clip left the cache, the others stayed', left.join() === 'false,true,true', left.join());
 
   // standalone UI wiring + clear
   const ui = await page.evaluate(() => { const b = document.createElement('button'); b.id = 'installBtn'; document.body.appendChild(b); const i = document.createElement('div'); i.setAttribute('data-pwa-ios-hint', ''); document.body.appendChild(i); return new Promise((r) => setTimeout(() => r({ install: b.style.display, ios: i.style.display, can: PWA.canInstall(), isIOS: PWA.isIOS() }), 200)); });
