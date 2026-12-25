@@ -2,8 +2,8 @@
   "coaches": [
     {
       "id": "ayesha",
-      "gender": "female",
-      "emoji": "👩🏽‍🏫",
+      "gender": "male",
+      "emoji": "👨🏽‍🏫",
       "color": "#e4572e",
       "name": {
         "en": "Coach Ali",
@@ -14,14 +14,14 @@
         "ur": "نرم مزاج اور صابر۔ نئے کھلاڑیوں کے لیے بہترین۔"
       },
       "voices": {
-        "en": "en-IN-NeerjaNeural",
+        "en": "am_michael",
         "ur": "ur-PK-UzmaNeural"
       }
     },
     {
       "id": "sana",
-      "gender": "female",
-      "emoji": "👩🏻‍💼",
+      "gender": "male",
+      "emoji": "👨🏻‍💼",
       "color": "#2e86ab",
       "name": {
         "en": "Coach Zeeshan",
@@ -29,10 +29,10 @@
       },
       "bio": {
         "en": "Cheerful and energetic. Keeps every game fun.",
-        "ur": "خوش مزاج اور پرجوش۔ ہر کھیل کو مزے دار بناتی ہیں۔"
+        "ur": "خوش مزاج اور پرجوش۔ ہر کھیل کو مزے دار بناتے ہیں۔"
       },
       "voices": {
-        "en": "en-US-AriaNeural",
+        "en": "am_fenrir",
         "ur": "ur-IN-GulNeural"
       }
     },
@@ -50,7 +50,7 @@
         "ur": "پرسکون اور سمجھدار۔ ہر چال کی وجہ سمجھاتے ہیں۔"
       },
       "voices": {
-        "en": "en-IN-PrabhatNeural",
+        "en": "bm_george",
         "ur": "ur-PK-AsadNeural"
       }
     },
@@ -68,7 +68,7 @@
         "ur": "ہشاش بشاش اور مقابلہ پسند۔ ایک دوستانہ حریف جو آپ کی جیت چاہتا ہے۔"
       },
       "voices": {
-        "en": "en-US-GuyNeural",
+        "en": "am_puck",
         "ur": "ur-IN-SalmanNeural"
       }
     }

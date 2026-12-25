@@ -74,7 +74,7 @@ right clip list; lines agent supplies fragments that compose naturally in both o
 **move feedback (after the user's move is played)**: `move.brilliant`, `move.best`, `move.good`, `move.ok`, `move.inaccuracy`, `move.mistake`, `move.blunder`,
 `move.capture`, `move.capture_free_piece`, `move.good_trade`, `move.bad_trade`, `move.check_given`, `move.castle`, `move.en_passant`, `move.promotion`,
 `move.center`, `move.develop`, `move.missed_mate`
-**a piece left hanging (after the move, when it is not a mistake on the win-% scale; text only, no clips recorded)**: `move.hung.queen`, `move.hung.rook`, `move.hung.bishop`, `move.hung.knight`
+**a piece left hanging (after the move, when it is not a mistake on the win-% scale)**: `move.hung.queen`, `move.hung.rook`, `move.hung.bishop`, `move.hung.knight`
 There are no warnings before a move: the coach never holds back, delays or questions a legal move. Every line about a move is worded as something that has happened.
 `session.*` lines (greetings, new coach, goodbye) are shown as text only; the clips are played by the replay button and "Hear voice".
 **offers (UI buttons)**: `offer.takeback`, `offer.better_move`, `offer.hint`, `offer.show_move`, `offer.lower_bot`
@@ -113,8 +113,8 @@ brilliant = best move that is a sacrifice (gives up ≥300cp of material immedia
 ## Clip ids & audio files (agent: tts)
 Clip id: `"<event.id>#<variantIndex>"` or `"<frag.id>"` or `"lesson.<lessonId>.<stepId>.<intro|success|wrong|hint|extra>"` (lessons.json inline texts).
 File: `game/coach/audio/<coachId>/<lang>/<clipId with '#'→'_'>.mp3`; manifest `game/coach/audio/manifest.json`:
-`{ "<coachId>": { "en": ["clip",…], "ur": […] } }`. Text spoken = `say_en` (or `en` if no placeholders) / `say_ur`; for lessons: same fields.
-Voices per coach per language: `coaches.json`. Use edge-tts (venv `chess/tts/.venv`). Idempotent (skip existing, `--force` to redo), concurrency ~6, retry with backoff.
+`{ "<coachId>": { "en": ["clip",…], "ur": […] } }`. Text spoken = `say_en`, or `en`; a line with placeholders and no `say_en` has no clip / `say_ur`; for lessons: same fields.
+English: `tts/kokoro_coach.py` (Kokoro voices), which also writes `clips.json` with a hash of every text and file. Urdu (switched off): `tts/gen_coach_audio.py`. Voices of both: `coaches.json`.
 
 ## lessons.json schema (agent: lessons)
 ```json

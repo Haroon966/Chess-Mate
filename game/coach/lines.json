@@ -435,7 +435,7 @@
      "say_ur": "شاندار! بہت دلیرانہ قربانی جو واقعی کام کر گئی۔ واہ!"
     },
     {
-     "en": "Brilliant move! You gave something up to win more. That's real chess.",
+     "en": "Brilliant move! You gave something up to win more. That takes courage.",
      "ur": "کمال کی چال! کچھ دے کر زیادہ حاصل کیا۔ یہ ہوتی ہے اصل Chess۔",
      "say_ur": "کمال کی چال! کچھ دے کر زیادہ حاصل کیا۔ یہ ہوتی ہے اصل چیس۔"
     },
@@ -639,7 +639,7 @@
   "move.capture": {
    "variants": [
     {
-     "en": "Nice capture! Your {piece} takes on {square}.",
+     "en": "Nice capture!",
      "ur": "اچھا Capture! آپ کا {piece} اب {square} پر ہے۔",
      "say_ur": "اچھا کیپچر!",
      "say_en": "Nice capture!"

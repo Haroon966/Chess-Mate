@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate coach audio clips (edge-tts) from lines.json + lessons.json.
+"""Generate the Urdu coach clips (edge-tts) from lines.json + lessons.json. Switched off in the app, see NOTICE.md.
+The English clips are made by kokoro_coach.py.
 
 Run from chess/tts:   .venv/bin/python -I gen_coach_audio.py [options]
 
@@ -135,10 +136,10 @@ async def synth(text, voice, rate, pitch, dest, timeout):
 
 
 def write_manifest(out_dir, coaches, clips, log):
-    manifest = {}
+    manifest = load_json(out_dir / "manifest.json") or {}
     for c in coaches:
-        manifest[c["id"]] = {}
-        for lang in ("en", "ur"):
+        manifest.setdefault(c["id"], {"en": []})
+        for lang in ("ur",):       # the English list belongs to kokoro_coach.py
             ids = []
             for cid, texts in clips:
                 p = clip_path(out_dir, c["id"], lang, cid)
@@ -161,7 +162,7 @@ async def main_async(args):
 
     coaches_all = load_json(args.coaches)["coaches"]
     coaches = [c for c in coaches_all if not args.coach or c["id"] in args.coach]
-    langs = args.lang or ["en", "ur"]
+    langs = ["ur"]
     lines = load_json(args.lines)
     lessons = load_json(args.lessons)
     if lines is None:
@@ -295,7 +296,6 @@ async def main_async(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--coach", action="append", help="coach id (repeatable)")
-    ap.add_argument("--lang", action="append", choices=["en", "ur"], help="language (repeatable)")
     ap.add_argument("--only", help="only clip ids containing this substring")
     ap.add_argument("--limit", type=int, help="max clips to generate")
     ap.add_argument("--dry-run", action="store_true")

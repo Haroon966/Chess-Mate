@@ -336,7 +336,7 @@ try {
   for (const id of Object.keys(real.lines).filter((x) => /^move\./.test(x))) for (const v of real.lines[id].variants) ok(!/\{(from|to|san|best)\}/.test(v.en + v.ur), id + ' names no better move');
   // "Only big mistakes" lets nothing else through
   ok(Coach.afterMove(START, mv('e2', 'e4', { flag: 'double' }), afterOf(START, mv('e2', 'e4', { flag: 'double' })), { moveNumber: 1, comments: 'mistakes' }) === null, 'a good move gets no comment by default');
-  // lines about a move are worded as something that has happened; new wording has no clip under the same id, so it is never spoken by an old one
+  // lines about a move are worded as something that has happened; test_coach_audio.js checks that each clip says the current wording
   const man = JSON.parse(fs.readFileSync(path.join(__dirname, 'audio/manifest.json'), 'utf8'));
   ok(!Object.keys(real.lines).some((id) => /^warn\.|^offer\.(continue_anyway|retry)$/.test(id)), 'no before-the-move lines left');
   const bad = Object.keys(real.lines).filter((id) => /^move\.(blunder|mistake|inaccuracy|bad_trade|missed_|hung\.)/.test(id));
@@ -345,7 +345,7 @@ try {
     ok(!/\?|\b(wait|hold on|are you sure|anyway|would|rethink|retry)\b/i.test(v.en) && !/؟|رکیں|ایک منٹ/.test(v.ur), id + ' does not warn beforehand', v.en);
     ok(v.en && v.ur && v.say_ur && !/[A-Za-z]/.test(v.say_ur), id + ' has English, Urdu and Urdu-script text');
   }
-  for (const c of Object.keys(man)) for (const l of Object.keys(man[c])) ok(!man[c][l].some((x) => x.startsWith('move.hung.')), `${c}/${l}: hung-piece lines are text only`);
+  for (const c of Object.keys(man)) ok(bad.every((id) => real.lines[id].variants.every((v, i) => man[c].en.includes(id + '#' + i))), `${c}: every line about a bad move has a clip`);
   const ev2 = ill(START, 'a1', 'b3');
   ok(ev2 && !ev2.data.missingLine, 'real lines.json has illegal.rook');
   const need = ['illegal.not_your_turn', 'illegal.opponent_piece', 'illegal.empty_square', 'illegal.own_piece_target', 'illegal.bishop', 'illegal.rook', 'illegal.knight', 'illegal.queen', 'illegal.king', 'illegal.king_attacked_square',

@@ -40,7 +40,7 @@ The visual system lives in `game/vis/` (tokens, type scale, spacing, themes) and
 - **Small text is never thin** (no weight under 400; dark-on-light text uses the heavier default smoothing). **Code and other monospaced text uses slashed zeros.**
 - **Highlights reach past their text** (`mark`, `.hilite`: padding taken back with a negative margin). **Quote marks hang** outside the text edge (`hanging-punctuation`, or `<span class="hq">“</span>` where unsupported).
 - **Fewer alignment lines:** page titles, lead text and section labels share the page edge; labels above a list line up with the rows' content. Section labels are sentence case.
-- **Copy:** no arrows on buttons or links, no middle-dot separators (commas instead), no "quiet" / "real". The coach's recorded voice lines (`coach/lines.json`, `coach/lessons.json`) are left as recorded: their text must match the audio. To reword a line, give it a new id: without a recorded clip it is shown as text only.
+- **Copy:** no arrows on buttons or links, no middle-dot separators (commas instead), no "quiet" / "real". The coach's lines and lessons follow the same rules, and the recording must match the text: after rewording one, record it again (`tts/kokoro_coach.py`), `game/test_coach_audio.js` fails until that is done.
 - **Share tags:** every page has a description, Open Graph and Twitter tags and the preview image `icons/og-image.png` (1200x630), written by `scripts/meta.js` from one table. Link previews need absolute URLs, so `SITE` in `meta.js` is the GitHub Pages address; change it there if the site moves.
 
 ## Pages (`game/`)
@@ -116,7 +116,7 @@ node game/scripts/build-lessons.js          # -> game/coach/lessons-extra.json (
 node game/coach/validate_lessons.js --extra  # re-checks the built file
 node game/scripts/build-embed.js             # refresh the file:// fallback data
 ```
-New lessons show captions without audio. To add voices: `gen_coach_audio.py --lessons game/coach/lessons-extra.json`.
+All lessons are spoken. After changing a text, record it again, see "Regenerate coach audio".
 Progress (`chessCoachProgress`, schema v2): done lessons, resume step, stars (3 = no mistakes or hints), XP, daily streak, placement level and spaced-repetition data for the Practice button. Old v1 saves load unchanged. It is included in Settings backups.
 Deep links: `learn.html?lesson=fork`, `puzzles.html?tag=fork`.
 
@@ -145,9 +145,9 @@ If you edit `engine.js`/`bot.js`, re-run `node build-worker.js` (from `game/`) t
 3. Push a change under `chess/game/`, or run the workflow manually (**Actions -> Deploy chess to GitHub Pages -> Run workflow**). The workflow `.github/workflows/pages.yml` runs the `game/test_*.js` unit tests, then `node game/scripts/build.js --out dist` from the repo root, and deploys `dist/` (never the raw `game/` folder).
 4. The site appears at `https://<user>.github.io/<repo>/` (project site, so everything is under `/<repo>/`; that is why all URLs are relative).
 
-Verified under a simulated project subpath (`/REPO/`) and at a site root: all pages load without 404s, bots/review (Web Worker) work, the service worker scopes to the app folder, and everything except uncached voice clips works offline. GitHub Pages specifics: pages are served with `Cache-Control: max-age=600`, so a new deploy can take up to ~10 minutes to be picked up (the service worker script itself is always revalidated, then the "Update available" toast appears); `404.html` computes the right home link for project vs user sites; `localStorage` is per origin, so every project site under `USER.github.io` shares it (this app only uses keys starting with `chess`, and cache names starting with `chess-`). The first visit never downloads the ~180 MB of voice clips; they stream on demand (Pages supports HTTP Range).
+Verified under a simulated project subpath (`/REPO/`) and at a site root: all pages load without 404s, bots/review (Web Worker) work, the service worker scopes to the app folder, and everything except uncached voice clips works offline. GitHub Pages specifics: pages are served with `Cache-Control: max-age=600`, so a new deploy can take up to ~10 minutes to be picked up (the service worker script itself is always revalidated, then the "Update available" toast appears); `404.html` computes the right home link for project vs user sites; `localStorage` is per origin, so every project site under `USER.github.io` shares it (this app only uses keys starting with `chess`, and cache names starting with `chess-`). The first visit never downloads the ~166 MB of voice clips; they stream on demand (Pages supports HTTP Range).
 
-Size notes: the coach audio is about 191 MB (5,264 mp3 clips). GitHub limits files to 100 MB (all are far below) and recommends published sites stay under about 1 GB, with a 100 GB/month soft bandwidth limit. Clips are fetched on demand, not at install, so visitors do not download the whole set unless they use "download voice".
+Size notes: the coach audio is about 166 MB (6,052 mp3 clips). GitHub limits files to 100 MB (all are far below) and recommends published sites stay under about 1 GB, with a 100 GB/month soft bandwidth limit. Clips are fetched on demand, not at install, so visitors do not download the whole set unless they use "download voice".
 
 ## Install as an app
 - **Android (Chrome):** open the site, use the in-app "Install" button or the browser menu -> *Install app* / *Add to Home screen*.
@@ -156,7 +156,7 @@ Size notes: the coach audio is about 191 MB (5,264 mp3 clips). GitHub limits fil
 
 ## Offline behaviour
 - First visit precaches the app shell (pages, scripts, styles, piece images, icons, coach JSON; about 2 MB). After that every page works offline. Pages are fetched network-first (so updates arrive) with the cached copy as fallback; `offline.html` is shown for pages never cached.
-- Coach voice clips are cached as they are played (cache-first, Range requests supported). In Settings you can pre-download a whole voice (one coach + one language, about 658 clips, ~25-45 MB) for fully offline coaching: `PWA.downloadVoice(coachId, lang, onProgress)`.
+- Coach voice clips are cached as they are played (cache-first, Range requests supported). In Settings you can pre-download a whole voice (one coach + one language, an English voice is 855 clips, 15 to 18 MB) for fully offline coaching: `PWA.downloadVoice(coachId, lang, onProgress)`.
 - When a new version is deployed you will see "Update available - Reload".
 - JS API: `window.PWA` (`canInstall`, `install`, `isInstalled`, `isIOS`, `downloadVoice`, `cachedVoices`, `cacheSize`, `clearCaches`, `persist`, `update`, `swVersion`, `onChange`) and a `pwa-change` window event; see the header of `game/pwa.js`.
 - Fonts from Google Fonts are cached after first use; without them Urdu text falls back to system fonts.
@@ -165,13 +165,22 @@ Size notes: the coach audio is about 191 MB (5,264 mp3 clips). GitHub limits fil
 Everything stays on your device; there is no server and no account. localStorage keys: `chessGameV1` (current game), `chessSettings`, `chessBot`, `chessColor`, `chessTc`, `chessMuted`, `chessCoach` and `chessCoachProgress` (coach settings and lesson progress); game history/larger data may use IndexedDB. Settings has backup (export) and restore (import). Clearing site data, uninstalling the app or using private browsing erases it, so export a backup first. iOS may purge storage of sites unused for weeks; installing to the Home Screen and `PWA.persist()` reduce that risk.
 
 ## Regenerate coach audio
+The English clips are recorded with the Kokoro voice model on your own computer; nothing is uploaded. `tts/kokoro_coach.py` compares the texts in `game/coach/lessons.json`, `lessons-extra.json` and `lines.json` with `game/coach/audio/clips.json` and records only what is new or changed:
 ```sh
-cd chess/tts
-python3 -m venv .venv
-.venv/bin/pip install edge-tts
-.venv/bin/python -I gen_coach_audio.py          # reads game/coach/lines.json + lessons.json, writes game/coach/audio/<coach>/<lang>/*.mp3 + manifest.json
+PY=path/to/.venv/bin/python                         # a Python with kokoro-onnx and soundfile
+$PY -I tts/kokoro_coach.py plan                     # what is missing
+$PY -I tts/kokoro_coach.py synth --minutes 1        # record for a minute; run again until it says "0 left"
+$PY -I tts/kokoro_coach.py check --minutes 1        # optional: transcribe with whisper.cpp
+$PY -I tts/kokoro_coach.py report                   # clips that were heard differently
+$PY -I tts/kokoro_coach.py publish                  # encode, delete clips no line uses, write manifest.json and clips.json
+node game/scripts/build-embed.js && node game/test_coach_audio.js
 ```
-Options: see `--help` in the script. Other TTS models (Kokoro/Piper/MMS) used for samples live in `tts/models/` and are gitignored. After regenerating, deploying again changes the service-worker version automatically. Read `NOTICE.md` about voice licensing first.
+- The model files `kokoro-v1.0.onnx` and `voices-v1.0.bin` come from the kokoro-onnx releases. Set `KOKORO_MODELS` to their folder and `WHISPER_CPP` to a built whisper.cpp with `ggml-base.en.bin`.
+- Each coach's voice is one setting, `voices.en` in `game/coach/coaches.json`. Changing it records all clips of that coach again. `sample --voice` tries a voice first.
+- Squares, single letters and words such as "en passant" and "castling" get a fixed pronunciation in the script. After changing one, add `--redo <pattern>` to `synth` and `publish`.
+- A line whose caption is filled in at run time (`{san}`) has no clip and is shown as text.
+- When a new version is installed, the service worker compares `clips.json` with the one it had and drops cached clips that were recorded again or removed.
+- The Urdu clips were made with `tts/gen_coach_audio.py` and are switched off. Read `NOTICE.md` about both voice sources.
 
 ## Troubleshooting
 - **Stale content / old version:** hard refresh (Ctrl+Shift+R), or DevTools -> Application -> Service Workers -> *Unregister*, then Storage -> *Clear site data*. In the app, "Clear offline data" calls `PWA.clearCaches()`.

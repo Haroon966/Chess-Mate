@@ -10,7 +10,7 @@
  *   - expect/reply from UCI strings ('e2e4', 'e7e8q'), highlight/tap from 'a1 b2 c3'
  *   - success / wrong / hint defaults (hint names the piece to move), overridable per step
  * Every position is checked against engine.js here (legal expect, real mate for mate1, ...); validate_lessons.js re-checks the output.
- * Lesson audio: not generated here. Captions work without it; run tts/gen_coach_audio.py --lessons coach/lessons-extra.json to add voices.
+ * Lesson audio: not generated here. Captions work without it; run tts/kokoro_coach.py (see README).
  */
 'use strict';
 const fs = require('fs'), path = require('path');
